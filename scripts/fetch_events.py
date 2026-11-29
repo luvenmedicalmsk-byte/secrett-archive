@@ -31006,11 +31006,30 @@ _A15_GEO = [
     (re.compile(r'^Варшава рассматривает два сценария', re.I), 'PL', 'Польша', 52.23, 21.01, 'Польша'),
 ]
 _A15_SET = [(re.compile(r'Снегопад вызвал транспортный коллапс в Болгарии', re.I), 50)]
+# 29.11 вечер (решение Мии): мышьяк в реках Таиланда - климат (экология, вода), Таиланд, не Россия и не экономика
+_A15_ARSENIC = re.compile(r'(?:Реки|реках|реки)\s+Таиланда[^.]{0,120}|мышьяк\w*[^.]{0,120}(?:Таиланд|Чианграй|рек[аиуе]\s+(?:Кок|Сай))|(?:Таиланд|Чианграй)[^.]{0,120}мышьяк', re.I)
+_A15_ARSENIC_GEO = re.compile(r'санкци', re.I)
 
 def _feed_audit15_2911(events):
     if not FEED_AUDIT15_2911: return {}
     stat = {}
     def inc(k): stat[k] = stat.get(k, 0) + 1
+    for e in events or []:   # мышьяк в реках Таиланда: из контекста в ленту, климат, Чианграй
+        try:
+            if e.get('alerts_only'): continue
+            t = e.get('title') or ''
+            if not _A15_ARSENIC.search(t) or _A15_ARSENIC_GEO.search(t): continue
+            _gr9_set(e, 'TH', 'Чианграй', 19.91, 99.83, 'AUDIT15_ARSENIC', sync=True); e['lat'], e['lng'] = 19.91, 99.83
+            e['country_ru'] = 'Таиланд'
+            if isinstance(e.get('geo'), dict): e['geo']['country_ru'] = 'Таиланд'
+            if e.get('domain') != 'climate': e['domain_audit3_from'] = e.get('domain'); e['domain'] = 'climate'
+            e['domain_lock'] = 'A15_ARSENIC'
+            if (e.get('severity') or 0) != 55: e['severity_audit3_from'] = e.get('severity'); e['severity'] = 55
+            if e.get('context_only') or e.get('feed_visible') is False:
+                e['context_only'] = False; e['feed_visible'] = True; e.pop('hide_reason', None); e['hide_reasons'] = []
+            inc('A15_ARSENIC')
+        except Exception:
+            continue
     vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
     for e in vis:
         try:
