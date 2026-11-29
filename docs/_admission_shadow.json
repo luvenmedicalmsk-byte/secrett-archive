@@ -1,50 +1,50 @@
 {
-  "generated": "2026-11-29T07:07:24Z",
+  "generated": "2026-11-29T07:27:22Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
     "PASS_FACT": 1123,
-    "UNMATCHED": 120,
-    "DENY_COMMENTARY": 302,
+    "UNMATCHED": 118,
+    "DENY_COMMENTARY": 303,
     "DENY_BACKGROUND": 6,
     "DENY_FEATURE": 6,
     "DENY_STATE_ONLY": 2
   },
   "kpi": {
-    "processes_total": 1559,
-    "matched": 1439,
-    "unmatched": 120,
-    "coverage_pct": 92.3,
+    "processes_total": 1558,
+    "matched": 1440,
+    "unmatched": 118,
+    "coverage_pct": 92.4,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 78.0,
     "admission_deny_rate": 22.0,
-    "processes_without_fact": 316,
+    "processes_without_fact": 317,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 348,
-      "sample": 1165,
-      "agreement_pct": 87.0,
-      "decision_agreement_pct": 87.0,
-      "critical_errors": 151,
+      "processes": 346,
+      "sample": 1162,
+      "agreement_pct": 86.9,
+      "decision_agreement_pct": 86.9,
+      "critical_errors": 152,
       "truth_ratio_pct": 99.7,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 146,
+        "FACT_EVENT→COMMENTARY": 147,
         "COMMENTARY→FACT_EVENT": 4,
         "FACT_EVENT→BACKGROUND": 1
       }
     },
     "historical": {
-      "processes": 1559,
+      "processes": 1558,
       "sample": 3232,
       "agreement_pct": 88.3,
-      "decision_agreement_pct": 88.4,
-      "critical_errors": 375,
+      "decision_agreement_pct": 88.3,
+      "critical_errors": 377,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 342,
+        "FACT_EVENT→COMMENTARY": 344,
         "COMMENTARY→FACT_EVENT": 26,
         "FACT_EVENT→BACKGROUND": 4,
         "BACKGROUND→COMMENTARY": 1,
@@ -54,14 +54,14 @@
       }
     },
     "events_stream": {
-      "sample": 483,
-      "agreement_pct": 85.7,
-      "decision_agreement_pct": 86.1,
-      "critical_errors": 67,
+      "sample": 478,
+      "agreement_pct": 84.7,
+      "decision_agreement_pct": 85.1,
+      "critical_errors": 71,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 62,
+        "FACT_EVENT→COMMENTARY": 65,
         "FEATURE→COMMENTARY": 1,
-        "COMMENTARY→FACT_EVENT": 4,
+        "COMMENTARY→FACT_EVENT": 5,
         "BACKGROUND→COMMENTARY": 1,
         "FACT_EVENT→REPORT": 1
       }
@@ -81,12 +81,12 @@
   "domain_statistics": {
     "geopolitics": {
       "pass": 221,
-      "unmatched": 21,
-      "deny": 60
+      "deny": 60,
+      "unmatched": 21
     },
     "climate": {
       "pass": 389,
-      "unmatched": 35,
+      "unmatched": 34,
       "deny": 79
     },
     "economy": {
@@ -101,8 +101,8 @@
     },
     "technology": {
       "pass": 138,
-      "unmatched": 11,
-      "deny": 26
+      "deny": 27,
+      "unmatched": 10
     }
   },
   "deny_impact": [
@@ -224,6 +224,21 @@
       },
       "status": "dormant",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "tech-уязвимость-глобальн-d798",
+      "title": "Уязвимость ПО — Глобально",
+      "domain": "technology",
+      "severity": 66,
+      "pressure": 67,
+      "first_seen": "2026-06-25",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "active",
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -726,7 +741,7 @@
       "title": "Климатический сигнал — Тихий океан",
       "domain": "climate",
       "severity": 56,
-      "pressure": 49,
+      "pressure": 51,
       "first_seen": "2026-07-02",
       "evidence_count": 1,
       "evidence_classes": {
@@ -990,25 +1005,17 @@
       "status": "active",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-климатичес-ярославс-27e2",
-      "title": "Климатический сигнал — Ярославская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-07-07",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "active",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
   "severity_delta": [
+    {
+      "signal_id": "tech-уязвимость-глобальн-d798",
+      "domain": "technology",
+      "legacy": 66,
+      "shadow": null,
+      "delta": null
+    },
     {
       "signal_id": "econ-экономичес-европа-cc63",
       "domain": "economy",
@@ -1045,16 +1052,16 @@
       "delta": null
     },
     {
-      "signal_id": "econ-розничнаят-сша-2785",
-      "domain": "economy",
-      "legacy": 44,
+      "signal_id": "geop-геополитич-европа-00ed",
+      "domain": "geopolitics",
+      "legacy": 42,
       "shadow": null,
       "delta": null
     },
     {
-      "signal_id": "geop-геополитич-европа-00ed",
-      "domain": "geopolitics",
-      "legacy": 42,
+      "signal_id": "econ-розничнаят-сша-2785",
+      "domain": "economy",
+      "legacy": 44,
       "shadow": null,
       "delta": null
     },
@@ -1346,13 +1353,6 @@
       "delta": null
     },
     {
-      "signal_id": "econ-экономичес-великобр-7ffe",
-      "domain": "economy",
-      "legacy": 32,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "soci-социальный-китай-266f",
       "domain": "social",
       "legacy": 32,
@@ -1402,13 +1402,6 @@
       "delta": null
     },
     {
-      "signal_id": "econ-топливныйр-норвегия-6ebf",
-      "domain": "economy",
-      "legacy": 32,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "soci-социальный-великобр-3e68",
       "domain": "social",
       "legacy": 32,
@@ -1428,12 +1421,19 @@
       "legacy": 32,
       "shadow": null,
       "delta": null
+    },
+    {
+      "signal_id": "soci-протестыиб-греция-0288",
+      "domain": "social",
+      "legacy": 32,
+      "shadow": null,
+      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 3,
     "31-50": 193,
-    "51-70": 118,
+    "51-70": 119,
     "71-90": 2,
     "91-100": 0
   }
