@@ -21223,7 +21223,9 @@ def fetch_cbr_russia():
     elif dev < 10: sev = 66
     elif dev < 20: sev = 80
     else:          sev = 90
-    title = f"Рубль ослаб: USD {cur:.2f}₽ (нед. {week_dev:+.1f}%, мес. {month_dev:+.1f}%) — Россия"
+    # 29.11.2026: без сокращений с точкой - обрезка по предложению резала заголовок на «мес.»
+    _f = lambda v: f"{v:+.1f}".replace('.', ',')
+    title = f"Рубль ослаб: {cur:.2f}".replace('.', ',') + f" ₽ за доллар (неделя {_f(week_dev)}%, месяц {_f(month_dev)}%) — Россия"
     items.append({
         "title": title[:130],
         "desc": (f"Курс доллара ЦБ РФ: {cur:.2f} ₽. Изменение за неделю {week_dev:+.1f}%, "
@@ -30907,6 +30909,90 @@ def _feed_audit13_2911(events):
     return stat
 
 
+# FEED_AUDIT14_2911 (29.11.2026, вечер: гео, индексы, домены, заголовки, Газа - решение Мии)
+FEED_AUDIT14_2911 = True
+_A14_GEO = [
+    (re.compile(r'МАГАТЭ не может требовать от Ирана', re.I), 'IR', 'Иран', 35.69, 51.39, 'Иран'),
+    (re.compile(r'Конвой российских судов[^.]{0,80}Ливию', re.I), 'IT', 'Сицилийский пролив', 37.2, 11.2, 'Сицилийский пролив'),
+    (re.compile(r'офицера? военно-морского флота Ливии', re.I), 'LY', 'Бенгази', 32.12, 20.07, 'Ливия'),
+    (re.compile(r'морской мины[^.]{0,80}Ормузском', re.I), 'IR', 'Ормузский пролив', 26.57, 56.25, 'Ормузский пролив'),
+    (re.compile(r'Добриндт', re.I), 'DE', 'Германия', 52.52, 13.40, 'Германия'),
+    (re.compile(r'^Дефицит топлива в стране есть|^Новак: дефицит топлива', re.I), 'RU', 'Россия', 55.75, 37.62, 'Россия'),
+    (re.compile(r'Деградация Каспийского моря', re.I), 'KZ', 'Каспийское море', 41.5, 50.5, 'Каспийское море'),
+    (re.compile(r'алматинские пожарные|в Алматы', re.I), 'KZ', 'Алматы', 43.24, 76.95, 'Казахстан'),
+]
+_A14_CAP = [
+    (re.compile(r'Пакистан\w* (?:отправляет|развернул)\w* (?:солдат|войск)', re.I), 60),
+    (re.compile(r'Непала готовятся объявить погибшими', re.I), 62),
+]
+_A14_LOW = [(re.compile(r'алматинские пожарные', re.I), 40)]
+_A14_CTX = re.compile(r'В Threads рассказали', re.I)
+_A14_DOM = [(re.compile(r'AirBaltic', re.I), ('technology',), 'economy')]
+_A14_TITLE = [
+    (re.compile(r'^Дефицит топлива в стране есть, но он пока не ощущается\.?$', re.I), 'Новак: дефицит топлива в России есть, но пока не ощущается'),
+    (re.compile(r'^Власти Непала готовятся объявить погибшими около 4 тыс\.?$', re.I), 'Власти Непала готовятся объявить погибшими около 4 тыс. человек, пропавших без вести после августовских наводнений'),
+    (re.compile(r'^(Японская Osaki Electric остановила производство умных электросчётчиков) после того…$', re.I), r'\1 после атаки вымогателей'),
+    (re.compile(r'^Рубль ослаб: USD (\d+)\.(\d+)₽ \(нед\.?\s*([+-]\d+)\.(\d)%, мес\.?.*$'), r'Рубль ослаб: \1,\2 ₽ за доллар (неделя \3,\4%)'),
+]
+_A14_GAZA = re.compile(r'Газ[аеуы]\b|секторе Газа|Газу', re.I)
+
+def _feed_audit14_2911(events):
+    if not FEED_AUDIT14_2911: return {}
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''
+            for rx, rep in _A14_TITLE:
+                if rx.search(t):
+                    nt = rx.sub(rep, t)
+                    if nt != t: e['title_audit14_from'] = t; e['title'] = nt; t = nt; inc('A14_TITLE')
+                    break
+            if _A14_CTX.search(t):
+                _a3_ctx(e, 'A14 шум'); inc('A14_CTX'); continue
+            for rx, c2, reg, la, lo, cru in _A14_GEO:
+                if rx.search(t):
+                    if str(e.get('primary_country') or '') != c2 or e.get('region') != reg or abs(float(e.get('lat') or 0) - la) > 0.3:
+                        _gr9_set(e, c2, reg, la, lo, 'AUDIT14_GEO', sync=True)
+                        e['lat'], e['lng'] = la, lo
+                        inc('A14_GEO')
+                    e['country_ru'] = cru
+                    if isinstance(e.get('geo'), dict): e['geo']['country_ru'] = cru
+                    break
+            for rx, frm, to in _A14_DOM:
+                if rx.search(t) and (e.get('domain') in frm or e.get('domain') == to):
+                    if e.get('domain') != to: e['domain_audit3_from'] = e.get('domain'); e['domain'] = to; inc('A14_DOM')
+                    e['domain_lock'] = 'A14_DOM'; break
+            sev = e.get('severity') or 0
+            for rx, cap in _A14_CAP:
+                if rx.search(t) and sev > cap:
+                    e['severity_audit3_from'] = sev; e['severity'] = cap; inc('A14_CAP'); break
+            for rx, cap in _A14_LOW:
+                if rx.search(t):
+                    if sev > cap: e['severity_audit3_from'] = sev; e['severity'] = cap
+                    e['feed_visible'] = False; e['hide_reason'] = 'below_feed_threshold'
+                    e.setdefault('hide_reasons', []).append({'code': 'below_feed_threshold', 'src': 'audit14', 'why': 'бытовой пожар'})
+                    inc('A14_LOW'); break
+        except Exception:
+            continue
+    # Газа: в ленте 3 самых сильных эпизода, остальные привязаны к сильнейшему
+    try:
+        g = [e for e in vis if e.get('feed_visible') is not False and not e.get('context_only')
+             and str(e.get('primary_country') or '') == 'PS' and _A14_GAZA.search(e.get('title') or '')]
+        g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('summary') or '')))
+        if len(g) > 3:
+            h = g[0]
+            for ej in g[3:]:
+                ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit14', 'keep': h.get('id'), 'why': 'Газа: лимит 3 эпизода'})
+                ej['merged_into'] = h.get('id'); inc('A14_GAZA')
+    except Exception:
+        pass
+    print('  [FEED_AUDIT14_2911] %s' % stat)
+    return stat
+
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -34289,6 +34375,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit13_2911(enriched["events"])    # FEED_AUDIT13_2911: контекст, индексы, гео, домены 29.11
+            except Exception:
+                pass
+            try:
+                _feed_audit14_2911(enriched["events"])    # FEED_AUDIT14_2911: гео, индексы, домены, заголовки, Газа 29.11
             except Exception:
                 pass
             try:
