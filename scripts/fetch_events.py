@@ -30993,6 +30993,67 @@ def _feed_audit14_2911(events):
     return stat
 
 
+# FEED_AUDIT15_2911 (29.11.2026, 19:35: местный шум, гео, Болгария, сводка БПЛА - решение Мии)
+FEED_AUDIT15_2911 = True
+_A15_NOISE = [   # (regex, страна, место, lat, lng, домен или None) - индекс 40, из ленты
+    (re.compile(r'Медсестра из Британской Колумбии погибла', re.I), 'CA', 'Британская Колумбия', 49.28, -123.12, 'social'),
+    (re.compile(r'Санджая Капура', re.I), None, None, None, None, 'social'),
+    (re.compile(r'Рыбак погиб на неокрепшем льду', re.I), None, None, None, None, 'social'),
+    (re.compile(r'горящего автобуса в Караганде', re.I), 'KZ', 'Караганда', 49.80, 73.10, 'social'),
+]
+_A15_GEO = [
+    (re.compile(r'^Российские атаки убили как минимум', re.I), 'UA', 'Украина', 50.45, 30.52, 'Украина'),
+    (re.compile(r'^Варшава рассматривает два сценария', re.I), 'PL', 'Польша', 52.23, 21.01, 'Польша'),
+]
+_A15_SET = [(re.compile(r'Снегопад вызвал транспортный коллапс в Болгарии', re.I), 50)]
+
+def _feed_audit15_2911(events):
+    if not FEED_AUDIT15_2911: return {}
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''
+            hit = False
+            for rx, cc, reg, la, lo, dom in _A15_NOISE:
+                if rx.search(t):
+                    if cc: _gr9_set(e, cc, reg, la, lo, 'AUDIT15_GEO', sync=True); e['lat'], e['lng'] = la, lo
+                    if dom and e.get('domain') != dom: e['domain_audit3_from'] = e.get('domain'); e['domain'] = dom; e['domain_lock'] = 'A15'
+                    if (e.get('severity') or 0) > 40: e['severity_audit3_from'] = e.get('severity'); e['severity'] = 40
+                    e['feed_visible'] = False; e['hide_reason'] = 'below_feed_threshold'
+                    e.setdefault('hide_reasons', []).append({'code': 'below_feed_threshold', 'src': 'audit15', 'why': 'местное происшествие'})
+                    inc('A15_NOISE'); hit = True; break
+            if hit: continue
+            for rx, c2, reg, la, lo, cru in _A15_GEO:
+                if rx.search(t):
+                    if str(e.get('primary_country') or '') != c2:
+                        _gr9_set(e, c2, reg, la, lo, 'AUDIT15_GEO', sync=True); e['lat'], e['lng'] = la, lo; inc('A15_GEO')
+                    e['country_ru'] = cru
+                    if isinstance(e.get('geo'), dict): e['geo']['country_ru'] = cru
+                    break
+            for rx, sv in _A15_SET:
+                if rx.search(t) and (e.get('severity') or 0) != sv:
+                    e['severity_audit3_from'] = e.get('severity'); e['severity'] = sv; inc('A15_SET')
+        except Exception:
+            continue
+    # сводка сбитых БПЛА: «Собянин: сбиты на подлёте к Москве» - к дневной сводке Минобороны
+    try:
+        live = [e for e in vis if e.get('feed_visible') is not False and not e.get('context_only')]
+        h = [e for e in live if re.search(r'над регионами России сбиты \d+ БПЛА', e.get('title') or '', re.I)]
+        if h:
+            h.sort(key=lambda x: -(x.get('severity') or 0)); h = h[0]
+            for ej in live:
+                if ej is not h and re.search(r'сбиты на подлете к Москве|сбиты на подлёте к Москве', ej.get('title') or '', re.I) and re.search(r'Собянин', ej.get('title') or ''):
+                    ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                    ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit15', 'keep': h.get('id')})
+                    ej['merged_into'] = h.get('id'); inc('A15_MERGE')
+    except Exception:
+        pass
+    print('  [FEED_AUDIT15_2911] %s' % stat)
+    return stat
+
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -34379,6 +34440,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit14_2911(enriched["events"])    # FEED_AUDIT14_2911: гео, индексы, домены, заголовки, Газа 29.11
+            except Exception:
+                pass
+            try:
+                _feed_audit15_2911(enriched["events"])    # FEED_AUDIT15_2911: местный шум, гео, сводка БПЛА 29.11
             except Exception:
                 pass
             try:
