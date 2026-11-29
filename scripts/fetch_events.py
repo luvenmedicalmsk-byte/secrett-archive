@@ -30727,6 +30727,87 @@ def _feed_audit11_2811(events):
     return stat
 
 
+# FEED_AUDIT12_2911 (29.11.2026, аудит ленты, решение Мии)
+_A12_CAP = [
+    (re.compile(r'использовал\w*\s+спутников\w+\s+систем\w*\s+Starlink', re.I), 64),
+    (re.compile(r'^(?:Кибератака на BilimClass|Платформа BilimClass)', re.I), 48),
+]
+_A12_FLOOR = [
+    (re.compile(r'подверглись нападению со стороны Йемена[^.]{0,40}баллистическ', re.I), 70),
+    (re.compile(r'отразили налёт беспилотников на авиабазу', re.I), 64),
+    (re.compile(r'По меньшей мере 31 человек погиб[^.]{0,40}танкер', re.I), 78),
+]
+_A12_GEO = [
+    (re.compile(r'использовал\w*\s+спутников\w+\s+систем\w*\s+Starlink', re.I), 'IR', 'Иран', 35.69, 51.39),
+    (re.compile(r'BilimClass', re.I), 'KZ', 'Казахстан', 51.13, 71.43),
+    (re.compile(r'о погибших по всей Украине', re.I), 'UA', 'Украина', 50.45, 30.52),
+    (re.compile(r'подверглись нападению со стороны Йемена', re.I), 'SA', 'Саудовская Аравия', 26.42, 50.09),
+    (re.compile(r'Правительство Германии опасается', re.I), 'DE', 'Германия', 52.52, 13.40),
+    (re.compile(r'^NYT: Украина за \d+ дней поразила', re.I), 'RU', 'Россия', 55.75, 37.62),
+]
+_A12_GEO_SUM = [
+    (re.compile(r'Бихар|Ранчи|Патна', re.I), re.compile(r'^Тринадцать человек погибли', re.I), 'IN', 'Индия', 25.61, 85.14),
+]
+_A12_DOM = [
+    (re.compile(r'погиб[^.]{0,40}(?:аварии|авария)[^.]{0,40}танкер', re.I), ('climate',), 'social'),
+]
+
+def _feed_audit12_2911(events):
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''; sev = e.get('severity') or 0; sm = e.get('summary') or ''
+            for rx, c2, reg, la, lo in _A12_GEO:
+                if rx.search(t) and (str(e.get('primary_country') or '') != c2 or e.get('region') != reg):
+                    _gr9_set(e, c2, reg, la, lo, 'AUDIT12_GEO', sync=True)
+                    if isinstance(e.get('geo'), dict): e['geo']['country_ru'] = reg
+                    inc('A12_GEO'); break
+            for rs, rt, c2, reg, la, lo in _A12_GEO_SUM:
+                if rt.search(t) and rs.search(sm) and str(e.get('primary_country') or '') != c2:
+                    _gr9_set(e, c2, reg, la, lo, 'AUDIT12_GEO', sync=True)
+                    if isinstance(e.get('geo'), dict): e['geo']['country_ru'] = reg
+                    inc('A12_GEO')
+            for rx, frm, to in _A12_DOM:
+                if rx.search(t) and e.get('domain') in frm:
+                    e['domain_audit3_from'] = e.get('domain'); e['domain'] = to; e['domain_lock'] = 'A12_DOM'; inc('A12_DOM'); break
+            for rx, cap in _A12_CAP:
+                if rx.search(t) and sev > cap:
+                    e['severity_audit3_from'] = sev; e['severity'] = cap; sev = cap; inc('A12_CAP'); break
+            for rx, fl in _A12_FLOOR:
+                if rx.search(t) and sev < fl:
+                    e['severity_audit3_from'] = sev; e['severity'] = fl; sev = fl; inc('A12_FLOOR'); break
+        except Exception:
+            continue
+    # одна история - одна карточка: взрыв в школе Афганистана (28-29.11), риал Ирана, BilimClass, жертвы ударов по Украине 28-29.11
+    try:
+        live = [e for e in vis if e.get('feed_visible') is not False and not e.get('context_only')]
+        groups = {}
+        for e in live:
+            t = e.get('title') or ''; cc = str(e.get('primary_country') or ''); d = str(e.get('date') or '')[:10]
+            if cc == 'AF' and re.search(r'школ', t, re.I) and re.search(r'взрыв', t, re.I) and d >= '2026-11-28':
+                groups.setdefault('af_school', []).append(e)
+            elif cc == 'IR' and re.search(r'(?:риал|валют)', t, re.I) and re.search(r'(?:упал|рухнул|минимум)', t, re.I):
+                groups.setdefault('ir_rial', []).append(e)
+            elif re.search(r'BilimClass', t):
+                groups.setdefault('kz_bilim', []).append(e)
+            elif cc == 'UA' and d >= '2026-11-28' and (re.search(r'о погибших по всей Украине', t) or re.search(r'погибли в результате российских атак на Черниговск', t)):
+                groups.setdefault('ua_toll', []).append(e)
+        for g in groups.values():
+            if len(g) < 2: continue
+            g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('summary') or '')))
+            h = g[0]
+            for ej in g[1:]:
+                ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit12', 'keep': h.get('id')})
+                ej['merged_into'] = h.get('id'); inc('A12_MERGE')
+    except Exception:
+        pass
+    print('  [FEED_AUDIT12_2911] %s' % stat)
+    return stat
+
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -34078,6 +34159,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit11_2811(enriched["events"])    # FEED_AUDIT11_2811: четвёртый аудит ленты 28.11
+            except Exception:
+                pass
+            try:
+                _feed_audit12_2911(enriched["events"])    # FEED_AUDIT12_2911: аудит ленты 29.11
             except Exception:
                 pass
             try:
