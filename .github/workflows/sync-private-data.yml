@@ -2,8 +2,9 @@ name: Sync premium data to private repo
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '30 */4 * * *'
+  # P0 этап 1b (проект 30.11.2026): ключ schedule удалён целиком (F-19). После этапа 0
+  # публичные платные файлы заморожены, и rsync --delete public -> private откатил бы
+  # приватный. Было: schedule: - cron: '30 */4 * * *'
 
 jobs:
   sync:
@@ -28,6 +29,8 @@ jobs:
           TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
         run: |
           set -e
+          # P0 этап 1b: ручной запуск тоже ничего не копирует - защита от отката приватного.
+          echo "::warning::sync-private-data отключён (P0 этап 1b): источник истины - приватный, запись - private_write.sh"; exit 0
           if [ -z "$TOKEN" ]; then echo "DATA_REPO_TOKEN не задан — пропуск"; exit 0; fi
           git config --global user.email "bot@secrett-archive"
           git config --global user.name "atlas-sync"
