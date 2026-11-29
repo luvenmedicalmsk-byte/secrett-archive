@@ -30748,6 +30748,13 @@ _A12_GEO = [
 _A12_GEO_SUM = [
     (re.compile(r'Бихар|Ранчи|Патна', re.I), re.compile(r'^Тринадцать человек погибли', re.I), 'IN', 'Индия', 25.61, 85.14),
 ]
+_A12_PLANT = [
+    (re.compile(r'Славянск\w* НПЗ|Славянск ЭКО', re.I), 45.25, 38.15),
+    (re.compile(r'Новошахтинск', re.I), 47.82, 39.98),
+    (re.compile(r'Сызранск\w* НПЗ|НПЗ в Сызрани', re.I), 53.17, 48.43),
+    (re.compile(r'Куйбышевск\w* (?:НПЗ|нефтеперераб)', re.I), 53.13, 50.06),
+    (re.compile(r'Пермнефтеоргсинтез|ПНОС', re.I), 58.14, 56.35),
+]
 _A12_DOM = [
     (re.compile(r'погиб[^.]{0,40}(?:аварии|авария)[^.]{0,40}танкер', re.I), ('climate',), 'social'),
 ]
@@ -30769,6 +30776,17 @@ def _feed_audit12_2911(events):
                     _gr9_set(e, c2, reg, la, lo, 'AUDIT12_GEO', sync=True)
                     if isinstance(e.get('geo'), dict): e['geo']['country_ru'] = reg
                     inc('A12_GEO')
+            # точка на самом НПЗ, если завод назван в заголовке, а точка стоит в центре региона (Славянский НПЗ стоял в Краснодаре)
+            for rxo, la0, lo0 in _A12_PLANT:
+                if rxo.search(t):
+                    try:
+                        if abs(float(e.get('lat')) - la0) > 0.08 or abs(float(e.get('lng')) - lo0) > 0.12:
+                            e['lat'], e['lng'] = la0, lo0
+                            if isinstance(e.get('geo'), dict): e['geo']['lat'], e['geo']['lng'] = la0, lo0
+                            inc('A12_PLANT')
+                    except Exception:
+                        pass
+                    break
             for rx, frm, to in _A12_DOM:
                 if rx.search(t) and e.get('domain') in frm:
                     e['domain_audit3_from'] = e.get('domain'); e['domain'] = to; e['domain_lock'] = 'A12_DOM'; inc('A12_DOM'); break
@@ -30982,6 +31000,8 @@ def _story_merge_2611(events):
 INFRA_HITS_ON = True
 INFRA_DESC_2611 = True
 _IH_COUNTRY_LEVEL = set('Россия Украина Беларусь Казахстан США Китай Иран Турция Израиль Германия Франция Польша Япония Индия Глобально Европа Ближний Восток Азия Африка Международное'.split()) | {'Ближний Восток', 'Латинская Америка'}
+INFRA_FIX_2911 = True   # 29.11.2026 (Мия): дайджесты не приписывают объекты из описания; чистка чужих попаданий; откат: False
+
 def _infra_hits_2511(events):
     if not INFRA_HITS_ON:
         return
@@ -31000,6 +31020,24 @@ def _infra_hits_2511(events):
     now = datetime.now(timezone.utc); cut = (now - timedelta(days=30)).isoformat()
     store = {k: {h['id']: h for h in v.get('hits', []) if str(h.get('date', '')) >= cut} for k, v in prev.items()}
     meta = {o['k']: o for o, _ in objs}
+    if INFRA_FIX_2911:
+        # старые попадания, где заголовок называет другой объект, а этот - нет (Славянский НПЗ числился за Краснодарским)
+        rxk = {o['k']: rx for o, rx in objs}
+        for k in list(store):
+            for hid in list(store[k]):
+                ht = store[k][hid].get('title') or ''
+                own = rxk.get(k)
+                if own is not None and own.search(ht): continue
+                if any(rx2 is not None and k2 != k and rx2.search(ht) for k2, rx2 in rxk.items()) or \
+                   re.search(r'НПЗ в Краснодарском крае', ht):   # в крае несколько НПЗ - объект не определён
+                    del store[k][hid]
+        # попадание из дайджеста, где в заголовке назван и другой объект, - приписать и ему
+        for k in list(store):
+            for hid, h in list(store[k].items()):
+                ht = h.get('title') or ''
+                for k2, rx2 in rxk.items():
+                    if k2 != k and rx2 is not None and rx2.search(ht) and hid not in store.get(k2, {}):
+                        store.setdefault(k2, {})[hid] = h
     for e in events or []:
         if e.get('feed_visible') is False and not e.get('map_visible'):
             continue
@@ -31008,12 +31046,15 @@ def _infra_hits_2511(events):
         if re.match(r'^(?:Ветер|Гроза|Дождь|Снег|Туман|Жара|Мороз|Гололёд|Гололед|Шторм|Ливень|Метель)\b', t):
             continue
         hits = []
+        _t_hit_any = any(rx0 is not None and rx0.search(t) for _o0, rx0 in objs)
         for o, rx in objs:
             ty = TY.get(o['t']) if o['t'] in TY else None
             # INFRA_DESC_2611 (Мия 26.11): «Два НПЗ атакованы в Самарской области» - заводы названы
             # только в описании. Описание учитывается, если в заголовке удар + слово типа объекта.
             _desc_ok = (INFRA_DESC_2611 and rx is not None and ty is not None and ty.search(t) and _IC_KIN.search(t)
                         and rx.search((e.get('summary') or e.get('description') or '')[:400]))
+            if INFRA_FIX_2911 and _t_hit_any and not (rx and rx.search(t)):
+                continue   # INFRA_FIX_2911: объект назван в заголовке - объекты из описания (дайджест) не считаются
             if rx and (rx.search(t) or _desc_ok):   # название - в заголовке; в описании - только при ударе (дайджесты чужих новостей)
                 aliases_have_type = ty is not None and all(ty.search(a.replace('\\w*', '')) for a in o['al'])
                 if o['t'] in ('ref', 'npp', 'port') and ty is not None and not aliases_have_type and not ty.search(tx):
