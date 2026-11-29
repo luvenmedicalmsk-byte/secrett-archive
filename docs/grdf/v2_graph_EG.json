@@ -2,9 +2,9 @@
   "country": "EG",
   "date": "2026-11-29",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-29T21:35:16.360974+00:00",
+  "generated_at": "2026-11-29T22:29:14.747714+00:00",
   "node_count": 14,
-  "edge_count": 16,
+  "edge_count": 22,
   "nodes": [
     {
       "id": "COUNTRY-EG",
@@ -33,14 +33,14 @@
       "id": "DOMAIN-EG-climate",
       "type": "Domain",
       "label": "climate",
-      "score": 5,
+      "score": 70,
       "trend": "stable"
     },
     {
       "id": "DOMAIN-EG-technology",
       "type": "Domain",
       "label": "technology",
-      "score": 55,
+      "score": 5,
       "trend": "stable"
     },
     {
@@ -87,18 +87,18 @@
       "domain": "social"
     },
     {
+      "id": "SIGNAL-EG-Пожарная_а",
+      "type": "Signal",
+      "label": "Пожарная активность — Египет",
+      "severity": 70,
+      "domain": "climate"
+    },
+    {
       "id": "SIGNAL-EG-Криминальн",
       "type": "Signal",
       "label": "Криминальный инцидент — Египет",
       "severity": 70,
       "domain": "social"
-    },
-    {
-      "id": "SIGNAL-EG-Технологич",
-      "type": "Signal",
-      "label": "Технологический сигнал — Египет",
-      "severity": 55,
-      "domain": "technology"
     }
   ],
   "edges": [
@@ -118,13 +118,13 @@
       "from": "COUNTRY-EG",
       "to": "DOMAIN-EG-climate",
       "type": "CORRELATES",
-      "weight": 0.05
+      "weight": 0.7
     },
     {
       "from": "COUNTRY-EG",
       "to": "DOMAIN-EG-technology",
       "type": "CORRELATES",
-      "weight": 0.55
+      "weight": 0.05
     },
     {
       "from": "COUNTRY-EG",
@@ -163,6 +163,27 @@
       "weight": 0.8
     },
     {
+      "from": "DOMAIN-EG-climate",
+      "to": "DOMAIN-EG-economic",
+      "type": "ESCALATES",
+      "weight": 0.75,
+      "lag_days": 30
+    },
+    {
+      "from": "DOMAIN-EG-economic",
+      "to": "DOMAIN-EG-social",
+      "type": "AMPLIFIES",
+      "weight": 0.7,
+      "lag_days": 60
+    },
+    {
+      "from": "DOMAIN-EG-social",
+      "to": "DOMAIN-EG-social",
+      "type": "AMPLIFIES",
+      "weight": 0.65,
+      "lag_days": 90
+    },
+    {
       "from": "DOMAIN-EG-geopolitical",
       "to": "DOMAIN-EG-infrastructure",
       "type": "ESCALATES",
@@ -184,22 +205,43 @@
       "lag_days": 45
     },
     {
+      "from": "DOMAIN-EG-climate",
+      "to": "DOMAIN-EG-infrastructure",
+      "type": "ESCALATES",
+      "weight": 0.82,
+      "lag_days": 7
+    },
+    {
+      "from": "DOMAIN-EG-infrastructure",
+      "to": "DOMAIN-EG-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.68,
+      "lag_days": 14
+    },
+    {
+      "from": "DOMAIN-EG-economic",
+      "to": "DOMAIN-EG-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.55,
+      "lag_days": 30
+    },
+    {
       "from": "SIGNAL-EG-По_меньшей",
       "to": "DOMAIN-EG-social",
       "type": "AMPLIFIES",
       "weight": 0.78
     },
     {
-      "from": "SIGNAL-EG-Криминальн",
-      "to": "DOMAIN-EG-social",
+      "from": "SIGNAL-EG-Пожарная_а",
+      "to": "DOMAIN-EG-climate",
       "type": "AMPLIFIES",
       "weight": 0.7
     },
     {
-      "from": "SIGNAL-EG-Технологич",
-      "to": "DOMAIN-EG-technology",
+      "from": "SIGNAL-EG-Криминальн",
+      "to": "DOMAIN-EG-social",
       "type": "AMPLIFIES",
-      "weight": 0.55
+      "weight": 0.7
     }
   ]
 }
