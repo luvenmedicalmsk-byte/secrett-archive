@@ -31093,6 +31093,65 @@ def _feed_audit15_2911(events):
     return stat
 
 
+# FEED_AUDIT16_2911 (29.11.2026, 21:40: Starlink-дубль, индексы, шум, домен, гео - решение Мии)
+FEED_AUDIT16_2911 = True
+_A16_SET = [
+    (re.compile(r'^Реки выходят из берегов[^.]{0,40}Перу и Эквадор', re.I), 74, False),
+    (re.compile(r'NHK[^.]{0,80}утечк', re.I), 54, False),
+    (re.compile(r'Новосибирска провели митинг против вырубки', re.I), 40, True),
+    (re.compile(r'Новороссийске мороз[^.]{0,40}ощущается как', re.I), 40, True),
+]
+_A16_DOM = [(re.compile(r'Индонезия прекратила поиски пропавших шахт', re.I), 'social')]
+_A16_GEO = [(re.compile(r'^Латвия попросила Ирландию выдать', re.I), 'LV', 'Рига', 56.95, 24.11, 'Латвия')]
+_A16_STARLINK = re.compile(r'Иран\w* использовал\w*[^.]{0,40}Starlink', re.I)
+
+def _feed_audit16_2911(events):
+    if not FEED_AUDIT16_2911: return {}
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''
+            for rx, sv, hide in _A16_SET:
+                if rx.search(t):
+                    if (e.get('severity') or 0) != sv: e['severity_audit3_from'] = e.get('severity'); e['severity'] = sv; inc('A16_SET')
+                    if hide:
+                        e['feed_visible'] = False; e['hide_reason'] = 'below_feed_threshold'
+                        e.setdefault('hide_reasons', []).append({'code': 'below_feed_threshold', 'src': 'audit16', 'why': 'местный шум'})
+                        inc('A16_HIDE')
+                    break
+            for rx, to in _A16_DOM:
+                if rx.search(t):
+                    if e.get('domain') != to: e['domain_audit3_from'] = e.get('domain'); e['domain'] = to; inc('A16_DOM')
+                    e['domain_lock'] = 'A16_DOM'
+            for rx, c2, reg, la, lo, cru in _A16_GEO:
+                if rx.search(t):
+                    if str(e.get('primary_country') or '') != c2:
+                        _gr9_set(e, c2, reg, la, lo, 'AUDIT16_GEO', sync=True); e['lat'], e['lng'] = la, lo; inc('A16_GEO')
+                    e['country_ru'] = cru
+                    if isinstance(e.get('geo'), dict): e['geo']['country_ru'] = cru
+        except Exception:
+            continue
+    # Starlink в Иране: одна карточка - высший индекс, самый полный заголовок
+    try:
+        g = [e for e in vis if e.get('feed_visible') is not False and _A16_STARLINK.search(e.get('title') or '')]
+        if len(g) > 1:
+            g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('title') or '')))
+            h = g[0]
+            longest = max(g, key=lambda x: len(x.get('title') or ''))
+            if longest is not h and len(longest.get('title') or '') > len(h.get('title') or ''):
+                h['title_audit16_from'] = h.get('title'); h['title'] = longest.get('title')
+            for ej in g[1:]:
+                ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit16', 'keep': h.get('id')})
+                ej['merged_into'] = h.get('id'); inc('A16_MERGE')
+    except Exception:
+        pass
+    print('  [FEED_AUDIT16_2911] %s' % stat)
+    return stat
+
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -34483,6 +34542,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit15_2911(enriched["events"])    # FEED_AUDIT15_2911: местный шум, гео, сводка БПЛА 29.11
+            except Exception:
+                pass
+            try:
+                _feed_audit16_2911(enriched["events"])    # FEED_AUDIT16_2911: Starlink, индексы, шум, домен, гео 29.11
             except Exception:
                 pass
             try:
