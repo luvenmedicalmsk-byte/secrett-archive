@@ -2,17 +2,17 @@
   "country": "RO",
   "country_name": "Румыния",
   "date": "2026-11-29",
-  "generated_at": "2026-11-29T00:11:04.922000+00:00",
+  "generated_at": "2026-11-29T00:30:10.792088+00:00",
   "risk_score": 59,
-  "scenario_score": 28,
-  "instability": 22,
+  "scenario_score": 22,
+  "instability": 9,
   "instability_v2": true,
   "scenarios": [
     {
       "type": "best",
       "name": "Best Case",
       "name_ru": "Лучший сценарий",
-      "probability": 32,
+      "probability": 35,
       "score": 43,
       "delta_from_current": -16,
       "state": "contained",
@@ -24,7 +24,7 @@
       "recovery_days": 224,
       "future_pressure": 22,
       "future_resilience": 54,
-      "future_probability": 32,
+      "future_probability": 35,
       "drivers": [
         {
           "driver": "Деэскалация",
@@ -44,26 +44,26 @@
         {
           "horizon": "90d",
           "label": "90 дней",
-          "score": 38,
+          "score": 39,
           "state": "stabilization",
           "state_ru": "Стабилизация",
-          "delta_from_current": -21
+          "delta_from_current": -20
         },
         {
           "horizon": "180d",
           "label": "180 дней",
-          "score": 34,
+          "score": 35,
           "state": "stabilization",
           "state_ru": "Стабилизация",
-          "delta_from_current": -25
+          "delta_from_current": -24
         },
         {
           "horizon": "365d",
           "label": "365 дней",
-          "score": 30,
+          "score": 31,
           "state": "stabilization",
           "state_ru": "Стабилизация",
-          "delta_from_current": -29
+          "delta_from_current": -28
         }
       ]
     },
@@ -71,7 +71,7 @@
       "type": "base",
       "name": "Base Case",
       "name_ru": "Базовый сценарий",
-      "probability": 23,
+      "probability": 28,
       "score": 63,
       "delta_from_current": 4,
       "state": "escalating",
@@ -83,7 +83,7 @@
       "recovery_days": 329,
       "future_pressure": 43,
       "future_resilience": 50,
-      "future_probability": 23,
+      "future_probability": 28,
       "drivers": [],
       "description": "Текущие тренды сохраняются, без значимых изменений",
       "horizons": [
@@ -98,26 +98,26 @@
         {
           "horizon": "90d",
           "label": "90 дней",
-          "score": 71,
+          "score": 63,
           "state": "escalating",
           "state_ru": "Эскалация",
-          "delta_from_current": 12
+          "delta_from_current": 4
         },
         {
           "horizon": "180d",
           "label": "180 дней",
-          "score": 79,
-          "state": "critical",
-          "state_ru": "Критическая эскалация",
-          "delta_from_current": 20
+          "score": 63,
+          "state": "escalating",
+          "state_ru": "Эскалация",
+          "delta_from_current": 4
         },
         {
           "horizon": "365d",
           "label": "365 дней",
-          "score": 87,
-          "state": "critical",
-          "state_ru": "Критическая эскалация",
-          "delta_from_current": 28
+          "score": 63,
+          "state": "escalating",
+          "state_ru": "Эскалация",
+          "delta_from_current": 4
         }
       ]
     },
@@ -125,7 +125,7 @@
       "type": "stress",
       "name": "Stress Case",
       "name_ru": "Стресс-сценарий",
-      "probability": 23,
+      "probability": 21,
       "score": 73,
       "delta_from_current": 14,
       "state": "critical",
@@ -137,7 +137,7 @@
       "recovery_days": 381,
       "future_pressure": 55,
       "future_resilience": 46,
-      "future_probability": 23,
+      "future_probability": 21,
       "drivers": [
         {
           "driver": "Негативный сдвиг",
@@ -165,18 +165,18 @@
         {
           "horizon": "180d",
           "label": "180 дней",
-          "score": 84,
+          "score": 83,
           "state": "critical",
           "state_ru": "Критическая эскалация",
-          "delta_from_current": 25
+          "delta_from_current": 24
         },
         {
           "horizon": "365d",
           "label": "365 дней",
-          "score": 90,
+          "score": 88,
           "state": "cascade",
           "state_ru": "Каскадный кризис",
-          "delta_from_current": 31
+          "delta_from_current": 29
         }
       ]
     },
@@ -184,7 +184,7 @@
       "type": "worst",
       "name": "Worst Case",
       "name_ru": "Худший сценарий",
-      "probability": 22,
+      "probability": 16,
       "score": 83,
       "delta_from_current": 24,
       "state": "critical",
@@ -196,7 +196,7 @@
       "recovery_days": 433,
       "future_pressure": 68,
       "future_resilience": 38,
-      "future_probability": 22,
+      "future_probability": 16,
       "drivers": [
         {
           "driver": "Каскадный эффект",
@@ -216,10 +216,10 @@
         {
           "horizon": "90d",
           "label": "90 дней",
-          "score": 91,
+          "score": 89,
           "state": "cascade",
           "state_ru": "Каскадный кризис",
-          "delta_from_current": 32
+          "delta_from_current": 30
         },
         {
           "horizon": "180d",
@@ -242,24 +242,24 @@
   ],
   "transition_triggers": [
     {
-      "condition": "delta ≥ 6 за 24ч",
+      "condition": "delta ≥ 3 за 24ч",
       "leads_to": "worst",
-      "probability": 22
+      "probability": 16
     },
     {
       "condition": "Драйвер severity ≥ 85 в geopolitics",
       "leads_to": "stress",
-      "probability": 23
+      "probability": 21
     },
     {
       "condition": "Деэскалация ключевого кризиса",
       "leads_to": "best",
-      "probability": 32
+      "probability": 35
     },
     {
       "condition": "Цепочка распространения → 3+ страны",
       "leads_to": "worst",
-      "probability": 8
+      "probability": 5
     }
   ],
   "dominant_scenario": "best"
