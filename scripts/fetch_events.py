@@ -30788,8 +30788,9 @@ def _feed_audit12_2911(events):
                         pass
                     break
             for rx, frm, to in _A12_DOM:
-                if rx.search(t) and e.get('domain') in frm:
-                    e['domain_audit3_from'] = e.get('domain'); e['domain'] = to; e['domain_lock'] = 'A12_DOM'; inc('A12_DOM'); break
+                if rx.search(t) and (e.get('domain') in frm or e.get('domain') == to):
+                    if e.get('domain') != to: e['domain_audit3_from'] = e.get('domain'); e['domain'] = to; inc('A12_DOM')
+                    e['domain_lock'] = 'A12_DOM'; break   # 29.11: lock и при уже верном домене, иначе W17 возвращал «климат»
             for rx, cap in _A12_CAP:
                 if rx.search(t) and sev > cap:
                     e['severity_audit3_from'] = sev; e['severity'] = cap; sev = cap; inc('A12_CAP'); break
@@ -30823,6 +30824,86 @@ def _feed_audit12_2911(events):
     except Exception:
         pass
     print('  [FEED_AUDIT12_2911] %s' % stat)
+    return stat
+
+
+# FEED_AUDIT13_2911 (29.11.2026, контекст, индексы, гео, домены, решение Мии)
+_A13_CTX = re.compile(r'^«Кто окажется в эпицентре|обворовывать мужчин|рынка ритуальных услуг', re.I)
+_A13_CAP = [(re.compile(r'DragonFire|лазерн\w+ (?:оружи|систем)', re.I), 52)]
+_A13_GEO = [
+    (re.compile(r'Северной Кореей|КНДР', re.I), 'KP', 'КНДР', 39.03, 125.75),
+    (re.compile(r'В Полоцке', re.I), 'BY', 'Беларусь', 55.49, 28.79),
+    (re.compile(r'партии «АдГ»|Вайдель', re.I), 'DE', 'Германия', 52.52, 13.40),
+    (re.compile(r'промзону Тольятти|Тольяттикаучук', re.I), 'RU', 'Самарская область', 53.51, 49.42),
+]
+_A13_DOM = [
+    (re.compile(r'В Полоцке[^.]{0,40}пожар', re.I), ('climate',), 'social'),
+    (re.compile(r'взрыв\w*\s+в\s+школе|взрыв\w*\s+рядом\s+со\s+школой', re.I), ('social',), 'geopolitics'),
+    (re.compile(r'оснастила подлодку «Цирконами»', re.I), ('economy',), 'geopolitics'),
+]
+_A13_PROMOTE = [
+    (re.compile(r'продлении запрета на экспорт бензина', re.I), 'economy', 58),
+    (re.compile(r'Cacti Zero-Day', re.I), 'technology', 58),
+]
+
+def _feed_audit13_2911(events):
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    for e in events or []:
+        try:
+            if e.get('alerts_only'): continue
+            hidden = e.get('context_only') or (e.get('feed_visible') is False and e.get('hide_reason') in ('context_gate', 'below_feed_threshold'))
+            if not hidden: continue
+            t = e.get('title') or ''
+            for rx, dom, sv in _A13_PROMOTE:
+                if rx.search(t):
+                    e['context_only'] = False; e['feed_visible'] = True; e.pop('hide_reason', None); e['hide_reasons'] = []
+                    e['domain_audit3_from'] = e.get('domain'); e['domain'] = dom; e['domain_lock'] = 'A13_PROMOTE'
+                    if (e.get('severity') or 0) != sv: e['severity_audit3_from'] = e.get('severity'); e['severity'] = sv
+                    inc('A13_PROMOTE'); break
+        except Exception:
+            continue
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''; sev = e.get('severity') or 0
+            if _A13_CTX.search(t):
+                _a3_ctx(e, 'A13 контекст'); inc('A13_CTX'); continue
+            for rx, c2, reg, la, lo in _A13_GEO:
+                if rx.search(t) and (str(e.get('primary_country') or '') != c2 or e.get('region') != reg):
+                    _gr9_set(e, c2, reg, la, lo, 'AUDIT13_GEO', sync=True)
+                    if isinstance(e.get('geo'), dict): e['geo']['country_ru'] = 'Россия' if c2 == 'RU' else reg
+                    inc('A13_GEO'); break
+            for rx, frm, to in _A13_DOM:
+                if rx.search(t) and (e.get('domain') in frm or e.get('domain') == to):
+                    if e.get('domain') != to: e['domain_audit3_from'] = e.get('domain'); e['domain'] = to; inc('A13_DOM')
+                    e['domain_lock'] = 'A13_DOM'; break
+            for rx, cap in _A13_CAP:
+                if rx.search(t) and sev > cap:
+                    e['severity_audit3_from'] = sev; e['severity'] = cap; sev = cap; inc('A13_CAP'); break
+        except Exception:
+            continue
+    # одна история - одна карточка: «Циркон» на подлодке, британский лазер DragonFire
+    try:
+        live = [e for e in vis if e.get('feed_visible') is not False and not e.get('context_only')]
+        groups = {}
+        for e in live:
+            t = e.get('title') or ''
+            if re.search(r'подлодк\w*[^.]{0,40}«?Циркон|«Циркон\w*»[^.]{0,30}подлодк|подлодку «Цирконами»', t, re.I):
+                groups.setdefault('ru_zircon', []).append(e)
+            elif re.search(r'DragonFire|лазерн\w+ (?:оружи|систем)', t, re.I) and str(e.get('primary_country') or '') == 'GB':
+                groups.setdefault('gb_laser', []).append(e)
+        for g in groups.values():
+            if len(g) < 2: continue
+            g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('summary') or '')))
+            h = g[0]
+            for ej in g[1:]:
+                ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit13', 'keep': h.get('id')})
+                ej['merged_into'] = h.get('id'); inc('A13_MERGE')
+    except Exception:
+        pass
+    print('  [FEED_AUDIT13_2911] %s' % stat)
     return stat
 
 
@@ -34204,6 +34285,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit12_2911(enriched["events"])    # FEED_AUDIT12_2911: аудит ленты 29.11
+            except Exception:
+                pass
+            try:
+                _feed_audit13_2911(enriched["events"])    # FEED_AUDIT13_2911: контекст, индексы, гео, домены 29.11
             except Exception:
                 pass
             try:
