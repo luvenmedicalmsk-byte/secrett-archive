@@ -2,11 +2,20 @@
   "country": "EG",
   "country_name": "Египет",
   "date": "2026-11-29",
-  "generated_at": "2026-11-29T06:28:20.439845+00:00",
-  "srs_score": 71,
+  "generated_at": "2026-11-29T07:08:45.774962+00:00",
+  "srs_score": 74,
   "srs_grade": "B",
   "srs_grade_ru": "Стабильная",
   "priority_risks": [
+    {
+      "id": "R-02",
+      "category": "HIGH_PRIORITY",
+      "title": "Быстрая эскалация: Δ=+8/день",
+      "detail": "Скорость ухудшения 8 пунктов в сутки. Требуется немедленное увеличение мониторинга.",
+      "metric_value": 8,
+      "urgency": 90,
+      "source": "delta"
+    },
     {
       "id": "R-04",
       "category": "STRATEGIC",
@@ -17,23 +26,32 @@
       "source": "diagnostics"
     },
     {
+      "id": "R-03",
+      "category": "HIGH_PRIORITY",
+      "title": "Системное смещение прогнозов: -4.0pt",
+      "detail": "Систематическая ошибка прогнозов -4.0pt снижает достоверность сценарного анализа.",
+      "metric_value": -4.03,
+      "urgency": 60.150000000000006,
+      "source": "validation_bias"
+    },
+    {
       "id": "R-06",
       "category": "WATCHLIST",
-      "title": "Дрейф уверенности прогнозов: +13.0pt",
-      "detail": "Уверенность прогнозной системы дрейфует на +13.0pt от краткосрочного к долгосрочному горизонту.",
-      "metric_value": 13,
-      "urgency": 56,
+      "title": "Дрейф уверенности прогнозов: +32.0pt",
+      "detail": "Уверенность прогнозной системы дрейфует на +32.0pt от краткосрочного к долгосрочному горизонту.",
+      "metric_value": 32,
+      "urgency": 60,
       "source": "confidence_drift"
     }
   ],
-  "risk_count": 2,
+  "risk_count": 4,
   "priority_opportunities": [
     {
       "id": "O-03",
       "category": "STRATEGIC",
-      "title": "Высокая точность прогнозирования: 84/100",
-      "detail": "Историческая валидация подтверждает надёжность системы (84/100). Можно расширить горизонты прогнозирования.",
-      "metric_value": 84,
+      "title": "Высокая точность прогнозирования: 82/100",
+      "detail": "Историческая валидация подтверждает надёжность системы (82/100). Можно расширить горизонты прогнозирования.",
+      "metric_value": 82,
       "impact": 80,
       "source": "validation_score"
     },
@@ -80,7 +98,7 @@
     {
       "type": "confidence_drift",
       "horizon": "long",
-      "detail": "Дрейф уверенности +13.0pt указывает на деградацию долгосрочных прогнозов."
+      "detail": "Дрейф уверенности +32.0pt указывает на деградацию долгосрочных прогнозов."
     }
   ],
   "forecast_improvement": [
@@ -92,12 +110,21 @@
   ],
   "ranked_recommendations": [
     {
+      "id": "R-02",
+      "type": "risk",
+      "priority": "HIGH_PRIORITY",
+      "title": "Быстрая эскалация: Δ=+8/день",
+      "rec_score": 68,
+      "metric_value": 8,
+      "source": "delta"
+    },
+    {
       "id": "O-03",
       "type": "opportunity",
       "priority": "STRATEGIC",
-      "title": "Высокая точность прогнозирования: 84/100",
-      "rec_score": 65,
-      "metric_value": 84,
+      "title": "Высокая точность прогнозирования: 82/100",
+      "rec_score": 64,
+      "metric_value": 82,
       "source": "validation_score"
     },
     {
@@ -114,7 +141,7 @@
       "type": "opportunity",
       "priority": "INFORMATIONAL",
       "title": "Стратегия результативна: 77.4% успех",
-      "rec_score": 57,
+      "rec_score": 56,
       "metric_value": 77.4,
       "source": "decision_success"
     },
@@ -123,21 +150,38 @@
       "type": "risk",
       "priority": "STRATEGIC",
       "title": "Множественные диагностические проблемы: 3",
-      "rec_score": 55,
+      "rec_score": 54,
       "metric_value": 3,
       "source": "diagnostics"
+    },
+    {
+      "id": "R-03",
+      "type": "risk",
+      "priority": "HIGH_PRIORITY",
+      "title": "Системное смещение прогнозов: -4.0pt",
+      "rec_score": 52,
+      "metric_value": -4.03,
+      "source": "validation_bias"
     },
     {
       "id": "R-06",
       "type": "risk",
       "priority": "WATCHLIST",
-      "title": "Дрейф уверенности прогнозов: +13.0pt",
-      "rec_score": 50,
-      "metric_value": 13,
+      "title": "Дрейф уверенности прогнозов: +32.0pt",
+      "rec_score": 52,
+      "metric_value": 32,
       "source": "confidence_drift"
     }
   ],
   "action_plan": [
+    {
+      "id": "ACT-R-02",
+      "priority": "CRITICAL",
+      "action": "Реагировать: Быстрая эскалация: Δ=+8/день",
+      "rationale": "Скорость ухудшения 8 пунктов в сутки. Требуется немедленное увеличение мониторинга.",
+      "deadline": "немедленно",
+      "source": "delta"
+    },
     {
       "id": "ACT-R-04",
       "priority": "STRATEGIC",
@@ -147,18 +191,18 @@
       "source": "diagnostics"
     },
     {
-      "id": "ACT-R-06",
+      "id": "ACT-R-03",
       "priority": "STRATEGIC",
-      "action": "Реагировать: Дрейф уверенности прогнозов: +13.0pt",
-      "rationale": "Уверенность прогнозной системы дрейфует на +13.0pt от краткосрочного к долгосрочному горизонту.",
-      "deadline": "7 дней",
-      "source": "confidence_drift"
+      "action": "Реагировать: Системное смещение прогнозов: -4.0pt",
+      "rationale": "Систематическая ошибка прогнозов -4.0pt снижает достоверность сценарного анализа.",
+      "deadline": "72 часа",
+      "source": "validation_bias"
     },
     {
       "id": "ACT-O-03",
       "priority": "STRATEGIC",
-      "action": "Использовать: Высокая точность прогнозирования: 84/100",
-      "rationale": "Историческая валидация подтверждает надёжность системы (84/100). Можно расширить горизонты прогнозирования.",
+      "action": "Использовать: Высокая точность прогнозирования: 82/100",
+      "rationale": "Историческая валидация подтверждает надёжность системы (82/100). Можно расширить горизонты прогнозирования.",
       "deadline": "7 дней",
       "source": "validation_score"
     },
@@ -173,17 +217,17 @@
     {
       "id": "ACT-CONF",
       "priority": "STRATEGIC",
-      "action": "Рекалибровать уверенность прогнозов → 55.0%",
+      "action": "Рекалибровать уверенность прогнозов → 45%",
       "rationale": "Оптимизационный движок выявил отклонение от оптимальной уверенности.",
       "deadline": "30 дней",
       "source": "confidence_target"
     }
   ],
-  "action_count": 5,
+  "action_count": 6,
   "rec_diagnostics": [],
   "diagnostic_count": 0,
-  "risk_score": 70,
-  "delta": 0,
+  "risk_score": 78,
+  "delta": 8,
   "domain": "social",
   "history_depth": 185
 }

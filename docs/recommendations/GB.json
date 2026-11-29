@@ -2,11 +2,29 @@
   "country": "GB",
   "country_name": "Великобритания",
   "date": "2026-11-29",
-  "generated_at": "2026-11-29T06:28:20.418512+00:00",
-  "srs_score": 66,
+  "generated_at": "2026-11-29T07:08:45.747422+00:00",
+  "srs_score": 67,
   "srs_grade": "C",
   "srs_grade_ru": "Умеренная",
   "priority_risks": [
+    {
+      "id": "R-02",
+      "category": "HIGH_PRIORITY",
+      "title": "Быстрая эскалация: Δ=+18/день",
+      "detail": "Скорость ухудшения 18 пунктов в сутки. Требуется немедленное увеличение мониторинга.",
+      "metric_value": 18,
+      "urgency": 90,
+      "source": "delta"
+    },
+    {
+      "id": "R-03",
+      "category": "HIGH_PRIORITY",
+      "title": "Системное смещение прогнозов: -5.6pt",
+      "detail": "Систематическая ошибка прогнозов -5.6pt снижает достоверность сценарного анализа.",
+      "metric_value": -5.64,
+      "urgency": 68.2,
+      "source": "validation_bias"
+    },
     {
       "id": "R-04",
       "category": "STRATEGIC",
@@ -17,20 +35,11 @@
       "source": "diagnostics"
     },
     {
-      "id": "R-03",
-      "category": "HIGH_PRIORITY",
-      "title": "Системное смещение прогнозов: -4.6pt",
-      "detail": "Систематическая ошибка прогнозов -4.6pt снижает достоверность сценарного анализа.",
-      "metric_value": -4.64,
-      "urgency": 63.2,
-      "source": "validation_bias"
-    },
-    {
       "id": "R-06",
       "category": "WATCHLIST",
-      "title": "Дрейф уверенности прогнозов: +41.0pt",
-      "detail": "Уверенность прогнозной системы дрейфует на +41.0pt от краткосрочного к долгосрочному горизонту.",
-      "metric_value": 41,
+      "title": "Дрейф уверенности прогнозов: +42.0pt",
+      "detail": "Уверенность прогнозной системы дрейфует на +42.0pt от краткосрочного к долгосрочному горизонту.",
+      "metric_value": 42,
       "urgency": 60,
       "source": "confidence_drift"
     },
@@ -44,7 +53,7 @@
       "source": "decision_bias"
     }
   ],
-  "risk_count": 4,
+  "risk_count": 5,
   "priority_opportunities": [
     {
       "id": "O-05",
@@ -66,8 +75,8 @@
     },
     {
       "type": "horizon_shift",
-      "title": "Горизонт d30 точнее, d180 — слабее",
-      "detail": "Система прогнозирует надёжнее на горизонте d30 и менее точно на d180. Скорректируйте горизонты планирования.",
+      "title": "Горизонт d7 точнее, d180 — слабее",
+      "detail": "Система прогнозирует надёжнее на горизонте d7 и менее точно на d180. Скорректируйте горизонты планирования.",
       "direction": "neutral"
     }
   ],
@@ -80,17 +89,26 @@
     {
       "type": "confidence_drift",
       "horizon": "long",
-      "detail": "Дрейф уверенности +41.0pt указывает на деградацию долгосрочных прогнозов."
+      "detail": "Дрейф уверенности +42.0pt указывает на деградацию долгосрочных прогнозов."
     }
   ],
   "forecast_improvement": [
     {
       "type": "horizon_strength",
-      "horizon": "d30",
-      "detail": "Лучший горизонт прогноза: d30. Рассмотреть расширение использования."
+      "horizon": "d7",
+      "detail": "Лучший горизонт прогноза: d7. Рассмотреть расширение использования."
     }
   ],
   "ranked_recommendations": [
+    {
+      "id": "R-02",
+      "type": "risk",
+      "priority": "HIGH_PRIORITY",
+      "title": "Быстрая эскалация: Δ=+18/день",
+      "rec_score": 65,
+      "metric_value": 18,
+      "source": "delta"
+    },
     {
       "id": "O-05",
       "type": "opportunity",
@@ -99,6 +117,15 @@
       "rec_score": 56,
       "metric_value": 5,
       "source": "high_alpha"
+    },
+    {
+      "id": "R-03",
+      "type": "risk",
+      "priority": "HIGH_PRIORITY",
+      "title": "Системное смещение прогнозов: -5.6pt",
+      "rec_score": 53,
+      "metric_value": -5.64,
+      "source": "validation_bias"
     },
     {
       "id": "R-04",
@@ -110,21 +137,12 @@
       "source": "diagnostics"
     },
     {
-      "id": "R-03",
-      "type": "risk",
-      "priority": "HIGH_PRIORITY",
-      "title": "Системное смещение прогнозов: -4.6pt",
-      "rec_score": 51,
-      "metric_value": -4.64,
-      "source": "validation_bias"
-    },
-    {
       "id": "R-06",
       "type": "risk",
       "priority": "WATCHLIST",
-      "title": "Дрейф уверенности прогнозов: +41.0pt",
+      "title": "Дрейф уверенности прогнозов: +42.0pt",
       "rec_score": 49,
-      "metric_value": 41,
+      "metric_value": 42,
       "source": "confidence_drift"
     },
     {
@@ -139,28 +157,28 @@
   ],
   "action_plan": [
     {
+      "id": "ACT-R-02",
+      "priority": "CRITICAL",
+      "action": "Реагировать: Быстрая эскалация: Δ=+18/день",
+      "rationale": "Скорость ухудшения 18 пунктов в сутки. Требуется немедленное увеличение мониторинга.",
+      "deadline": "немедленно",
+      "source": "delta"
+    },
+    {
+      "id": "ACT-R-03",
+      "priority": "HIGH_PRIORITY",
+      "action": "Реагировать: Системное смещение прогнозов: -5.6pt",
+      "rationale": "Систематическая ошибка прогнозов -5.6pt снижает достоверность сценарного анализа.",
+      "deadline": "72 часа",
+      "source": "validation_bias"
+    },
+    {
       "id": "ACT-R-04",
       "priority": "STRATEGIC",
       "action": "Реагировать: Множественные диагностические проблемы: 3",
       "rationale": "Обнаружено 3 диагностических предупреждений в стратегическом слое. Возможны системные ошибки.",
       "deadline": "72 часа",
       "source": "diagnostics"
-    },
-    {
-      "id": "ACT-R-03",
-      "priority": "STRATEGIC",
-      "action": "Реагировать: Системное смещение прогнозов: -4.6pt",
-      "rationale": "Систематическая ошибка прогнозов -4.6pt снижает достоверность сценарного анализа.",
-      "deadline": "72 часа",
-      "source": "validation_bias"
-    },
-    {
-      "id": "ACT-R-06",
-      "priority": "STRATEGIC",
-      "action": "Реагировать: Дрейф уверенности прогнозов: +41.0pt",
-      "rationale": "Уверенность прогнозной системы дрейфует на +41.0pt от краткосрочного к долгосрочному горизонту.",
-      "deadline": "72 часа",
-      "source": "confidence_drift"
     },
     {
       "id": "ACT-O-05",
@@ -182,8 +200,8 @@
   "action_count": 5,
   "rec_diagnostics": [],
   "diagnostic_count": 0,
-  "risk_score": 52,
-  "delta": 0,
+  "risk_score": 70,
+  "delta": 18,
   "domain": "geopolitics",
   "history_depth": 185
 }
