@@ -31014,6 +31014,26 @@ def _feed_audit15_2911(events):
     if not FEED_AUDIT15_2911: return {}
     stat = {}
     def inc(k): stat[k] = stat.get(k, 0) + 1
+    # 29.11 вечер (решение Мии): гео предупреждений (слой «Предупреждения», alerts_only)
+    for e in events or []:
+        try:
+            if not e.get('alerts_only'): continue
+            t = e.get('title') or ''
+            if re.search(r'Люксембург[^:]*,\s*Бельгия$|Люксембург,[^:]*(?:Льеж|Намюр)[^:]*Бельгия', t):
+                _gr9_set(e, 'BE', 'Бельгия (Арденны)', 50.1, 5.5, 'AUDIT15_ALERT', sync=True); e['lat'], e['lng'] = 50.1, 5.5
+                e['country_codes'] = ['BE']; e['country_ru'] = 'Бельгия'; e['region'] = 'Бельгия (Арденны)'; inc('A15_ALERT_BE')
+            elif re.search(r':\s*Таиланд$', t) and not (e.get('primary_country') or ''):
+                _gr9_set(e, 'TH', 'юг Таиланда', e.get('lat'), e.get('lng'), 'AUDIT15_ALERT', sync=True)
+                e['country_codes'] = ['TH']; e['country_ru'] = 'Таиланд'; e['region'] = 'юг Таиланда'; e['event_country'] = 'TH'; inc('A15_ALERT_TH')
+            elif re.search(r'Саудовская Аравия$', t) and not (e.get('primary_country') or ''):
+                _gr9_set(e, 'SA', e.get('region') or 'Саудовская Аравия', e.get('lat'), e.get('lng'), 'AUDIT15_ALERT', sync=True)
+                e['country_codes'] = ['SA']; e['country_ru'] = 'Саудовская Аравия'; inc('A15_ALERT_SA')
+            elif re.search(r'Крым', t) and re.search(r'Одесс|Черноморск|Дуна', t) and e.get('lat') is None:
+                e['territory_status'] = 'disputed'
+                for k in ('primary_country', 'country_code', 'event_country'): e[k] = ''
+                e['region'] = 'Чёрное море (несколько акваторий)'; inc('A15_ALERT_SEA')
+        except Exception:
+            continue
     for e in events or []:   # мышьяк в реках Таиланда: из контекста в ленту, климат, Чианграй
         try:
             if e.get('alerts_only'): continue
