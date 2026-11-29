@@ -2,7 +2,7 @@
   "country": "TH",
   "date": "2026-11-29",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-29T17:48:47.961118+00:00",
+  "generated_at": "2026-11-29T18:07:32.161864+00:00",
   "node_count": 14,
   "edge_count": 22,
   "nodes": [
@@ -10,9 +10,9 @@
       "id": "COUNTRY-TH",
       "type": "Country",
       "label": "TH",
-      "score": 58,
+      "score": 84,
       "props": {
-        "risk_score": 58
+        "risk_score": 84
       }
     },
     {
@@ -20,54 +20,54 @@
       "type": "Domain",
       "label": "geopolitical",
       "score": 56,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DOMAIN-TH-economic",
       "type": "Domain",
       "label": "economic",
       "score": 5,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DOMAIN-TH-climate",
       "type": "Domain",
       "label": "climate",
-      "score": 55,
-      "trend": "stable"
+      "score": 80,
+      "trend": "up"
     },
     {
       "id": "DOMAIN-TH-technology",
       "type": "Domain",
       "label": "technology",
-      "score": 63,
-      "trend": "stable"
+      "score": 5,
+      "trend": "up"
     },
     {
       "id": "DOMAIN-TH-social",
       "type": "Domain",
       "label": "social",
       "score": 5,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DOMAIN-TH-infrastructure",
       "type": "Domain",
       "label": "infrastructure",
       "score": 5,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DOMAIN-TH-cyber",
       "type": "Domain",
       "label": "cyber",
       "score": 5,
-      "trend": "stable"
+      "trend": "up"
     },
     {
-      "id": "DRIVER-TH-technology",
+      "id": "DRIVER-TH-climate",
       "type": "Driver",
-      "label": "technology"
+      "label": "climate"
     },
     {
       "id": "DRIVER-TH-geopolitical",
@@ -75,9 +75,16 @@
       "label": "geopolitical"
     },
     {
-      "id": "DRIVER-TH-climate",
+      "id": "DRIVER-TH-economic",
       "type": "Driver",
-      "label": "climate"
+      "label": "economic"
+    },
+    {
+      "id": "SIGNAL-TH-Сильный_до",
+      "type": "Signal",
+      "label": "Сильный дождь: Таиланд",
+      "severity": 80,
+      "domain": "climate"
     },
     {
       "id": "SIGNAL-TH-Таиланд_мо",
@@ -92,13 +99,6 @@
       "label": "Реки Таиланда стали смертельно опасны — ",
       "severity": 55,
       "domain": "climate"
-    },
-    {
-      "id": "SIGNAL-TH-Промышленн",
-      "type": "Signal",
-      "label": "Промышленная авария — Таиланд",
-      "severity": 63,
-      "domain": "technology"
     }
   ],
   "edges": [
@@ -118,13 +118,13 @@
       "from": "COUNTRY-TH",
       "to": "DOMAIN-TH-climate",
       "type": "CORRELATES",
-      "weight": 0.55
+      "weight": 0.8
     },
     {
       "from": "COUNTRY-TH",
       "to": "DOMAIN-TH-technology",
       "type": "CORRELATES",
-      "weight": 0.63
+      "weight": 0.05
     },
     {
       "from": "COUNTRY-TH",
@@ -145,7 +145,7 @@
       "weight": 0.05
     },
     {
-      "from": "DRIVER-TH-technology",
+      "from": "DRIVER-TH-climate",
       "to": "COUNTRY-TH",
       "type": "CAUSES",
       "weight": 0.8
@@ -157,7 +157,7 @@
       "weight": 0.8
     },
     {
-      "from": "DRIVER-TH-climate",
+      "from": "DRIVER-TH-economic",
       "to": "COUNTRY-TH",
       "type": "CAUSES",
       "weight": 0.8
@@ -226,6 +226,12 @@
       "lag_days": 45
     },
     {
+      "from": "SIGNAL-TH-Сильный_до",
+      "to": "DOMAIN-TH-climate",
+      "type": "AMPLIFIES",
+      "weight": 0.8
+    },
+    {
       "from": "SIGNAL-TH-Таиланд_мо",
       "to": "DOMAIN-TH-geopolitical",
       "type": "AMPLIFIES",
@@ -236,12 +242,6 @@
       "to": "DOMAIN-TH-climate",
       "type": "AMPLIFIES",
       "weight": 0.55
-    },
-    {
-      "from": "SIGNAL-TH-Промышленн",
-      "to": "DOMAIN-TH-technology",
-      "type": "AMPLIFIES",
-      "weight": 0.63
     }
   ]
 }
