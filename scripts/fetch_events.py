@@ -31104,6 +31104,18 @@ _A16_SET = [
 _A16_DOM = [(re.compile(r'Индонезия прекратила поиски пропавших шахт', re.I), 'social')]
 _A16_GEO = [(re.compile(r'^Латвия попросила Ирландию выдать', re.I), 'LV', 'Рига', 56.95, 24.11, 'Латвия')]
 _A16_STARLINK = re.compile(r'Иран\w* использовал\w*[^.]{0,40}Starlink', re.I)
+# 30.11.2026 00:59 (решение Мии): гео без страны, дубли «Пермь» и сводка «Мониторинг ракетной войны»
+_A16_GEO += [
+    (re.compile(r'^Rheinmetall приступил к разработке', re.I), 'DE', 'Дюссельдорф', 51.23, 6.78, 'Германия'),
+    (re.compile(r'Коалиция во главе с Саудовской Аравией заявляет, что уничтожила \d+ цел', re.I), 'YE', 'Йемен', 15.35, 44.21, 'Йемен'),
+]
+_A16_MERGE = [
+    # (главная, привязываемая)
+    (re.compile(r'Россия получила первую атомную подлодку с гиперзвуковыми', re.I),
+     re.compile(r'Россия продолжит системно наращивать боевой потенциал[^.]{0,40}подводного флота', re.I)),
+    (re.compile(r'^Ленобласть подверглась массированной атаке беспилотников', re.I),
+     re.compile(r'^Мониторинг ракетной войны: Атака дронов на Санкт-Петербург', re.I)),
+]
 
 def _feed_audit16_2911(events):
     if not FEED_AUDIT16_2911: return {}
@@ -31133,6 +31145,19 @@ def _feed_audit16_2911(events):
                     if isinstance(e.get('geo'), dict): e['geo']['country_ru'] = cru
         except Exception:
             continue
+    try:
+        live = [e for e in vis if e.get('feed_visible') is not False]
+        for rh, rd in _A16_MERGE:
+            h = [e for e in live if rh.search(e.get('title') or '')]
+            if not h: continue
+            h = max(h, key=lambda x: x.get('severity') or 0)
+            for ej in live:
+                if ej is not h and ej.get('feed_visible') is not False and rd.search(ej.get('title') or ''):
+                    ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                    ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit16', 'keep': h.get('id')})
+                    ej['merged_into'] = h.get('id'); inc('A16_MERGE2')
+    except Exception:
+        pass
     # Starlink в Иране: одна карточка - высший индекс, самый полный заголовок
     try:
         g = [e for e in vis if e.get('feed_visible') is not False and _A16_STARLINK.search(e.get('title') or '')]
