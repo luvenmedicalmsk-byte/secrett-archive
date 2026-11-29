@@ -30778,7 +30778,7 @@ def _feed_audit12_2911(events):
                     inc('A12_GEO')
             # точка на самом НПЗ, если завод назван в заголовке, а точка стоит в центре региона (Славянский НПЗ стоял в Краснодаре)
             for rxo, la0, lo0 in _A12_PLANT:
-                if rxo.search(t):
+                if rxo.search(t) and not t.startswith('Мониторинг'):   # дайджест - точка его главной новости
                     try:
                         if abs(float(e.get('lat')) - la0) > 0.08 or abs(float(e.get('lng')) - lo0) > 0.12:
                             e['lat'], e['lng'] = la0, lo0
