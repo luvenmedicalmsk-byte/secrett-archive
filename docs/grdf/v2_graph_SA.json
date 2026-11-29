@@ -2,7 +2,7 @@
   "country": "SA",
   "date": "2026-11-29",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-29T19:28:45.212099+00:00",
+  "generated_at": "2026-11-29T19:47:57.261184+00:00",
   "node_count": 14,
   "edge_count": 22,
   "nodes": [
@@ -10,59 +10,59 @@
       "id": "COUNTRY-SA",
       "type": "Country",
       "label": "SA",
-      "score": 80,
+      "score": 91,
       "props": {
-        "risk_score": 80
+        "risk_score": 91
       }
     },
     {
       "id": "DOMAIN-SA-geopolitical",
       "type": "Domain",
       "label": "geopolitical",
-      "score": 70,
-      "trend": "stable"
+      "score": 81,
+      "trend": "up"
     },
     {
       "id": "DOMAIN-SA-economic",
       "type": "Domain",
       "label": "economic",
       "score": 5,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DOMAIN-SA-climate",
       "type": "Domain",
       "label": "climate",
       "score": 74,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DOMAIN-SA-technology",
       "type": "Domain",
       "label": "technology",
       "score": 5,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DOMAIN-SA-social",
       "type": "Domain",
       "label": "social",
       "score": 5,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DOMAIN-SA-infrastructure",
       "type": "Domain",
       "label": "infrastructure",
       "score": 5,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DOMAIN-SA-cyber",
       "type": "Domain",
       "label": "cyber",
       "score": 5,
-      "trend": "stable"
+      "trend": "up"
     },
     {
       "id": "DRIVER-SA-Geopolitical",
@@ -80,9 +80,16 @@
       "label": "Economic"
     },
     {
-      "id": "SIGNAL-SA-Дождь:_Тай",
+      "id": "SIGNAL-SA-Сильный_до",
       "type": "Signal",
-      "label": "Дождь: Тайма (Табук), Хафар Аль-Батин (В",
+      "label": "Сильный дождь: Эль-Ваджх (Табук), Рафа (",
+      "severity": 80,
+      "domain": "geopolitical"
+    },
+    {
+      "id": "SIGNAL-SA-Дождь:_Аль",
+      "type": "Signal",
+      "label": "Дождь: Аль Камиль (Мекка), Тайма (Табук)",
       "severity": 74,
       "domain": "climate"
     },
@@ -92,13 +99,6 @@
       "label": "Саудовская сторона сообщила, что восточн",
       "severity": 70,
       "domain": "geopolitical"
-    },
-    {
-      "id": "SIGNAL-SA-Сильный_ве",
-      "type": "Signal",
-      "label": "Сильный ветер: Аль Камиль (Мекка), Саудо",
-      "severity": 56,
-      "domain": "climate"
     }
   ],
   "edges": [
@@ -106,7 +106,7 @@
       "from": "COUNTRY-SA",
       "to": "DOMAIN-SA-geopolitical",
       "type": "CORRELATES",
-      "weight": 0.7
+      "weight": 0.81
     },
     {
       "from": "COUNTRY-SA",
@@ -226,7 +226,13 @@
       "lag_days": 45
     },
     {
-      "from": "SIGNAL-SA-Дождь:_Тай",
+      "from": "SIGNAL-SA-Сильный_до",
+      "to": "DOMAIN-SA-geopolitical",
+      "type": "AMPLIFIES",
+      "weight": 0.8
+    },
+    {
+      "from": "SIGNAL-SA-Дождь:_Аль",
       "to": "DOMAIN-SA-climate",
       "type": "AMPLIFIES",
       "weight": 0.74
@@ -236,12 +242,6 @@
       "to": "DOMAIN-SA-geopolitical",
       "type": "AMPLIFIES",
       "weight": 0.7
-    },
-    {
-      "from": "SIGNAL-SA-Сильный_ве",
-      "to": "DOMAIN-SA-climate",
-      "type": "AMPLIFIES",
-      "weight": 0.56
     }
   ]
 }
