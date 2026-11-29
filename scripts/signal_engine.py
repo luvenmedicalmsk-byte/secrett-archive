@@ -4445,16 +4445,21 @@ def _process_audit_2911(evolved, events):
     6  индекс макро не выше сильнейшего живого участника + 10."""
     import re as _re
     from collections import Counter as _C
-    st = {'EMPTY': 0, 'ALERT_CAP': 0, 'SEA_EU': 0, 'REG': 0, 'GEN': 0, 'M_STAGE': 0, 'M_SEV': 0}
+    st = {'EMPTY': 0, 'ALERT_CAP': 0, 'SEA_EU': 0, 'REG': 0, 'GEN': 0, 'M_STAGE': 0, 'M_SEV': 0,
+          'NO_STRIKE': 0, 'SEA_CC': 0, 'ONE': 0, 'M_NOISE': 0, 'M_EVCAP': 0}
+    _ALRX = _re.compile(r'^(?:Ветер|Снег|Дождь|Ливень|Гроза|Жара|Мороз|Гололёд|Гололед|Туман|Лавин\w*|Паводок|Наводнение|Шторм|Пожароопасность)\s*:', _re.I)
+    _SW = _re.compile(r'удар|атак|обстрел|погиб|убит|убива|ранен|взрыв|ракет|БПЛА|дрон|беспилот|бомб|КАБ|сбит|артиллер|штурм|поражен', _re.I)
+    _MJUNK = _re.compile(r'световой потолок|купить|последний шанс|скидк|распродаж|промокод|^Загрузка:|GTA\s*(?:VI|6)', _re.I)
     def _n(t): return _re.sub(r'\s+', ' ', (t or '').strip().lower())[:90]
     alerts = {_n(e.get('title')) for e in events or [] if e.get('alerts_only')}
-    t2cc = {}
+    t2cc, t2ev = {}, {}
     for e in events or []:
         c = str(e.get('primary_country') or e.get('country_code') or '')
         if c: t2cc.setdefault(_n(e.get('title')), c)
+        t2ev.setdefault(_n(e.get('title')), e)
     def _nm(c):
         c = str(c or '').upper()
-        return _ISO_COUNTRY.get(c)
+        return _ISO_COUNTRY.get(c) or {'BR':'Бразилия','EG':'Египет','KR':'Южная Корея','PS':'Палестина','TL':'Восточный Тимор','AU':'Австралия','JP':'Япония','IN':'Индия','BD':'Бангладеш','MM':'Мьянма','PH':'Филиппины','ID':'Индонезия','VN':'Вьетнам','CN':'Китай','US':'США','CA':'Канада','MX':'Мексика'}.get(c)
     def _cap_by_ev(p):
         mx = max([int(x.get('severity') or 0) for x in (p.get('evidence') or []) if isinstance(x, dict)] or [0])
         if mx and (p.get('severity') or 0) > mx + 6:
@@ -4467,6 +4472,18 @@ def _process_audit_2911(evolved, events):
             t = p.get('title') or ''; place = str(p.get('process_place') or '')
             if not evs:
                 p['status'] = 'fading'; p['fade_reason_2911'] = 'нет свидетельств'; st['EMPTY'] += 1; continue
+            # 5. «Военные удары» без событий об ударах и жертвах
+            if t.startswith('Военные удары') and not any(_SW.search(str(x.get('title') or '')) for x in evs):
+                p['status'] = 'fading'; p['fade_reason_2911'] = 'нет событий об ударах'; st['NO_STRIKE'] += 1; continue
+            # 4. море/океан при одной стране - страна
+            ccs0 = [c for c in (p.get('countries') or []) if c]
+            if _re.search(r'море|океан', place) and len(set(ccs0)) == 1 and _nm(ccs0[0]):
+                nm = _nm(ccs0[0]); typ = t.split(' — ')[0]
+                p['title_before_2911'] = t; p['title'] = typ + ' — ' + nm; p['process_place'] = nm; t = p['title']; place = nm; st['SEA_CC'] += 1
+            # 2. одно событие - не рост
+            if len(evs) == 1 and p.get('phase') in ('escalating', 'growing'):
+                p['phase_before_2911'] = p.get('phase'); p['phase'] = 'emerging'
+                p['stage_before_2911'] = p.get('lifecycle_stage'); p['lifecycle_stage'] = 'Обнаружение'; st['ONE'] += 1
             # 3. континент
             if place in _PA29_REG:
                 ok = _PA29_REG[place]
@@ -4477,13 +4494,15 @@ def _process_audit_2911(evolved, events):
                         p['status'] = 'fading'; p['fade_reason_2911'] = 'свидетельства с другого континента'; continue
                     _cap_by_ev(p)
             # 2. предупреждения
-            al = [x for x in evs if _n(x.get('title')) in alerts]
+            al = [x for x in evs if _n(x.get('title')) in alerts or _ALRX.search(str(x.get('title') or ''))]   # 29.11 б: и по виду заголовка
             if len(evs) >= 3 and len(al) / len(evs) >= 0.8 and (place in _PA29_REG or place in _PA29_SEA_EU or place in ('', 'Глобально')):
                 amx = max([int(x.get('severity') or 0) for x in al] or [0])
                 if amx and (p.get('severity') or 0) > amx - 8:
                     p.setdefault('severity_before_2911', p.get('severity')); p['severity'] = amx - 8; st['ALERT_CAP'] += 1
                 if place in _PA29_SEA_EU:
                     ecc = _C(t2cc.get(_n(x.get('title'))) for x in al); ecc.pop(None, None)
+                    if not ecc:   # 29.11 б: предупреждений уже нет в ленте - по списку стран процесса
+                        ecc = _C(c for c in (p.get('countries') or []) if c)
                     tot = sum(ecc.values()); eu = sum(v for c, v in ecc.items() if c in _PA29_REG['Европа'])
                     if tot and eu / tot >= 0.6:
                         typ = t.split(' — ')[0]
@@ -4516,6 +4535,19 @@ def _process_audit_2911(evolved, events):
                 ph = p.get('phase'); ns = {'escalating': 'Развитие', 'growing': 'Развитие', 'stabilizing': 'Стабилизация', 'de-escalating': 'Ослабление'}.get(ph)
                 if ns:
                     p['stage_before_2911'] = 'Обнаружение'; p['lifecycle_stage'] = ns; st['M_STAGE'] += 1
+            # 3. шум в свидетельствах макро и индекс не выше сильнейшего свидетельства + 10
+            mev = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
+            mkeep = []
+            for x in mev:
+                e0 = t2ev.get(_n(x.get('title')))
+                low = e0 is not None and e0.get('feed_visible') is False and e0.get('hide_reason') == 'below_feed_threshold' and int(e0.get('severity') or 0) < 40
+                if _MJUNK.search(str(x.get('title') or '')) or low: continue
+                mkeep.append(x)
+            if len(mkeep) < len(mev) and mkeep:
+                p['noise_dropped_2911'] = len(mev) - len(mkeep); p['evidence'] = mkeep; st['M_NOISE'] += 1
+            emx = max([int(x.get('severity') or 0) for x in (p.get('evidence') or []) if isinstance(x, dict)] or [0])
+            if emx and (p.get('severity') or 0) > emx + 10:
+                p.setdefault('severity_before_2911', p.get('severity')); p['severity'] = emx + 10; st['M_EVCAP'] += 1
             # 6. индекс макро
             mem = [byid.get(i) for i in (p.get('included_processes') or [])]
             live = [int(m.get('severity') or 0) for m in mem if m and m.get('status') in ('active', 'fading')]
