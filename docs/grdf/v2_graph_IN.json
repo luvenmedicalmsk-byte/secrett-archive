@@ -2,7 +2,7 @@
   "country": "IN",
   "date": "2026-11-29",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-29T05:07:10.494013+00:00",
+  "generated_at": "2026-11-29T05:28:32.617343+00:00",
   "node_count": 14,
   "edge_count": 22,
   "nodes": [
@@ -10,9 +10,9 @@
       "id": "COUNTRY-IN",
       "type": "Country",
       "label": "IN",
-      "score": 56,
+      "score": 55,
       "props": {
-        "risk_score": 56
+        "risk_score": 55
       }
     },
     {
@@ -20,7 +20,7 @@
       "type": "Domain",
       "label": "geopolitical",
       "score": 60,
-      "trend": "stable"
+      "trend": "down"
     },
     {
       "id": "DOMAIN-IN-economic",
@@ -34,7 +34,7 @@
       "type": "Domain",
       "label": "climate",
       "score": 58,
-      "trend": "stable"
+      "trend": "down"
     },
     {
       "id": "DOMAIN-IN-technology",
@@ -47,8 +47,8 @@
       "id": "DOMAIN-IN-social",
       "type": "Domain",
       "label": "social",
-      "score": 5,
-      "trend": "stable"
+      "score": 56,
+      "trend": "down"
     },
     {
       "id": "DOMAIN-IN-infrastructure",
@@ -80,13 +80,6 @@
       "label": "Economic"
     },
     {
-      "id": "SIGNAL-IN-Письмо_вет",
-      "type": "Signal",
-      "label": "Письмо ветерана Каргила, 88 лет сыну и п",
-      "severity": 56,
-      "domain": "geopolitical"
-    },
-    {
       "id": "SIGNAL-IN-Военные_уд",
       "type": "Signal",
       "label": "Военные удары — Южная Азия",
@@ -99,6 +92,13 @@
       "label": "Шторм — Южная Азия",
       "severity": 78,
       "domain": "climate"
+    },
+    {
+      "id": "SIGNAL-IN-Миграционн",
+      "type": "Signal",
+      "label": "Миграционная политика — Индия",
+      "severity": 56,
+      "domain": "social"
     }
   ],
   "edges": [
@@ -130,7 +130,7 @@
       "from": "COUNTRY-IN",
       "to": "DOMAIN-IN-social",
       "type": "CORRELATES",
-      "weight": 0.05
+      "weight": 0.56
     },
     {
       "from": "COUNTRY-IN",
@@ -184,27 +184,6 @@
       "lag_days": 90
     },
     {
-      "from": "DOMAIN-IN-climate",
-      "to": "DOMAIN-IN-infrastructure",
-      "type": "ESCALATES",
-      "weight": 0.82,
-      "lag_days": 7
-    },
-    {
-      "from": "DOMAIN-IN-infrastructure",
-      "to": "DOMAIN-IN-economic",
-      "type": "AMPLIFIES",
-      "weight": 0.68,
-      "lag_days": 14
-    },
-    {
-      "from": "DOMAIN-IN-economic",
-      "to": "DOMAIN-IN-economic",
-      "type": "AMPLIFIES",
-      "weight": 0.55,
-      "lag_days": 30
-    },
-    {
       "from": "DOMAIN-IN-geopolitical",
       "to": "DOMAIN-IN-infrastructure",
       "type": "ESCALATES",
@@ -226,10 +205,25 @@
       "lag_days": 45
     },
     {
-      "from": "SIGNAL-IN-Письмо_вет",
-      "to": "DOMAIN-IN-geopolitical",
+      "from": "DOMAIN-IN-climate",
+      "to": "DOMAIN-IN-infrastructure",
+      "type": "ESCALATES",
+      "weight": 0.82,
+      "lag_days": 7
+    },
+    {
+      "from": "DOMAIN-IN-infrastructure",
+      "to": "DOMAIN-IN-economic",
       "type": "AMPLIFIES",
-      "weight": 0.56
+      "weight": 0.68,
+      "lag_days": 14
+    },
+    {
+      "from": "DOMAIN-IN-economic",
+      "to": "DOMAIN-IN-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.55,
+      "lag_days": 30
     },
     {
       "from": "SIGNAL-IN-Военные_уд",
@@ -242,6 +236,12 @@
       "to": "DOMAIN-IN-climate",
       "type": "AMPLIFIES",
       "weight": 0.78
+    },
+    {
+      "from": "SIGNAL-IN-Миграционн",
+      "to": "DOMAIN-IN-social",
+      "type": "AMPLIFIES",
+      "weight": 0.56
     }
   ]
 }
