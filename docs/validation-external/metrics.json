@@ -1,48 +1,48 @@
 {
-  "generated_at": "2026-11-29T18:27:21.344850+00:00",
+  "generated_at": "2026-11-29T19:08:57.873501+00:00",
   "events_database_size": 93,
   "years_covered": "2010-2026",
   "signal_threshold": 60,
   "severity_threshold": 70,
   "1_forecast_accuracy": {
     "n": 72,
-    "mae": 12.82,
-    "rmse": 15.46,
-    "bias": -2.79,
-    "accuracy_pct": 82.9
+    "mae": 12.75,
+    "rmse": 15.64,
+    "bias": -3.64,
+    "accuracy_pct": 83.0
   },
   "2_scenario_accuracy": {
     "n": 76,
-    "hit_rate": 18.4
+    "hit_rate": 21.1
   },
   "3_signal_correlation": {
     "n": 72,
-    "pearson_r": -0.006,
+    "pearson_r": 0.007,
     "r_squared": 0.0,
     "interpretation": "weak"
   },
   "4_5_6_classification": {
-    "TP": 60,
+    "TP": 58,
     "FP": 11,
     "TN": 3,
-    "FN": 19,
-    "precision_pct": 84.5,
-    "recall_pct": 75.9,
+    "FN": 21,
+    "precision_pct": 84.1,
+    "recall_pct": 73.4,
     "fpr_pct": 78.6,
-    "fnr_pct": 24.1,
-    "f1_score_pct": 80.0,
-    "accuracy_pct": 67.7,
+    "fnr_pct": 26.6,
+    "f1_score_pct": 78.4,
+    "accuracy_pct": 65.6,
     "signal_threshold": 60,
     "severity_threshold": 70
   },
   "7_brier_score": {
     "n": 93,
-    "brier_score": 0.1657,
-    "brier_skill_score": -0.296,
+    "brier_score": 0.1693,
+    "brier_skill_score": -0.324,
     "interpretation": "fair"
   },
   "8_calibration_error": {
-    "ece": 0.1692,
+    "ece": 0.1816,
     "n_bins_populated": 6,
     "calibration_curve": [
       {
@@ -54,17 +54,17 @@
       },
       {
         "bin_center": 0.55,
-        "mean_pred": 0.505,
-        "mean_actual": 0.857,
-        "n": 21,
-        "error": 0.352
+        "mean_pred": 0.506,
+        "mean_actual": 0.87,
+        "n": 23,
+        "error": 0.363
       },
       {
         "bin_center": 0.65,
-        "mean_pred": 0.667,
-        "mean_actual": 0.839,
-        "n": 31,
-        "error": 0.172
+        "mean_pred": 0.668,
+        "mean_actual": 0.828,
+        "n": 29,
+        "error": 0.16
       },
       {
         "bin_center": 0.75,
@@ -75,17 +75,17 @@
       },
       {
         "bin_center": 0.85,
-        "mean_pred": 0.865,
+        "mean_pred": 0.847,
         "mean_actual": 1.0,
-        "n": 8,
-        "error": 0.135
+        "n": 11,
+        "error": 0.153
       },
       {
         "bin_center": 0.95,
-        "mean_pred": 0.919,
-        "mean_actual": 0.85,
-        "n": 20,
-        "error": 0.069
+        "mean_pred": 0.92,
+        "mean_actual": 0.824,
+        "n": 17,
+        "error": 0.096
       }
     ],
     "interpretation": "poor"
@@ -133,7 +133,7 @@
       },
       "JP": {
         "n_events": 2,
-        "mae": 20.0,
+        "mae": 19.0,
         "classification_accuracy_pct": 100.0,
         "n_hits": 2,
         "event_ids": [
@@ -158,9 +158,9 @@
       },
       "ES": {
         "n_events": 2,
-        "mae": 12.5,
-        "classification_accuracy_pct": 100.0,
-        "n_hits": 2,
+        "mae": 27.5,
+        "classification_accuracy_pct": 0.0,
+        "n_hits": 0,
         "event_ids": [
           "E2012-001",
           "E2017-001"
@@ -260,7 +260,7 @@
       },
       "SA": {
         "n_events": 3,
-        "mae": 16.3,
+        "mae": 5.3,
         "classification_accuracy_pct": 100.0,
         "n_hits": 3,
         "event_ids": [
@@ -324,22 +324,22 @@
         "accuracy": 100.0
       },
       {
-        "country": "ES",
-        "accuracy": 100.0
-      },
-      {
         "country": "IT",
         "accuracy": 100.0
       },
       {
         "country": "UA",
         "accuracy": 100.0
+      },
+      {
+        "country": "SA",
+        "accuracy": 100.0
       }
     ],
     "bottom5": [
       {
-        "country": "DE",
-        "accuracy": 33.3
+        "country": "ES",
+        "accuracy": 0.0
       },
       {
         "country": "CH",
@@ -361,12 +361,18 @@
     "n_countries_covered": 18
   },
   "learning_signals": {
-    "n_signals": 4,
+    "n_signals": 5,
     "signals": [
+      {
+        "type": "bias_correction",
+        "action": "increase_base_pressure",
+        "detail": "Systematic underestimation bias -3.64pt. Increase sensitivity.",
+        "priority": "MEDIUM"
+      },
       {
         "type": "calibration",
         "action": "recalibrate_confidence",
-        "detail": "ECE=0.169 — confidence scores need Platt scaling or isotonic regression.",
+        "detail": "ECE=0.182 — confidence scores need Platt scaling or isotonic regression.",
         "priority": "HIGH"
       },
       {
@@ -378,18 +384,18 @@
       {
         "type": "correlation",
         "action": "review_signal_sources",
-        "detail": "Signal-outcome correlation r=-0.006 is weak. Review domain weighting formula.",
+        "detail": "Signal-outcome correlation r=0.007 is weak. Review domain weighting formula.",
         "priority": "HIGH"
       },
       {
         "type": "brier",
         "action": "recalibrate_probability_model",
-        "detail": "BSS=-0.296 — model barely outperforms climatology. Reweight GRIE_W.",
+        "detail": "BSS=-0.324 — model barely outperforms climatology. Reweight GRIE_W.",
         "priority": "HIGH"
       }
     ],
     "priority_high": 3,
-    "priority_medium": 1,
+    "priority_medium": 2,
     "overall_model_health": "critical"
   }
 }
