@@ -557,13 +557,58 @@ jobs:
       # sync-private-data.yml продолжает работать. Только после успешной
       # публикации, чтобы устаревший прогон не попал в приватный.
       # ОТКАТ: удалить шаг.
+      # P0 ЭТАП C (30.11.2026, GO ревью): запись премиума обязательна. Нет continue-on-error:
+      # сбой записи = ненулевой код = PRIVATE_WRITE=fail, красный прогон и Telegram alert.
+      # Бесплатное к этому моменту уже опубликовано, сбой его не откатывает.
       - name: Платные данные в приватный репозиторий (этап 2.1)
-        if: env.PUBLISH_STATUS == 'published'
-        continue-on-error: true
+        id: private_write
+        if: env.PUBLISH_STATUS == 'published' && (env.PRIVATE_RESTORE == 'ok' || env.PRIVATE_RESTORE == 'lagged')
         timeout-minutes: 8
         env:
           TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
-        run: bash scripts/private_write.sh
+        run: |
+          if bash scripts/private_write.sh; then echo "PRIVATE_WRITE=ok" >> "$GITHUB_ENV"
+          else echo "PRIVATE_WRITE=fail" >> "$GITHUB_ENV"; exit 1; fi
+
+      # P0 ЭТАП C: три независимых статуса - не одна зелёная галочка.
+      #   SECURITY - нет платных путей в публичном коммите (защита коммита включается в этапе E;
+      #              до этого статус NOT ACTIVE, он не выдаётся за OK и не делает прогон красным);
+      #   PREMIUM  - восстановление (PRIVATE_RESTORE) и запись (PRIVATE_WRITE) раздельно:
+      #              OK только если оба успешны; успешный restore при сбое записи - CRITICAL;
+      #              публикация прошла, а запись не подтверждена - CRITICAL; прогон устарел - SKIPPED;
+      #   FREE     - публикация бесплатного и свежесть среза снимка.
+      # CRITICAL и DEGRADED делают шаг красным (и вызывают Telegram alert).
+      - name: P0 статусы (безопасность / премиум / свежесть бесплатного)
+        if: always()
+        run: |
+          SEC=OK; PREM=OK; FREE=OK; FAIL=0
+          if [ "${SECURITY_FAIL:-0}" = "1" ]; then SEC="FAIL - платный путь попал в публичный коммит (снят)"; FAIL=1
+          elif [ "${SECURITY_GUARD:-}" != "on" ]; then SEC="NOT ACTIVE - защита публичного коммита включается в этапе E"; fi
+          case "${PRIVATE_RESTORE:-none}" in
+            ok)        : ;;
+            lagged)    PREM="ALERT - ручное восстановление с отставанием приватного (lagged)"; FAIL=1 ;;
+            free_only) PREM="CRITICAL - премиум-контур остановлен (free_only)"; FAIL=1 ;;
+            *)         PREM="CRITICAL - восстановление из приватного не подтверждено"; FAIL=1 ;;
+          esac
+          if [ "${PRIVATE_WRITE:-}" = "fail" ]; then PREM="CRITICAL - запись премиума в приватный не удалась"; FAIL=1
+          elif [ "$PREM" = "OK" ] && [ "${PUBLISH_STATUS:-}" = "published" ] && [ "${PRIVATE_WRITE:-}" != "ok" ]; then PREM="CRITICAL - публикация прошла, запись премиума не подтверждена"; FAIL=1
+          elif [ "$PREM" = "OK" ] && [ "${PUBLISH_STATUS:-}" = "stale_skipped" ]; then PREM="SKIPPED - прогон устарел, запись не выполнялась"; fi
+          case "${PUBLISH_STATUS:-none}" in
+            published|stale_skipped) : ;;
+            *) FREE="CRITICAL - бесплатное не опубликовано (${PUBLISH_STATUS:-none})"; FAIL=1 ;;
+          esac
+          if [ "${PUBLISH_STATUS:-}" = "published" ]; then
+            case "${FREE_SNAPSHOT:-missing}" in
+              fresh) : ;;
+              degraded) [ "$FREE" = "OK" ] && FREE="DEGRADED - срез снимка стран не подтверждён свежим"; FAIL=1 ;;
+              *)        [ "$FREE" = "OK" ] && FREE="DEGRADED - срез снимка стран не обновлён (${FREE_SNAPSHOT:-missing})"; FAIL=1 ;;
+            esac
+          fi
+          echo "[P0] SECURITY: $SEC"
+          echo "[P0] PREMIUM:  $PREM  (restore=${PRIVATE_RESTORE:-none} write=${PRIVATE_WRITE:-skipped})"
+          echo "[P0] FREE:     $FREE  (publish=${PUBLISH_STATUS:-none} snapshot=${FREE_SNAPSHOT:-missing})"
+          { echo "### P0 статусы"; echo "- Безопасность: $SEC"; echo "- Премиум: $PREM"; echo "- Бесплатное: $FREE"; } >> "$GITHUB_STEP_SUMMARY"
+          exit $FAIL
 
       - name: Контроль публикации (AUDIT 4.6)
         if: always()

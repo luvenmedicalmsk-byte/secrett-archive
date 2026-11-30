@@ -18,8 +18,8 @@ TOKEN="${TOKEN:-}"
 REPO="luvenmedicalmsk-byte/secrett-archive-data"
 WORK=/tmp/atlas-priv
 
-if [ -z "$TOKEN" ]; then echo "  [private] DATA_REPO_TOKEN не задан, пропуск"; exit 0; fi
-command -v rsync >/dev/null || { echo "::warning::[private] нет rsync, пропуск"; exit 0; }
+if [ -z "$TOKEN" ]; then echo "::error::[private] DATA_REPO_TOKEN не задан - премиум не сохранён"; exit 1; fi   # P0 этап C
+command -v rsync >/dev/null || { echo "::error::[private] нет rsync - премиум не сохранён"; exit 1; }   # P0 этап C
 
 # Те же папки, что в sync-private-data.yml, плюс файлы, которые сейчас
 # в приватный не попадали: полный signals.json, состояния для восстановления
@@ -55,7 +55,7 @@ while [ $attempt -le 3 ]; do
     if [ -f "$f" ]; then cp "$f" "$WORK/$f" || okcopy=0; else echo "  [private] нет файла $f"; fi
   done
   # Неполная копия в приватный не уходит: из него потом восстанавливаются истории.
-  if [ $okcopy -ne 1 ]; then echo "::warning::[private] копирование не удалось, запись отменена"; exit 0; fi
+  if [ $okcopy -ne 1 ]; then echo "::error::[private] копирование не удалось, запись отменена"; exit 1; fi   # P0 этап C
   # P0.7-prep шаг 1 (23.11.2026): срез ADR-039C раньше писал только
   # sync-private-data.yml. Перенесён сюда, чтобы синхронизацию можно было
   # отключить без потери истории. Шаг прежний - не чаще 1 раза в 4 ч.
@@ -96,5 +96,5 @@ PY
   cd - >/dev/null
   attempt=$((attempt+1)); sleep 15
 done
-echo "::warning::[private] запись в приватный репозиторий не удалась после 3 попыток"
-exit 0
+echo "::error::[private] запись в приватный репозиторий не удалась после 3 попыток - премиум не сохранён"
+exit 1   # P0 этап C: было exit 0
