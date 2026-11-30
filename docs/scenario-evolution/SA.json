@@ -2,17 +2,17 @@
   "country": "SA",
   "country_name": "Саудовская Аравия",
   "date": "2026-11-30",
-  "generated_at": "2026-11-30T02:09:54.360278+00:00",
-  "evolution_score": 63,
+  "generated_at": "2026-11-30T02:28:15.337179+00:00",
+  "evolution_score": 65,
   "grade": "B",
   "grade_ru": "Стабильная эволюция",
   "active_scenarios": [
     {
       "id": "ASE-ACC-21",
       "type": "acceleration",
-      "name": "Сценарий ускорения (deceleration)",
-      "trigger": "signal_acceleration Δ=-21",
-      "score": 10,
+      "name": "Сценарий ускорения (acceleration)",
+      "trigger": "signal_acceleration Δ=+21",
+      "score": 95,
       "probability": 35,
       "confidence": 55,
       "trend_strength": 100,
@@ -25,23 +25,36 @@
       "type": "escalation_branch",
       "name": "Ветвь эскалации: deteriorating",
       "trigger": "Тренд: нарастание давления",
-      "score": 80,
+      "score": 95,
       "probability": 18,
       "confidence": 50,
       "trend_strength": 65,
       "status": "emerging",
       "source": "recommendation_shift",
       "domain": "geopolitics"
+    },
+    {
+      "id": "ASE-CRIT-WORST",
+      "type": "critical_branch",
+      "name": "Критический каскад (ветвь КРИТИЧЕСКИХ рисков)",
+      "trigger": "Критический уровень риска: 91",
+      "score": 97,
+      "probability": 12,
+      "confidence": 60,
+      "trend_strength": 80,
+      "status": "emerging",
+      "source": "critical_risk",
+      "domain": "geopolitics"
     }
   ],
-  "active_count": 2,
+  "active_count": 3,
   "emerging_scenarios": [
     {
       "id": "ASE-ACC-21",
       "type": "acceleration",
-      "name": "Сценарий ускорения (deceleration)",
-      "trigger": "signal_acceleration Δ=-21",
-      "score": 10,
+      "name": "Сценарий ускорения (acceleration)",
+      "trigger": "signal_acceleration Δ=+21",
+      "score": 95,
       "probability": 35,
       "confidence": 55,
       "trend_strength": 100,
@@ -54,58 +67,83 @@
       "type": "escalation_branch",
       "name": "Ветвь эскалации: deteriorating",
       "trigger": "Тренд: нарастание давления",
-      "score": 80,
+      "score": 95,
       "probability": 18,
       "confidence": 50,
       "trend_strength": 65,
       "status": "emerging",
       "source": "recommendation_shift",
       "domain": "geopolitics"
-    }
-  ],
-  "convergences": [],
-  "divergences": [
+    },
     {
-      "scenario_a": "acceleration",
-      "scenario_b": "escalation_branch",
-      "score_gap": 70,
-      "label": "Расхождение: Сценарий ускорения (deceleration) ↔ Ветвь эскалации: deteriorating"
+      "id": "ASE-CRIT-WORST",
+      "type": "critical_branch",
+      "name": "Критический каскад (ветвь КРИТИЧЕСКИХ рисков)",
+      "trigger": "Критический уровень риска: 91",
+      "score": 97,
+      "probability": 12,
+      "confidence": 60,
+      "trend_strength": 80,
+      "status": "emerging",
+      "source": "critical_risk",
+      "domain": "geopolitics"
     }
   ],
+  "convergences": [
+    {
+      "scenario_a": "escalation_branch",
+      "scenario_b": "critical_branch",
+      "score_gap": 2,
+      "prob_gap": 6,
+      "label": "Сближение: Ветвь эскалации: deteriorating ↔ Критический каскад (ветвь КРИТИЧЕСКИХ рисков)"
+    }
+  ],
+  "divergences": [],
   "ranked_pathways": [
     {
       "id": "ASE-ACC-21",
-      "name": "Сценарий ускорения (deceleration)",
+      "name": "Сценарий ускорения (acceleration)",
       "type": "acceleration",
       "status": "emerging",
-      "probability": 66.0,
-      "score": 10,
+      "probability": 53.8,
+      "score": 95,
       "confidence": 55,
       "trend_strength": 100,
-      "scenario_score": 72
+      "scenario_score": 71
+    },
+    {
+      "id": "ASE-CRIT-WORST",
+      "name": "Критический каскад (ветвь КРИТИЧЕСКИХ рисков)",
+      "type": "critical_branch",
+      "status": "emerging",
+      "probability": 18.5,
+      "score": 97,
+      "confidence": 60,
+      "trend_strength": 80,
+      "scenario_score": 60
     },
     {
       "id": "ASE-ESC-DETE",
       "name": "Ветвь эскалации: deteriorating",
       "type": "escalation_branch",
       "status": "emerging",
-      "probability": 34.0,
-      "score": 80,
+      "probability": 27.7,
+      "score": 95,
       "confidence": 50,
       "trend_strength": 65,
-      "scenario_score": 52
+      "scenario_score": 57
     }
   ],
-  "pathway_count": 2,
+  "pathway_count": 3,
   "future_landscape": {
-    "dominant_pathway": "Сценарий ускорения (deceleration)",
-    "dominant_prob": 66.0,
-    "dominant_score": 10,
-    "outlook": "improving",
-    "narrative": "Доминирующий сценарий 'Сценарий ускорения (deceleration)' (66%) указывает на улучшение — скор 10. Деэскалационный потенциал высок.",
-    "n_convergences": 0,
-    "n_divergences": 1,
-    "landscape_complexity": 35
+    "dominant_pathway": "Сценарий ускорения (acceleration)",
+    "dominant_prob": 53.8,
+    "dominant_score": 95,
+    "outlook": "deteriorating",
+    "narrative": "Доминирующий сценарий 'Сценарий ускорения (acceleration)' (54%) указывает на ухудшение — скор 95. Риск системной эскалации.",
+    "n_convergences": 1,
+    "n_divergences": 0,
+    "landscape_complexity": 30
   },
   "diagnostics": [
     {
@@ -115,26 +153,26 @@
     }
   ],
   "diagnostic_count": 1,
-  "scenario_diversity_index": 100,
-  "future_stability_index": 100,
+  "scenario_diversity_index": 4,
+  "future_stability_index": 91,
   "retired_scenarios": [
     {
       "type": "best",
       "name": "Best Case",
       "name_ru": "Лучший сценарий",
-      "probability": 24,
-      "score": 56,
-      "delta_from_current": -14,
-      "state": "contained",
-      "state_ru": "Контролируемо",
-      "impact": "significant",
-      "impact_ru": "Значительный",
+      "probability": 23,
+      "score": 65,
+      "delta_from_current": -26,
+      "state": "escalating",
+      "state_ru": "Эскалация",
+      "impact": "severe",
+      "impact_ru": "Тяжёлый",
       "velocity": "explosive",
       "velocity_ru": "Взрывной",
-      "recovery_days": 300,
-      "future_pressure": 36,
-      "future_resilience": 49,
-      "future_probability": 24,
+      "recovery_days": 366,
+      "future_pressure": 49,
+      "future_resilience": 41,
+      "future_probability": 23,
       "drivers": [
         {
           "driver": "Деэскалация",
@@ -146,65 +184,65 @@
         {
           "horizon": "30d",
           "label": "30 дней",
-          "score": 56,
+          "score": 65,
           "state": "critical",
           "state_ru": "Критическая эскалация",
-          "delta_from_current": -14
+          "delta_from_current": -26
         },
         {
           "horizon": "90d",
           "label": "90 дней",
-          "score": 49,
+          "score": 56,
           "state": "critical",
           "state_ru": "Критическая эскалация",
-          "delta_from_current": -21
+          "delta_from_current": -35
         },
         {
           "horizon": "180d",
           "label": "180 дней",
-          "score": 43,
+          "score": 49,
           "state": "critical",
           "state_ru": "Критическая эскалация",
-          "delta_from_current": -27
+          "delta_from_current": -42
         },
         {
           "horizon": "365d",
           "label": "365 дней",
-          "score": 37,
+          "score": 42,
           "state": "critical",
           "state_ru": "Критическая эскалация",
-          "delta_from_current": -33
+          "delta_from_current": -49
         }
       ],
-      "evolved_probability": 25.2,
+      "evolved_probability": 22.7,
       "evolved_confidence": 25,
-      "evolution_delta": 1.2,
+      "evolution_delta": -0.3,
       "status": "retiring"
     },
     {
       "type": "base",
       "name": "Base Case",
       "name_ru": "Базовый сценарий",
-      "probability": 7,
-      "score": 76,
-      "delta_from_current": 6,
+      "probability": 5,
+      "score": 85,
+      "delta_from_current": -6,
       "state": "critical",
       "state_ru": "Критическая эскалация",
-      "impact": "severe",
-      "impact_ru": "Тяжёлый",
+      "impact": "catastrophic",
+      "impact_ru": "Катастрофический",
       "velocity": "fast",
       "velocity_ru": "Быстрый",
-      "recovery_days": 407,
-      "future_pressure": 58,
-      "future_resilience": 46,
-      "future_probability": 7,
+      "recovery_days": 479,
+      "future_pressure": 70,
+      "future_resilience": 38,
+      "future_probability": 5,
       "drivers": [
         {
-          "driver": "Саудовская сторона сообщила, что восточные ре",
+          "driver": "Сильный дождь: Эль-Ваджх (Табук), Рафа (Север",
           "impact": 11
         },
         {
-          "driver": "Геополитический процесс — Ближний Восток (сис",
+          "driver": "Дождь: Эль-Хафджи (Восточный), Ад-Дувайдими (",
           "impact": 11
         }
       ],
@@ -213,65 +251,65 @@
         {
           "horizon": "30d",
           "label": "30 дней",
-          "score": 76,
+          "score": 85,
           "state": "critical",
           "state_ru": "Критическая эскалация",
-          "delta_from_current": 6
+          "delta_from_current": -6
         },
         {
           "horizon": "90d",
           "label": "90 дней",
-          "score": 29,
-          "state": "critical",
-          "state_ru": "Критическая эскалация",
-          "delta_from_current": -41
+          "score": 95,
+          "state": "cascade",
+          "state_ru": "Каскадный кризис",
+          "delta_from_current": 4
         },
         {
           "horizon": "180d",
           "label": "180 дней",
-          "score": 10,
-          "state": "critical",
-          "state_ru": "Критическая эскалация",
-          "delta_from_current": -60
+          "score": 95,
+          "state": "cascade",
+          "state_ru": "Каскадный кризис",
+          "delta_from_current": 4
         },
         {
           "horizon": "365d",
           "label": "365 дней",
-          "score": 10,
-          "state": "critical",
-          "state_ru": "Критическая эскалация",
-          "delta_from_current": -60
+          "score": 95,
+          "state": "cascade",
+          "state_ru": "Каскадный кризис",
+          "delta_from_current": 4
         }
       ],
-      "evolved_probability": 6.9,
+      "evolved_probability": 5,
       "evolved_confidence": 25,
-      "evolution_delta": -0.1,
+      "evolution_delta": 0,
       "status": "retiring"
     },
     {
       "type": "stress",
       "name": "Stress Case",
       "name_ru": "Стресс-сценарий",
-      "probability": 29,
-      "score": 86,
-      "delta_from_current": 16,
+      "probability": 30,
+      "score": 92,
+      "delta_from_current": 1,
       "state": "cascade",
       "state_ru": "Каскадный кризис",
       "impact": "catastrophic",
       "impact_ru": "Катастрофический",
       "velocity": "explosive",
       "velocity_ru": "Взрывной",
-      "recovery_days": 461,
-      "future_pressure": 69,
-      "future_resilience": 42,
-      "future_probability": 29,
+      "recovery_days": 518,
+      "future_pressure": 78,
+      "future_resilience": 35,
+      "future_probability": 30,
       "drivers": [
         {
-          "driver": "Саудовская сторона сообщила, что восточные ре",
+          "driver": "Сильный дождь: Эль-Ваджх (Табук), Рафа (Север",
           "impact": 15
         },
         {
-          "driver": "Геополитический процесс — Ближний Восток (сис",
+          "driver": "Дождь: Эль-Хафджи (Восточный), Ад-Дувайдими (",
           "impact": 15
         },
         {
@@ -284,18 +322,18 @@
         {
           "horizon": "30d",
           "label": "30 дней",
-          "score": 86,
-          "state": "critical",
-          "state_ru": "Критическая эскалация",
-          "delta_from_current": 16
+          "score": 92,
+          "state": "cascade",
+          "state_ru": "Каскадный кризис",
+          "delta_from_current": 1
         },
         {
           "horizon": "90d",
           "label": "90 дней",
-          "score": 94,
+          "score": 95,
           "state": "cascade",
           "state_ru": "Каскадный кризис",
-          "delta_from_current": 24
+          "delta_from_current": 4
         },
         {
           "horizon": "180d",
@@ -303,7 +341,7 @@
           "score": 95,
           "state": "cascade",
           "state_ru": "Каскадный кризис",
-          "delta_from_current": 25
+          "delta_from_current": 4
         },
         {
           "horizon": "365d",
@@ -311,38 +349,42 @@
           "score": 95,
           "state": "cascade",
           "state_ru": "Каскадный кризис",
-          "delta_from_current": 25
+          "delta_from_current": 4
         }
       ],
-      "evolved_probability": 28.5,
+      "evolved_probability": 29.6,
       "evolved_confidence": 25,
-      "evolution_delta": -0.5,
+      "evolution_delta": -0.4,
       "status": "retiring"
     },
     {
       "type": "worst",
       "name": "Worst Case",
       "name_ru": "Худший сценарий",
-      "probability": 40,
+      "probability": 42,
       "score": 95,
-      "delta_from_current": 25,
+      "delta_from_current": 4,
       "state": "cascade",
       "state_ru": "Каскадный кризис",
       "impact": "catastrophic",
       "impact_ru": "Катастрофический",
       "velocity": "explosive",
       "velocity_ru": "Взрывной",
-      "recovery_days": 509,
-      "future_pressure": 81,
-      "future_resilience": 35,
-      "future_probability": 40,
+      "recovery_days": 535,
+      "future_pressure": 83,
+      "future_resilience": 29,
+      "future_probability": 42,
       "drivers": [
         {
-          "driver": "Саудовская сторона сообщила, что восточные ре",
+          "driver": "Сильный дождь: Эль-Ваджх (Табук), Рафа (Север",
           "impact": 21
         },
         {
-          "driver": "Геополитический процесс — Ближний Восток (сис",
+          "driver": "Дождь: Эль-Хафджи (Восточный), Ад-Дувайдими (",
+          "impact": 21
+        },
+        {
+          "driver": "Саудовская сторона сообщила, что восточные ре",
           "impact": 21
         },
         {
@@ -358,7 +400,7 @@
           "score": 95,
           "state": "cascade",
           "state_ru": "Каскадный кризис",
-          "delta_from_current": 25
+          "delta_from_current": 4
         },
         {
           "horizon": "90d",
@@ -366,7 +408,7 @@
           "score": 95,
           "state": "cascade",
           "state_ru": "Каскадный кризис",
-          "delta_from_current": 25
+          "delta_from_current": 4
         },
         {
           "horizon": "180d",
@@ -374,7 +416,7 @@
           "score": 95,
           "state": "cascade",
           "state_ru": "Каскадный кризис",
-          "delta_from_current": 25
+          "delta_from_current": 4
         },
         {
           "horizon": "365d",
@@ -382,25 +424,25 @@
           "score": 95,
           "state": "cascade",
           "state_ru": "Каскадный кризис",
-          "delta_from_current": 25
+          "delta_from_current": 4
         }
       ],
-      "evolved_probability": 39.4,
+      "evolved_probability": 43.9,
       "evolved_confidence": 25,
-      "evolution_delta": -0.6,
+      "evolution_delta": 1.9,
       "status": "retiring"
     }
   ],
   "retired_count": 4,
   "sub_scores": {
-    "fc_acc": 73,
+    "fc_acc": 72,
     "sc_val": 100,
     "prob_cal": 0,
-    "adapt": 80,
+    "adapt": 95,
     "stability": 52
   },
   "history_depth": 4,
-  "risk_score": 70,
-  "delta": -21,
+  "risk_score": 91,
+  "delta": 21,
   "domain": "geopolitics"
 }
