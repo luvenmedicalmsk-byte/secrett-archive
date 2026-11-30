@@ -2,9 +2,9 @@
   "country": "IN",
   "date": "2026-11-30",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-30T06:09:49.347061+00:00",
+  "generated_at": "2026-11-30T06:28:10.508227+00:00",
   "node_count": 14,
-  "edge_count": 16,
+  "edge_count": 22,
   "nodes": [
     {
       "id": "COUNTRY-IN",
@@ -33,7 +33,7 @@
       "id": "DOMAIN-IN-climate",
       "type": "Domain",
       "label": "climate",
-      "score": 5,
+      "score": 40,
       "trend": "stable"
     },
     {
@@ -87,18 +87,18 @@
       "domain": "geopolitical"
     },
     {
-      "id": "SIGNAL-IN-Военные_уд",
+      "id": "SIGNAL-IN-Кризис_рак",
       "type": "Signal",
-      "label": "Военные удары — Южная Азия",
-      "severity": 80,
+      "label": "Кризис рака молочной железы — Индия и не",
+      "severity": 53,
       "domain": "geopolitical"
     },
     {
-      "id": "SIGNAL-IN-Геополитич",
+      "id": "SIGNAL-IN-Семья_милл",
       "type": "Signal",
-      "label": "Геополитический процесс — Индия",
-      "severity": 64,
-      "domain": "geopolitical"
+      "label": "Семья миллиардера Санджая Капура, погибш",
+      "severity": 40,
+      "domain": "climate"
     }
   ],
   "edges": [
@@ -118,7 +118,7 @@
       "from": "COUNTRY-IN",
       "to": "DOMAIN-IN-climate",
       "type": "CORRELATES",
-      "weight": 0.05
+      "weight": 0.4
     },
     {
       "from": "COUNTRY-IN",
@@ -163,6 +163,27 @@
       "weight": 0.8
     },
     {
+      "from": "DOMAIN-IN-climate",
+      "to": "DOMAIN-IN-economic",
+      "type": "ESCALATES",
+      "weight": 0.75,
+      "lag_days": 30
+    },
+    {
+      "from": "DOMAIN-IN-economic",
+      "to": "DOMAIN-IN-social",
+      "type": "AMPLIFIES",
+      "weight": 0.7,
+      "lag_days": 60
+    },
+    {
+      "from": "DOMAIN-IN-social",
+      "to": "DOMAIN-IN-social",
+      "type": "AMPLIFIES",
+      "weight": 0.65,
+      "lag_days": 90
+    },
+    {
       "from": "DOMAIN-IN-geopolitical",
       "to": "DOMAIN-IN-infrastructure",
       "type": "ESCALATES",
@@ -184,22 +205,43 @@
       "lag_days": 45
     },
     {
+      "from": "DOMAIN-IN-climate",
+      "to": "DOMAIN-IN-infrastructure",
+      "type": "ESCALATES",
+      "weight": 0.82,
+      "lag_days": 7
+    },
+    {
+      "from": "DOMAIN-IN-infrastructure",
+      "to": "DOMAIN-IN-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.68,
+      "lag_days": 14
+    },
+    {
+      "from": "DOMAIN-IN-economic",
+      "to": "DOMAIN-IN-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.55,
+      "lag_days": 30
+    },
+    {
       "from": "SIGNAL-IN-Индия_заяв",
       "to": "DOMAIN-IN-geopolitical",
       "type": "AMPLIFIES",
       "weight": 0.64
     },
     {
-      "from": "SIGNAL-IN-Военные_уд",
+      "from": "SIGNAL-IN-Кризис_рак",
       "to": "DOMAIN-IN-geopolitical",
       "type": "AMPLIFIES",
-      "weight": 0.8
+      "weight": 0.53
     },
     {
-      "from": "SIGNAL-IN-Геополитич",
-      "to": "DOMAIN-IN-geopolitical",
+      "from": "SIGNAL-IN-Семья_милл",
+      "to": "DOMAIN-IN-climate",
       "type": "AMPLIFIES",
-      "weight": 0.64
+      "weight": 0.4
     }
   ]
 }
