@@ -31325,6 +31325,88 @@ def _alert_geo_3011(events):
     print('  [ALERT_GEO_3011] %s' % stat)
     return stat
 
+# FEED_AUDIT18_3011 (30.11.2026, 16:13: индекс, дубли, гео, шум - решение Мии)
+FEED_AUDIT18_3011 = True
+_A18_SET = [(re.compile(r'^Москва сообщает о \d+ погибших и \d+ раненых', re.I), 75)]
+_A18_GROUPS = [
+    (re.compile(r'^Удары военных Мьянмы убивают десятки|авиаудары в Мьянме убили более \d+|^Мьянма: Волна смертельных воздушных ударов|^Оппозиционные группы Мьянмы сообщают о более чем \d+ убитых', re.I), None, None, False),
+    (re.compile(r'\$675 млрд[^.]{0,40}энергетическ\w* кризис', re.I), 'economy', None, True),
+    (re.compile(r'^Президент Ирана заявил, что у страны исчерпаны финансовые|^Президент Ирана Пезешкиан дважды за ноябрь', re.I), None, None, False),
+    (re.compile(r'VK и «Яндекс» могут получить годовую отсрочку|отсрочить «Яндексу» и VK', re.I), 'technology', 55, False),
+]
+_A18_TITLE = [(re.compile(r'^Авиакомпании продают свои самол[её]ты, чтобы выжить', re.I),
+               'Авиакомпании продают самолёты с обратной арендой, чтобы сохранить деньги при дорогом топливе')]
+_A18_GLOBAL = [re.compile(r'^Авиакомпании продают (?:свои )?самол[её]ты', re.I)]
+_A18_GEO = [
+    (re.compile(r'Заворотный[^.]{0,60}Чертанов', re.I), 'RU', 'Москва', 55.62, 37.60, 'Россия'),
+    (re.compile(r'подали иск против губернатора Бангкока', re.I), 'TH', 'Бангкок', 13.75, 100.50, 'Таиланд'),
+]
+_A18_HIDE = [
+    re.compile(r'нападени\w* бегемота', re.I),
+    re.compile(r'^Пристегнитесь: эскалация неизбежна', re.I),
+    re.compile(r'^Четыре квартиры, дом и машины арестовали', re.I),
+    re.compile(r'^Минздравом наложены штрафы за завышение цен на лекарства', re.I),
+    re.compile(r'^Эксперт рассказал казахстанцам, как зарабатывать', re.I),
+    re.compile(r'^Уходящий глава больницы надеется, что Гонконг', re.I),
+    re.compile(r'^Французский суд заявил, что про-палестинский депутат', re.I),
+]
+
+def _a18_global(e):
+    e['region'] = 'Глобально'; e['lat'] = e['lng'] = None; e['is_global'] = True
+    e['primary_country'] = e['event_country'] = e['country_code'] = ''; e['country_codes'] = []
+    g = e.get('geo')
+    if isinstance(g, dict): g.update({'region': None, 'lat': None, 'lng': None, 'zone_id': None, 'zone_type': None, 'precision': 'none', 'impact_countries': [], 'country': None})
+
+def _feed_audit18_3011(events):
+    if not FEED_AUDIT18_3011: return {}
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''
+            if any(rx.search(t) for rx in _A18_HIDE):
+                e['feed_visible'] = False; e['hide_reason'] = 'below_feed_threshold'
+                e.setdefault('hide_reasons', []).append({'code': 'below_feed_threshold', 'src': 'audit18', 'why': 'шум'})
+                inc('A18_HIDE'); continue
+            for rx, sv in _A18_SET:
+                if rx.search(t) and (e.get('severity') or 0) != sv:
+                    e['severity_audit3_from'] = e.get('severity'); e['severity'] = sv; inc('A18_SET')
+            for rx, nt in _A18_TITLE:
+                if rx.search(t):
+                    e['title_audit18_from'] = t; e['title'] = nt; inc('A18_TITLE')
+            if any(rx.search(t) for rx in _A18_GLOBAL):
+                _a18_global(e); inc('A18_GLOBAL')
+            for rx, c2, reg, la, lo, cru in _A18_GEO:
+                if rx.search(t):
+                    if str(e.get('primary_country') or '') != c2:
+                        _gr9_set(e, c2, reg, la, lo, 'AUDIT18_GEO', sync=True)
+                    e['lat'], e['lng'], e['region'] = la, lo, reg
+                    e['country_code'] = c2; e['country_ru'] = cru; e['is_global'] = False
+                    g = e.get('geo')
+                    if isinstance(g, dict): g.update({'lat': la, 'lng': lo, 'region': reg, 'country': c2, 'country_ru': cru})
+                    inc('A18_GEO'); break
+        except Exception:
+            continue
+    try:
+        live = [e for e in vis if e.get('feed_visible') is not False]
+        for rx, dom, sv, glob in _A18_GROUPS:
+            g = [e for e in live if e.get('feed_visible') is not False and rx.search(e.get('title') or '')]
+            if not g: continue
+            g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('title') or '')))
+            h = g[0]
+            if dom and h.get('domain') != dom: h['domain_audit3_from'] = h.get('domain'); h['domain'] = dom; h['domain_lock'] = 'A18_DOM'; inc('A18_DOM')
+            if sv is not None and (h.get('severity') or 0) != sv: h['severity_audit3_from'] = h.get('severity'); h['severity'] = sv; inc('A18_SET')
+            if glob: _a18_global(h)
+            for ej in g[1:]:
+                ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit18', 'keep': h.get('id')})
+                ej['merged_into'] = h.get('id'); inc('A18_MERGE')
+    except Exception:
+        pass
+    print('  [FEED_AUDIT18_3011] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -34727,6 +34809,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _alert_geo_3011(enriched["events"])    # ALERT_GEO_3011: гео предупреждений 30.11
+            except Exception:
+                pass
+            try:
+                _feed_audit18_3011(enriched["events"])    # FEED_AUDIT18_3011: индекс, дубли, гео, шум 30.11 16:13
             except Exception:
                 pass
             try:
