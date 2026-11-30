@@ -364,6 +364,38 @@ jobs:
           python scripts/build_free_layer.py
           node scripts/build_wsd.mjs
 
+      # P0 этап 0: бесплатный срез снимка для Pages - отдельный шаг, чтобы сбой
+      # бесплатного слоя процессов не пропускал срез, а сбой среза не трогал ленту.
+      - name: Бесплатный срез снимка стран (P0 этап B1)
+        id: snapfree
+        continue-on-error: true
+        timeout-minutes: 2
+        run: python3 scripts/build_free_snapshot.py
+
+      # P0 v8 (ревью 30.11, P1): сборщик упал или превысил время - прошлый срез не остаётся
+      # с прошлой меткой свежести: помечается degraded с новым checked_at, FREE_SNAPSHOT=stale.
+      # Pages тогда показывает срез как degraded независимо от давности прошлой проверки.
+      - name: Срез снимка - аварийная пометка degraded
+        if: always() && steps.snapfree.outcome != 'success'
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          python3 scripts/build_free_snapshot.py --mark-stale "сборщик среза завершился с ошибкой или по времени" || {
+            python3 - <<'PY'
+          import json, os, datetime as dt
+          p = 'docs/snapshot_free.json'
+          try:
+              o = json.load(open(p, encoding='utf-8'))
+              o['degraded'] = True; o['stale_reason'] = 'сборщик среза завершился с ошибкой'
+              o['checked_at'] = dt.datetime.now(dt.timezone.utc).isoformat()
+              json.dump(o, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+          except FileNotFoundError:
+              pass
+          except Exception:
+              os.remove(p)
+          PY
+            echo "FREE_SNAPSHOT=stale" >> "$GITHUB_ENV"; }
+
       - name: Коммит и публикация
         if: env.PRIVATE_RESTORE == 'ok'   # P0.6b: без подтверждённого восстановления из приватного - нет публикации
         run: |
@@ -500,6 +532,7 @@ jobs:
           # они нужны генератору и не содержат готового разбора.
           _add docs/country_zones.json   # данные зон
           _add docs/signals_free.json docs/wsd_aggregates.json docs/_free_layer_report.json   # этап 2.1: бесплатный слой
+          _add docs/snapshot_free.json   # P0 этап B1 (30.11.2026): бесплатный срез снимка стран для Pages
           if git diff --staged --quiet; then
             echo "Нет изменений"
           else
