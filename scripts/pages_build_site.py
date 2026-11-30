@@ -18,25 +18,8 @@ FREE_DATA = ['docs/events.json', 'docs/signals_free.json', 'docs/coverage_totals
              'docs/quake_history.json', 'docs/airspace.json', 'docs/climate/state.json',
              'docs/wsd_aggregates.json', 'docs/alerts/latest.json']
 
-BASE = ['country', 'country_name', 'risk_score', 'domain_index', 'ews_score', 'cri_score',
-        'gri_delta_7d', 'gri_shown_delta_7d', 'gri_shown_delta_1d', 'ews_delta_7d', 'cri_delta_7d',
-        'dominant_domain', 'escalation_level', 'delta']
-
-
-def free_snapshot(d):
-    out = []
-    for c in d.get('countries') or []:
-        b = {k: c.get(k) for k in BASE}
-        if c.get('domain_scores'):
-            b['domain_scores'] = c['domain_scores']
-        if c.get('drivers'):
-            b['drivers'] = [{'name': x.get('name'), 'domain': x.get('domain'), 'severity': x.get('severity')}
-                            for x in c['drivers']]
-        f7 = c.get('forecast_7d')
-        if isinstance(f7, dict):
-            b['forecast_7d'] = {'direction': f7.get('direction')}
-        out.append(b)
-    return {'date': d.get('date'), 'generated_at': d.get('generated_at'), 'tier': 'free', 'countries': out}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from free_snapshot import BASE, free_snapshot   # P0 этап 0: общая функция
 
 
 def cp(rel):
@@ -56,9 +39,47 @@ for f in PAGES + FREE_DATA:
 for dname in DIRS:
     if os.path.isdir(dname):
         shutil.copytree(dname, os.path.join(OUT, dname))
-snap = json.load(open('docs/snapshots/index.json', encoding='utf-8'))
+# P0 этап 0 (проект 29.11.2026): платный docs/snapshots/ больше не коммитится в публичный.
+# Конвейер пишет готовый бесплатный срез docs/snapshot_free.json - единственный источник.
+# Запасного чтения docs/snapshots/index.json нет: при отсутствии среза сборка падает,
+# GitHub Pages оставляет в эфире прошлую версию сайта, причина видна в логе.
+if not os.path.exists('docs/snapshot_free.json'):
+    print('::error::[pages] нет docs/snapshot_free.json - сборка остановлена, платный снимок не читается')
+    sys.exit(1)
+snap = json.load(open('docs/snapshot_free.json', encoding='utf-8'))
+# F-16: если шаг среза не отработал вовсе, в репозитории остаётся прошлый файл с прошлым
+# статусом. Pages собирается на каждой публикации и сам проверяет давность проверки среза:
+# нет checked_at, время из будущего или старше 90 мин - публикуется с degraded=true.
+import datetime as _dt
+try:
+    _chk = _dt.datetime.fromisoformat(str(snap.get('checked_at')).replace('Z', '+00:00'))
+    _age = (_dt.datetime.now(_dt.timezone.utc) - _chk).total_seconds() / 60
+except Exception:
+    _age = None
+_lim = int(os.environ.get('SNAP_MAX_AGE_MIN', '90'))
+if _age is None or _age < -5 or _age > _lim:
+    snap['degraded'] = True
+    snap['stale_reason'] = ('срез не обновлялся %d мин' % _age) if _age is not None and _age > 0 else 'нет или неверно время проверки среза'
+    print('::warning::[pages] срез снимка помечен degraded: %s' % snap['stale_reason'])
+# P0 v10 (ревью 30.11, остаточный P1): срез принадлежит циклу опубликованной ленты, только если
+# версия ленты, по которой он собран (feed_updated), ТОЧНО совпадает с опубликованной лентой
+# (docs/events.json -> updated). Не окно по времени, а идентификатор цикла. Нет поля, не совпадает,
+# лента нечитаема - degraded (fail-closed). Ничего не нужно записывать в упавшем прогоне.
+_run_ok = False
+try:
+    _feed = json.load(open('docs/events.json', encoding='utf-8')).get('updated')
+    _run_ok = bool(_feed) and snap.get('feed_updated') == _feed
+except Exception:
+    _run_ok = False
+if not _run_ok and not snap.get('degraded'):
+    snap['degraded'] = True
+    snap['stale_reason'] = 'срез не собран по опубликованной версии ленты'
+    print('::warning::[pages] срез снимка помечен degraded: %s' % snap['stale_reason'])
 os.makedirs(os.path.join(OUT, 'docs/snapshots'), exist_ok=True)
-json.dump(free_snapshot(snap), open(os.path.join(OUT, 'docs/snapshots/index.json'), 'w', encoding='utf-8'),
+_fs = free_snapshot(snap)
+for _k in ('source_generated_at', 'premium_restore', 'degraded', 'stale_reason', 'last_success_at', 'checked_at', 'feed_updated', 'run_id'):
+    if _k in snap: _fs[_k] = snap[_k]
+json.dump(_fs, open(os.path.join(OUT, 'docs/snapshots/index.json'), 'w', encoding='utf-8'),
           ensure_ascii=False)
 n = sum(len(fs) for _, _, fs in os.walk(OUT))
 print('файлов в публикации:', n)
