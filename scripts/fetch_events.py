@@ -31392,6 +31392,7 @@ _A18_GROUPS = [
     (re.compile(r'\$675 млрд[^.]{0,40}энергетическ\w* кризис', re.I), 'economy', None, True),
     (re.compile(r'^Президент Ирана заявил, что у страны исчерпаны финансовые|^Президент Ирана Пезешкиан дважды за ноябрь', re.I), None, None, False),
     (re.compile(r'VK и «Яндекс» могут получить годовую отсрочку|отсрочить «Яндексу» и VK', re.I), 'technology', 55, False),
+    (re.compile(r'(?:Северокорейские хакеры|Северной Кореей PolinRider)[^.]{0,60}7\s?600 репозитори', re.I), None, None, False),
 ]
 _A18_TITLE = [(re.compile(r'^Авиакомпании продают свои самол[её]ты, чтобы выжить', re.I),
                'Авиакомпании продают самолёты с обратной арендой, чтобы сохранить деньги при дорогом топливе')]
@@ -31404,7 +31405,19 @@ _A18_GEO = [
 _A18_REVIVE = [(re.compile(r'Новороссийске мороз[^.]{0,40}ощущается как|норд-ост\w*[^.]{0,80}Новороссийск|Новороссийск\w*[^.]{0,80}норд-ост', re.I),
                 'Ураганный норд-ост на Черноморском побережье Кубани: порывы до 37 м/с, режим повышенной готовности в Новороссийске',
                 62, 'climate', 'RU', 'Новороссийск', 44.72, 37.77, 'Россия')]
+# 30.11 19:24 (решение Мии): точечные правки - домен, индекс, гео
+_A18_FIX = [
+    (re.compile(r'^Токаев подписал республиканский бюджет', re.I), dict(domain='economy', severity=50, cc='KZ', region='Астана', lat=51.13, lng=71.43, cru='Казахстан')),
+    (re.compile(r'агентства предупреждают о нарастающих атаках с использованием ИИ', re.I), dict(domain='technology', region='Европа', lat=50.0, lng=15.0)),
+    (re.compile(r'^Морские тарифы по-прежнему вдвое превышают', re.I), dict(glob=True)),
+    (re.compile(r'Эстония готовится закрыть границу с Россией', re.I), dict(cc='EE', region='Нарва', lat=59.38, lng=28.19, cru='Эстония')),
+]
 _A18_HIDE = [
+    re.compile(r'^Омельяновский В\.В\., Горкавенко', re.I),
+    re.compile(r'^Дом престарелых в Вермонте выплатит', re.I),
+    re.compile(r'^Ювелир из Гонконга расследует угрозу продажи данных', re.I),
+    re.compile(r'^ПСБ разместил субординированные облигации', re.I),
+    re.compile(r'имитации взлома Госуслуг умудрились испортить', re.I),
     re.compile(r'нападени\w* бегемота', re.I),
     re.compile(r'^Пристегнитесь: эскалация неизбежна', re.I),
     re.compile(r'^Четыре квартиры, дом и машины арестовали', re.I),
@@ -31461,6 +31474,21 @@ def _feed_audit18_3011(events):
                     e['title_audit18_from'] = t; e['title'] = nt; inc('A18_TITLE')
             if any(rx.search(t) for rx in _A18_GLOBAL):
                 _a18_global(e); inc('A18_GLOBAL')
+            for rx, fx in _A18_FIX:
+                if not rx.search(t): continue
+                if fx.get('domain') and e.get('domain') != fx['domain']:
+                    e['domain_audit3_from'] = e.get('domain'); e['domain'] = fx['domain']; e['domain_lock'] = 'A18_FIX'
+                if fx.get('severity') is not None and (e.get('severity') or 0) != fx['severity']:
+                    e['severity_audit3_from'] = e.get('severity'); e['severity'] = fx['severity']
+                if fx.get('glob'):
+                    _a18_global(e)
+                elif fx.get('cc'):
+                    if str(e.get('primary_country') or '') != fx['cc']: _gr9_set(e, fx['cc'], fx['region'], fx['lat'], fx['lng'], 'AUDIT18_FIX', sync=True)
+                    e['country_code'] = fx['cc']; e['country_ru'] = fx.get('cru'); e['is_global'] = False
+                if fx.get('region'):
+                    e['region'] = fx['region']; e['lat'], e['lng'] = fx.get('lat'), fx.get('lng')
+                    if isinstance(e.get('geo'), dict): e['geo'].update({'region': fx['region'], 'lat': fx.get('lat'), 'lng': fx.get('lng')})
+                inc('A18_FIX'); break
             for rx, c2, reg, la, lo, cru in _A18_GEO:
                 if rx.search(t):
                     if str(e.get('primary_country') or '') != c2:
