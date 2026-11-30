@@ -2,7 +2,7 @@
   "country": "PT",
   "date": "2026-11-30",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-30T11:07:37.854447+00:00",
+  "generated_at": "2026-11-30T11:29:39.425834+00:00",
   "node_count": 14,
   "edge_count": 22,
   "nodes": [
@@ -19,14 +19,14 @@
       "id": "DOMAIN-PT-geopolitical",
       "type": "Domain",
       "label": "geopolitical",
-      "score": 41,
+      "score": 74,
       "trend": "stable"
     },
     {
       "id": "DOMAIN-PT-economic",
       "type": "Domain",
       "label": "economic",
-      "score": 32,
+      "score": 5,
       "trend": "stable"
     },
     {
@@ -47,7 +47,7 @@
       "id": "DOMAIN-PT-social",
       "type": "Domain",
       "label": "social",
-      "score": 5,
+      "score": 56,
       "trend": "stable"
     },
     {
@@ -65,19 +65,19 @@
       "trend": "stable"
     },
     {
-      "id": "DRIVER-PT-climate",
-      "type": "Driver",
-      "label": "climate"
-    },
-    {
       "id": "DRIVER-PT-geopolitical",
       "type": "Driver",
       "label": "geopolitical"
     },
     {
-      "id": "DRIVER-PT-economic",
+      "id": "DRIVER-PT-social",
       "type": "Driver",
-      "label": "economic"
+      "label": "social"
+    },
+    {
+      "id": "DRIVER-PT-climate",
+      "type": "Driver",
+      "label": "climate"
     },
     {
       "id": "SIGNAL-PT-Ливень:_Аз",
@@ -87,18 +87,18 @@
       "domain": "climate"
     },
     {
-      "id": "SIGNAL-PT-Темпы_рост",
+      "id": "SIGNAL-PT-Социальный",
       "type": "Signal",
-      "label": "Темпы роста ВВП Португалии",
-      "severity": 32,
-      "domain": "economic"
+      "label": "Социальный процесс — Португалия",
+      "severity": 56,
+      "domain": "social"
     },
     {
-      "id": "SIGNAL-PT-Годовой_те",
+      "id": "SIGNAL-PT-Геополитич",
       "type": "Signal",
-      "label": "Годовой темп роста ВВП Португалии",
-      "severity": 32,
-      "domain": "economic"
+      "label": "Геополитический процесс — Португалия",
+      "severity": 74,
+      "domain": "geopolitical"
     }
   ],
   "edges": [
@@ -106,13 +106,13 @@
       "from": "COUNTRY-PT",
       "to": "DOMAIN-PT-geopolitical",
       "type": "CORRELATES",
-      "weight": 0.41
+      "weight": 0.74
     },
     {
       "from": "COUNTRY-PT",
       "to": "DOMAIN-PT-economic",
       "type": "CORRELATES",
-      "weight": 0.32
+      "weight": 0.05
     },
     {
       "from": "COUNTRY-PT",
@@ -130,7 +130,7 @@
       "from": "COUNTRY-PT",
       "to": "DOMAIN-PT-social",
       "type": "CORRELATES",
-      "weight": 0.05
+      "weight": 0.56
     },
     {
       "from": "COUNTRY-PT",
@@ -145,43 +145,22 @@
       "weight": 0.05
     },
     {
-      "from": "DRIVER-PT-climate",
-      "to": "COUNTRY-PT",
-      "type": "CAUSES",
-      "weight": 0.8
-    },
-    {
       "from": "DRIVER-PT-geopolitical",
       "to": "COUNTRY-PT",
       "type": "CAUSES",
       "weight": 0.8
     },
     {
-      "from": "DRIVER-PT-economic",
+      "from": "DRIVER-PT-social",
       "to": "COUNTRY-PT",
       "type": "CAUSES",
       "weight": 0.8
     },
     {
-      "from": "DOMAIN-PT-climate",
-      "to": "DOMAIN-PT-infrastructure",
-      "type": "ESCALATES",
-      "weight": 0.82,
-      "lag_days": 7
-    },
-    {
-      "from": "DOMAIN-PT-infrastructure",
-      "to": "DOMAIN-PT-economic",
-      "type": "AMPLIFIES",
-      "weight": 0.68,
-      "lag_days": 14
-    },
-    {
-      "from": "DOMAIN-PT-economic",
-      "to": "DOMAIN-PT-economic",
-      "type": "AMPLIFIES",
-      "weight": 0.55,
-      "lag_days": 30
+      "from": "DRIVER-PT-climate",
+      "to": "COUNTRY-PT",
+      "type": "CAUSES",
+      "weight": 0.8
     },
     {
       "from": "DOMAIN-PT-climate",
@@ -226,22 +205,43 @@
       "lag_days": 45
     },
     {
+      "from": "DOMAIN-PT-climate",
+      "to": "DOMAIN-PT-infrastructure",
+      "type": "ESCALATES",
+      "weight": 0.82,
+      "lag_days": 7
+    },
+    {
+      "from": "DOMAIN-PT-infrastructure",
+      "to": "DOMAIN-PT-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.68,
+      "lag_days": 14
+    },
+    {
+      "from": "DOMAIN-PT-economic",
+      "to": "DOMAIN-PT-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.55,
+      "lag_days": 30
+    },
+    {
       "from": "SIGNAL-PT-Ливень:_Аз",
       "to": "DOMAIN-PT-climate",
       "type": "AMPLIFIES",
       "weight": 0.5
     },
     {
-      "from": "SIGNAL-PT-Темпы_рост",
-      "to": "DOMAIN-PT-economic",
+      "from": "SIGNAL-PT-Социальный",
+      "to": "DOMAIN-PT-social",
       "type": "AMPLIFIES",
-      "weight": 0.32
+      "weight": 0.56
     },
     {
-      "from": "SIGNAL-PT-Годовой_те",
-      "to": "DOMAIN-PT-economic",
+      "from": "SIGNAL-PT-Геополитич",
+      "to": "DOMAIN-PT-geopolitical",
       "type": "AMPLIFIES",
-      "weight": 0.32
+      "weight": 0.74
     }
   ]
 }
