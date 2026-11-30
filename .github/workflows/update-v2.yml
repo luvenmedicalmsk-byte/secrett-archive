@@ -64,27 +64,9 @@ jobs:
           echo "PUBLISH_BASE_SHA=$(git rev-parse HEAD)" >> $GITHUB_ENV
           echo "[PUBLISH-LINEAGE] base_sha=$(git rev-parse HEAD) run_id=${{ github.run_id }}"
 
-      # P0.6a RESTORE SHADOW (22.11.2026, решение Мии). Только чтение: сверяет
-      # платные файлы рабочей копии с приватным secrett-archive-data по sha и
-      # проверяет свежесть приватного манифеста. Рабочую копию не меняет, в
-      # репозиторий ничего не пишет, прогон уронить не может. Клон - во
-      # временной папке вне рабочей копии. ОТКАТ: удалить шаг.
-      - name: P0.6a Restore shadow (только чтение)
-        continue-on-error: true
-        timeout-minutes: 4
-        env:
-          TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ -z "$TOKEN" ]; then echo '[RESTORE-SHADOW] {"skipped":"no_token"}'; exit 0; fi
-          D=$(mktemp -d)
-          if git clone -q --depth 1 "https://x-access-token:${TOKEN}@github.com/luvenmedicalmsk-byte/secrett-archive-data.git" "$D/priv" >/dev/null 2>&1; then
-            python3 scripts/restore_shadow.py "$D/priv" || echo '[RESTORE-SHADOW] {"script_error":true}'
-          else
-            echo '[RESTORE-SHADOW] {"clone_failed":true}'
-          fi
-          rm -rf "$D"
-          git status --porcelain | head -5
+      # P0.6a RESTORE SHADOW удалён на этапе E (30.11.2026, ревью E): после E публичные
+      # платные файлы заморожены, сверка public ↔ private заведомо даёт pass:false и
+      # теряет диагностическую ценность. Восстановление и сверку по sha делает P0.6b.
 
       # P0.6b RESTORE FROM PRIVATE (23.11.2026, решение Мии: GO в режиме fail-closed).
       # Источник истины - приватный secrett-archive-data. До парсеров и сборки платные
@@ -442,11 +424,13 @@ jobs:
             fi
             return 0
           }
-          _add docs/_pulse.json docs/_filter_noise.json docs/_dedup_debug.json docs/_pipeline_loss.json docs/_netblocks_debug.json docs/_ioda_debug.json docs/_tg_debug.json docs/coverage_totals.json docs/sources_health.json docs/_audit_events.json scripts/firms_persist.json docs/climate/ docs/events.json docs/_lifecycle.json docs/snapshots/ docs/intelligence/ docs/alerts/ docs/alerts/rankings/ grivl.html docs/grdf/ docs/timelines/ docs/scenarios/ docs/correlations/ docs/propagation/ docs/systemic/ docs/early-warning/ docs/decision-support/ docs/resilience/ docs/calibration/ docs/strategy/ docs/strategy-history/ docs/strategy-feedback/ docs/validation/ docs/explanations/ docs/dashboard/ docs/decision-quality/ docs/decision-ranking/ docs/strategy-optimization/ docs/strategy-evolution/ docs/recommendations/ docs/executive-summary/ docs/scenario-evolution/ docs/scenario-pathways/ docs/scenario-tree/ docs/global-risks/ docs/risk-ranking/ docs/risk-hierarchy/ docs/risk-acceleration/ docs/validation-external/ docs/track-record/ docs/model-history.json docs/validation/
+          # P0 этап E (проект 30.11.2026): 34 платные папки и model-history.json убраны - только в приватный
+          # (private_write.sh). Из docs/alerts/ публикуется один бесплатный latest.json (решение 21.11, нужен Pages).
+          _add docs/_pulse.json docs/_filter_noise.json docs/_dedup_debug.json docs/_pipeline_loss.json docs/_netblocks_debug.json docs/_ioda_debug.json docs/_tg_debug.json docs/coverage_totals.json docs/sources_health.json docs/_audit_events.json scripts/firms_persist.json docs/climate/ docs/events.json docs/_lifecycle.json grivl.html docs/alerts/latest.json
 
           _add docs/_geo_audit.json docs/_geo_review.json docs/_geo_authority.json
 
-          _add docs/signals.json docs/signal_memory.json docs/_geo_shadow.json
+          _add docs/_geo_shadow.json   # P0 этап E: signals.json и signal_memory.json - только в приватный
 
           # Отчёт приёмки миграции идентичности: четыре гейта, parity боевого
           # пути и знаменатели воронки. Считался каждый прогон и выбрасывался
@@ -510,7 +494,7 @@ jobs:
           # у всех событий "new", и 55 из 100 очков escalation_score недостижимы.
           # Окно 7 дней задано HISTORY_RETENTION_DAYS в scripts/history_store.py (~6 МБ).
           # ОТКАТ: удалить следующую строку.
-          git add -f docs/.history/ 2>/dev/null || true
+          # P0 этап E: docs/.history/ - внутреннее, только в приватный (private_write.sh, DIRS).
           # ADR-039C: docs/adr039a-shadow.json и -history.jsonl НЕ коммитятся в
           # публичный репозиторий (нет в git add). Уходят в приват через sync.
           # Lineage Provenance: показываем, КАКОЙ файл коммитится, до git add.
@@ -526,7 +510,7 @@ jobs:
           _add docs/_change_impact.json   # I.3 Change Impact
           _add docs/_entity_shadow.json   # Entity Layer Shadow (Этап 1)
           _add docs/_clim_lex_shadow.json   # CLIM-LEX Shadow (10.11.2026): климатическая лексика, домен, обращения граждан
-          _add docs/_preview_processes.json docs/_hypothesis_snapshots.json docs/_infra_process_shadow.json docs/_financial_shadow.json   # Этап 3 Preview
+          _add docs/_infra_process_shadow.json docs/_financial_shadow.json   # Этап 3 Preview; _preview_processes и _hypothesis_snapshots - только в приватный (P0 этап E)
           _add docs/_infra_detection_shadow.json docs/_infra_detection_state.json   # ADR-012 Phase 1 Shadow
           _add docs/_birth_semantics.json   # SPEC-013 §3 Birth Semantics
           _add docs/_impact_debug.json
@@ -539,9 +523,46 @@ jobs:
           # docs/reports НЕ коммитится в публичный репозиторий: документы
           # уходят в приватный отдельным шагом. Данные зон остаются здесь,
           # они нужны генератору и не содержат готового разбора.
-          _add docs/country_zones.json   # данные зон
+          # P0 этап E: docs/country_zones.json (платные зоны) - только в приватный.
           _add docs/signals_free.json docs/wsd_aggregates.json docs/_free_layer_report.json   # этап 2.1: бесплатный слой
           _add docs/snapshot_free.json   # P0 этап B1 (30.11.2026): бесплатный срез снимка стран для Pages
+          # ═══ P0 ЭТАП E · SECURITY GUARD (проект 30.11.2026) ═══════════════════
+          # Второй рубеж после allowlist _add. Платный список - DIRS + FILES из
+          # private_write.sh. 1) premium_guard.py находит платные пути в индексе,
+          #    включая переименование и копию ИЗ платного пути; найденное снимается,
+          #    прогон помечается SECURITY_FAIL. 2) Независимо от п.1 все платные пути
+          #    снимаются из индекса безусловно (на случай сбоя скрипта), бесплатный
+          #    docs/alerts/latest.json возвращается. Удаления не трогаются (этап G).
+          # Бесплатное публикуется в любом случае. ОТКАТ: удалить блок.
+          echo "SECURITY_GUARD=on" >> "$GITHUB_ENV"
+          if LEAK=$(python3 scripts/premium_guard.py staged); then :; else
+            echo "::error::[SECURITY] guard не отработал - платные пути сняты безусловно"; echo "SECURITY_FAIL=1" >> "$GITHUB_ENV"; LEAK=""; fi
+          if [ -n "$LEAK" ]; then
+            echo "::error::[SECURITY] платные файлы в публичном коммите, сняты: $(echo "$LEAK" | head -5 | tr '\n' ' ')"
+            echo "$LEAK" | while IFS= read -r p; do git reset -q -- "$p" || true; done
+            echo "SECURITY_FAIL=1" >> "$GITHUB_ENV"
+          fi
+          PREM_PATHS=$(python3 -c "import re;s=open('scripts/private_write.sh').read();print(' '.join(re.search(r'^DIRS=\"([^\"]+)\"',s,re.M).group(1).split()+re.search(r'^FILES=\"([^\"]+)\"',s,re.M).group(1).split()))" || true)
+          # Ревью E v2: без платного списка снимать нечего - публикация прогона отменяется целиком (fail closed).
+          # Ревью E v3: строгая полнота - ровно EXPECTED_PREM_N уникальных путей. При изменении
+          # DIRS/FILES в private_write.sh число меняется здесь осознанно, в том же коммите.
+          EXPECTED_PREM_N=42
+          PREM_N=$(printf '%s\n' $PREM_PATHS | sed '/^$/d' | wc -l)
+          PREM_U=$(printf '%s\n' $PREM_PATHS | sed '/^$/d' | sort -u | wc -l)
+          if [ "$PREM_N" -ne "$EXPECTED_PREM_N" ] || [ "$PREM_U" -ne "$EXPECTED_PREM_N" ]; then
+            echo "::error::[SECURITY] платный список не прочитан или неполный ($PREM_N путей, уникальных $PREM_U, ожидается $EXPECTED_PREM_N) - публикация прогона отменена"
+            echo "SECURITY_FAIL=1" >> "$GITHUB_ENV"
+            git reset -q
+            PREM_LIST_FAIL=1
+          fi
+          for p in $PREM_PATHS; do git reset -q -- "$p" 2>/dev/null || true; done
+          [ "${PREM_LIST_FAIL:-0}" = "1" ] || _add docs/alerts/latest.json
+          # Удаления платных путей разрешены (этап G); любое добавление или изменение - нет.
+          [ "${PREM_LIST_FAIL:-0}" = "1" ] && git reset -q   # повторно: ничего не публикуется
+          REST=$(git diff --cached --name-only --diff-filter=d -- $PREM_PATHS | grep -vxF docs/alerts/latest.json || true)
+          # Если после двойного снятия платное всё ещё в индексе - публикация этого прогона отменяется целиком
+          # (fail closed для безопасности): лучше пропустить один прогон, чем опубликовать платное.
+          if [ -n "$REST" ]; then echo "::error::[SECURITY] платные пути остались в индексе после снятия - публикация прогона отменена: $(echo "$REST" | head -3 | tr '\n' ' ')"; echo "SECURITY_FAIL=1" >> "$GITHUB_ENV"; git reset -q; fi
           if git diff --staged --quiet; then
             echo "Нет изменений"
           else
@@ -592,7 +613,12 @@ jobs:
         run: |
           SEC=OK; PREM=OK; FREE=OK; FAIL=0
           if [ "${SECURITY_FAIL:-0}" = "1" ]; then SEC="FAIL - платный путь попал в публичный коммит (снят)"; FAIL=1
-          elif [ "${SECURITY_GUARD:-}" != "on" ]; then SEC="NOT ACTIVE - защита публичного коммита включается в этапе E"; fi
+          elif [ "${SECURITY_GUARD:-}" != "on" ]; then SEC="NOT ACTIVE - защита публичного коммита не выполнялась"; FAIL=1; fi
+          # P0 этап E: опубликованный коммит проверяется теми же правилами, что индекс.
+          if [ "${PUBLISH_STATUS:-}" = "published" ] && [ "$SEC" = "OK" ]; then
+            if ! LEAKC=$(python3 scripts/premium_guard.py commit HEAD~1 HEAD); then
+              SEC="FAIL - в опубликованном коммите платные пути: $(echo "$LEAKC" | head -3 | tr '\n' ' ')"; FAIL=1; fi
+          fi
           case "${PRIVATE_RESTORE:-none}" in
             ok)        : ;;
             lagged)    PREM="ALERT - ручное восстановление с отставанием приватного (lagged)"; FAIL=1 ;;
