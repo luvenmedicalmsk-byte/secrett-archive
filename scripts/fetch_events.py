@@ -31177,6 +31177,94 @@ def _feed_audit16_2911(events):
     return stat
 
 
+# FEED_AUDIT17_3011 (30.11.2026, 11:02: гео, домены, дубли, шум - решение Мии)
+FEED_AUDIT17_3011 = True
+# (заголовок, страна, регион, lat, lng, страна по-русски)
+_A17_GEO = [
+    (re.compile(r'Врачи без границ осуждают израильский удар', re.I), 'PS', 'Газа', 31.45, 34.39, 'Палестина'),
+    (re.compile(r'Сильный дождь обрушился на Самуи', re.I), 'TH', 'о. Самуи', 9.51, 100.01, 'Таиланд'),
+    (re.compile(r'^Лос-Анджелес под серьезными предупреждениями о наводнениях', re.I), 'US', 'Лос-Анджелес', 34.05, -118.24, 'США'),
+    (re.compile(r'гидроэлектрической энергии[^.]{0,40}на Юго-Западе', re.I), 'US', 'юго-запад США', 36.0, -111.0, 'США'),
+    (re.compile(r'Дефицит ликвидности в российских банках', re.I), 'RU', 'Москва', 55.75, 37.62, 'Россия'),
+    (re.compile(r'аварии на заводах[^.]{0,10}Керала', re.I), 'IN', 'Керала', 10.0, 76.3, 'Индия'),
+    (re.compile(r'хутора Красиво Борисовского округа', re.I), 'RU', 'Белгородская область', 50.6, 36.6, 'Россия'),
+]
+_A17_GLOBAL = [(re.compile(r'Крупнейшие члены ОПЕК\+ завершили встречу', re.I), 58)]
+_A17_SET = [(re.compile(r'аварии на заводах[^.]{0,10}Керала', re.I), 45)]
+_A17_DOM = [
+    (re.compile(r'аварии на заводах[^.]{0,10}Керала', re.I), 'social'),
+    (re.compile(r'падения автобуса в ущелье в Мьянме', re.I), 'social'),
+]
+_A17_HIDE = [
+    re.compile(r'^Украину восстановить уже невозможно', re.I),
+    re.compile(r'от нападения бегемота', re.I),
+    re.compile(r'^Ночной пожар в Алматы', re.I),
+    re.compile(r'упрощённый порядок оформления нетрезвых водителей', re.I),
+]
+_A17_MERGE = [
+    # (главная, привязываемая)
+    (re.compile(r'Землетрясение магнитудой 7[.,]\d у Алеутских островов', re.I),
+     re.compile(r'землетрясение магнитудой 7[.,]\d произошло у берегов Аляски', re.I)),
+    (re.compile(r'^Удары военных Мьянмы убивают десятки', re.I),
+     re.compile(r'^Оппозиционные группы Мьянмы сообщают о более чем \d+ убитых', re.I)),
+]
+
+def _feed_audit17_3011(events):
+    if not FEED_AUDIT17_3011: return {}
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''
+            for rx, c2, reg, la, lo, cru in _A17_GEO:
+                if rx.search(t):
+                    if str(e.get('primary_country') or '') != c2:
+                        _gr9_set(e, c2, reg, la, lo, 'AUDIT17_GEO', sync=True)
+                    e['lat'], e['lng'], e['region'] = la, lo, reg
+                    e['country_code'] = c2; e['country_ru'] = cru; e['is_global'] = False
+                    g = e.get('geo')
+                    if isinstance(g, dict):
+                        g['lat'], g['lng'], g['region'], g['country'], g['country_ru'] = la, lo, reg, c2, cru
+                    inc('A17_GEO'); break
+            for rx, sv in _A17_GLOBAL:
+                if rx.search(t):
+                    e['region'] = 'Глобально'; e['lat'] = e['lng'] = None; e['is_global'] = True
+                    e['primary_country'] = e['event_country'] = e['country_code'] = ''; e['country_codes'] = []
+                    g = e.get('geo')
+                    if isinstance(g, dict): g.update({'region': None, 'lat': None, 'lng': None, 'zone_id': None, 'zone_type': None, 'precision': 'none', 'impact_countries': []})
+                    if (e.get('severity') or 0) != sv: e['severity_audit3_from'] = e.get('severity'); e['severity'] = sv
+                    inc('A17_GLOBAL')
+            for rx, sv in _A17_SET:
+                if rx.search(t) and (e.get('severity') or 0) != sv:
+                    e['severity_audit3_from'] = e.get('severity'); e['severity'] = sv; inc('A17_SET')
+            for rx, to in _A17_DOM:
+                if rx.search(t):
+                    if e.get('domain') != to: e['domain_audit3_from'] = e.get('domain'); e['domain'] = to; inc('A17_DOM')
+                    e['domain_lock'] = 'A17_DOM'
+            for rx in _A17_HIDE:
+                if rx.search(t):
+                    e['feed_visible'] = False; e['hide_reason'] = 'below_feed_threshold'
+                    e.setdefault('hide_reasons', []).append({'code': 'below_feed_threshold', 'src': 'audit17', 'why': 'шум'})
+                    inc('A17_HIDE'); break
+        except Exception:
+            continue
+    try:
+        live = [e for e in vis if e.get('feed_visible') is not False]
+        for rh, rd in _A17_MERGE:
+            h = [e for e in live if rh.search(e.get('title') or '')]
+            if not h: continue
+            h = max(h, key=lambda x: x.get('severity') or 0)
+            for ej in live:
+                if ej is not h and ej.get('feed_visible') is not False and rd.search(ej.get('title') or ''):
+                    ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                    ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit17', 'keep': h.get('id')})
+                    ej['merged_into'] = h.get('id'); inc('A17_MERGE')
+    except Exception:
+        pass
+    print('  [FEED_AUDIT17_3011] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -34571,6 +34659,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit16_2911(enriched["events"])    # FEED_AUDIT16_2911: Starlink, индексы, шум, домен, гео 29.11
+            except Exception:
+                pass
+            try:
+                _feed_audit17_3011(enriched["events"])    # FEED_AUDIT17_3011: гео, домены, дубли, шум 30.11
             except Exception:
                 pass
             try:
