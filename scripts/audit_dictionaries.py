@@ -20,7 +20,7 @@
     python3 scripts/audit_dictionaries.py --json docs/_dict_audit.json
     python3 scripts/audit_dictionaries.py --fail-on-new  # код 1 при новых находках
 
-Корпус: docs/events.json + docs/signals.json из этого же репозитория.
+Корпус: docs/events.json + docs/signals_free.json из этого же репозитория (P0 этап F).
 Ничего не меняет, только читает.
 """
 
@@ -74,7 +74,8 @@ def load_dicts():
 def load_corpus():
     """Слова из заголовков и описаний: реальный поток, а не выдуманные примеры."""
     words = collections.Counter()
-    for name, field in (("events.json", "events"), ("signals.json", "signals")):
+    # P0 этап F (проект 30.11.2026): signals.json после этапа E только в приватном; бесплатный слой - те же процессы.
+    for name, field in (("events.json", "events"), ("signals_free.json", "signals")):
         path = os.path.join(DOCS, name)
         if not os.path.exists(path):
             continue
