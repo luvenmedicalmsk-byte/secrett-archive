@@ -2,7 +2,7 @@
   "country": "RU",
   "date": "2026-11-30",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-30T10:48:26.119887+00:00",
+  "generated_at": "2026-11-30T11:07:37.839710+00:00",
   "node_count": 14,
   "edge_count": 16,
   "nodes": [
@@ -10,17 +10,17 @@
       "id": "COUNTRY-RU",
       "type": "Country",
       "label": "RU",
-      "score": 86,
+      "score": 92,
       "props": {
-        "risk_score": 86
+        "risk_score": 92
       }
     },
     {
       "id": "DOMAIN-RU-geopolitical",
       "type": "Domain",
       "label": "geopolitical",
-      "score": 90,
-      "trend": "stable"
+      "score": 100,
+      "trend": "up"
     },
     {
       "id": "DOMAIN-RU-economic",
@@ -80,6 +80,13 @@
       "label": "Economic"
     },
     {
+      "id": "SIGNAL-RU-Москва_соо",
+      "type": "Signal",
+      "label": "Москва сообщает о 5 погибших и 10 ранены",
+      "severity": 95,
+      "domain": "geopolitical"
+    },
+    {
       "id": "SIGNAL-RU-Беспилотни",
       "type": "Signal",
       "label": "Беспилотники повторно атаковали Новошахт",
@@ -92,13 +99,6 @@
       "label": "В Калуге в результате атаки БПЛА на пром",
       "severity": 78,
       "domain": "geopolitical"
-    },
-    {
-      "id": "SIGNAL-RU-БПЛА_атако",
-      "type": "Signal",
-      "label": "БПЛА атаковал Новошахтинский НПЗ в Росто",
-      "severity": 76,
-      "domain": "geopolitical"
     }
   ],
   "edges": [
@@ -106,7 +106,7 @@
       "from": "COUNTRY-RU",
       "to": "DOMAIN-RU-geopolitical",
       "type": "CORRELATES",
-      "weight": 0.9
+      "weight": 1.0
     },
     {
       "from": "COUNTRY-RU",
@@ -184,6 +184,12 @@
       "lag_days": 45
     },
     {
+      "from": "SIGNAL-RU-Москва_соо",
+      "to": "DOMAIN-RU-geopolitical",
+      "type": "AMPLIFIES",
+      "weight": 0.95
+    },
+    {
       "from": "SIGNAL-RU-Беспилотни",
       "to": "DOMAIN-RU-geopolitical",
       "type": "AMPLIFIES",
@@ -194,12 +200,6 @@
       "to": "DOMAIN-RU-geopolitical",
       "type": "AMPLIFIES",
       "weight": 0.78
-    },
-    {
-      "from": "SIGNAL-RU-БПЛА_атако",
-      "to": "DOMAIN-RU-geopolitical",
-      "type": "AMPLIFIES",
-      "weight": 0.76
     }
   ]
 }
