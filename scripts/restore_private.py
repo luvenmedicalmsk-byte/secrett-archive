@@ -38,9 +38,16 @@ def done(code):
             f.write('### P0.6b restore from private: ' + res['status'].upper() + '\n\n')
             f.write(f"fresh {res['fresh']} · files {res['files']} · verified {res['verified']} · mismatch {res['mismatch']} · "
                     f"extra_in_public {res['extra_in_public']} · error {res['error']}\n")
-    if code == 0 and os.environ.get('GITHUB_ENV'):
+    # P0 этап D1 (30.11.2026, GO ревью): режим прогона вместо падения шага.
+    #   ok        - приватный свежий, восстановлен и проверен: премиум считается и пишется;
+    #   free_only - любая проблема приватного: премиум в приватный НЕ пишется, бесплатное
+    #               публикуется, статус PREMIUM: CRITICAL. Допуска отставания (D2, lagged) нет.
+    mode = 'ok' if code == 0 else 'free_only'
+    res['mode'] = mode
+    print('[RESTORE] mode=%s' % mode)
+    if os.environ.get('GITHUB_ENV'):
         with open(os.environ['GITHUB_ENV'], 'a') as f:
-            f.write('PRIVATE_RESTORE=ok\n')
+            f.write('PRIVATE_RESTORE=%s\n' % mode)
     sys.exit(code)
 
 

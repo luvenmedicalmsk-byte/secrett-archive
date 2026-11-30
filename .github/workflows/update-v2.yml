@@ -92,25 +92,34 @@ jobs:
       # копия: rsync без --delete. Нет токена, приватный недоступен, манифест несвежий,
       # путь отсутствует, ошибка копирования или расхождение после копирования -
       # шаг падает, публикация не выполняется (нет fallback на public).
-      # ОТКАТ: удалить шаг и условие env.PRIVATE_RESTORE у шага «Коммит и публикация».
-      - name: P0.6b Restore from private (fail-closed)
+      # P0 ЭТАП D1 (30.11.2026, GO ревью, решение Мии): fail-isolated для бесплатного.
+      # Было (P0.6b, fail-closed): любая проблема приватного останавливала весь прогон.
+      # Стало: шаг не падает, а выставляет режим PRIVATE_RESTORE:
+      #   ok        - восстановлено и проверено: премиум считается и пишется в приватный;
+      #   free_only - нет токена / rsync, клон не удался, приватный несвежий, неполный, не сошёлся
+      #               или скрипт упал: премиум в приватный НЕ пишется (шаг записи пропускается),
+      #               бесплатное публикуется, «P0 статусы» - PREMIUM: CRITICAL, красный прогон, Telegram.
+      # Допуска отставания (D2, lagged) в D1 нет. ОТКАТ: вернуть exit 1 и условие == 'ok' у публикации.
+      - name: P0.6b Restore from private (D1 - ok / free_only)
         timeout-minutes: 6
         env:
           TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -z "$TOKEN" ]; then echo '[RESTORE] {"status":"error","error":"no_private_token"}'; exit 1; fi
-          command -v rsync >/dev/null || { echo '[RESTORE] {"status":"error","error":"no_rsync"}'; exit 1; }
+          free_only() { echo "$1"; echo "::error::P0 D1: восстановление из приватного не подтверждено - режим free_only, премиум не пишется"; echo "PRIVATE_RESTORE=free_only" >> "$GITHUB_ENV"; exit 0; }
+          [ -n "$TOKEN" ] || free_only '[RESTORE] {"status":"error","error":"no_private_token"}'
+          command -v rsync >/dev/null || free_only '[RESTORE] {"status":"error","error":"no_rsync"}'
           D=$(mktemp -d)
           if ! git clone -q --depth 1 "https://x-access-token:${TOKEN}@github.com/luvenmedicalmsk-byte/secrett-archive-data.git" "$D/priv" >/dev/null 2>&1; then
-            echo '[RESTORE] {"status":"error","error":"private_clone_failed"}'; rm -rf "$D"; exit 1
+            rm -rf "$D"; free_only '[RESTORE] {"status":"error","error":"private_clone_failed"}'
           fi
           set +e
           python3 scripts/restore_private.py "$D/priv"
           RC=$?
           set -e
           rm -rf "$D"
-          if [ "$RC" != "0" ]; then echo "::error::P0.6b: восстановление из приватного не подтверждено (код $RC) - публикация запрещена"; exit 1; fi
+          if [ "$RC" != "0" ]; then free_only "[RESTORE] код $RC"; fi
+          grep -q '^PRIVATE_RESTORE=ok$' "$GITHUB_ENV" || free_only '[RESTORE] режим ok не подтверждён скриптом'
 
       - name: Настройка Python
         uses: actions/setup-python@v5
@@ -397,7 +406,7 @@ jobs:
             echo "FREE_SNAPSHOT=stale" >> "$GITHUB_ENV"; }
 
       - name: Коммит и публикация
-        if: env.PRIVATE_RESTORE == 'ok'   # P0.6b: без подтверждённого восстановления из приватного - нет публикации
+        if: env.PRIVATE_RESTORE == 'ok' || env.PRIVATE_RESTORE == 'free_only'   # P0 D1: бесплатное публикуется в любом режиме восстановления; премиум в приватный пишется только при ok
         run: |
           git config user.name "archive-bot"
           git config user.email "bot@secrett-archive.com"
