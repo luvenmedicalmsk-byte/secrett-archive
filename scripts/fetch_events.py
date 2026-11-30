@@ -18998,6 +18998,34 @@ _RG_PHENOM = [
 ]
 
 
+# RG_NAME_COAST_3011 (решение Мии 30.11.2026): «Прочие опасности» с ветром - сила ветра по порывам
+# из текста (от 33 м/с - ураганный, по шкале Бофорта; от 25 - очень сильный), обледенение судов
+# добавляется к названию. Ветер ищется и через прилагательное направления («сильный
+# северо-восточный ветер»). Точка предупреждения по Краснодарскому краю - на побережье, если текст
+# называет участок побережья (кроме оборота «исключая …»).
+RG_NAME_COAST_3011 = True
+_RG_WIND2 = re.compile(r'(?:сильн|ураганн|штормов)\w*\s+(?:[\w-]+\s+){0,2}ве?тер|(?:сильн|ураганн|штормов)\w*\s+(?:[\w-]+\s+){0,2}ветр', re.I)
+_RG_GUST = re.compile(r'порыв\w*[^.]{0,30}?(\d{2})(?:\s*[-–]\s*(\d{2}))?\s*м/с', re.I)
+_RG_COAST_KK = [
+    (re.compile(r'Анап\w*\s*[-–]\s*Геленджик|Новороссийск', re.I), 'Новороссийск', 44.72, 37.77),
+    (re.compile(r'Геленджик', re.I), 'Геленджик', 44.56, 38.08),
+    (re.compile(r'Туапсе', re.I), 'Туапсе', 44.10, 39.08),
+    (re.compile(r'\bСочи\b', re.I), 'Сочи', 43.59, 39.72),
+    (re.compile(r'Анап', re.I), 'Анапа', 44.89, 37.32),
+]
+
+
+def _rg_coast_point(area, dtext):
+    if not RG_NAME_COAST_3011 or 'Краснодар' not in str(area or ''):
+        return None
+    t = str(dtext or '')
+    for rx, name, la, lo in _RG_COAST_KK:
+        m = rx.search(t)
+        if m and not re.search(r'исключ[^)]*$', t[:m.start()], re.I):   # незакрытый оборот «исключая …» перед названием
+            return name, la, lo
+    return None
+
+
 def _rg_event_name(event, dtext):
     """Явление предупреждения: формулировка службы, а если она общая — из текста."""
     if not _RG_VAGUE.match(str(event or '')):
@@ -19007,6 +19035,17 @@ def _rg_event_name(event, dtext):
         m = rx.search(str(dtext or ''))
         if m and (best is None or m.start() < best[0]):
             best = (m.start(), name)
+    if RG_NAME_COAST_3011:
+        mw = _RG_WIND2.search(str(dtext or ''))
+        if mw and (best is None or mw.start() <= best[0]):
+            best = (mw.start(), 'Сильный ветер')
+        if best and best[1] == 'Сильный ветер':
+            gusts = [int(x) for g in _RG_GUST.findall(str(dtext or '')) for x in g if x]
+            gmax = max(gusts) if gusts else 0
+            name = 'Ураганный ветер' if gmax >= 33 else ('Очень сильный ветер' if gmax >= 25 else 'Сильный ветер')
+            if re.search(r'обледенени\w*\s+суд', str(dtext or ''), re.I):
+                name += ' и обледенение судов'
+            return name
     return best[1] if best else event
 
 
@@ -20114,8 +20153,13 @@ def _meteoinfo_cap(feed_url, country, svc, source, kind, limit=70, cc=None, fall
         event = _rg_event_name(event, dtext)
         areaDesc = _expand_abbr(areaDesc)
         _place = f"{areaDesc}, {country}" if areaDesc else country
-        title = f"{event}: {_place}"
         _origin = 'computed'
+        if kind == 'rosgidromet_cap':
+            _cp = _rg_coast_point(areaDesc, dtext)   # RG_NAME_COAST_3011
+            if _cp:
+                _place = f"{areaDesc}, побережье ({_cp[0]}), {country}"
+                lat, lng = _cp[1], _cp[2]; _origin = 'coast_text'
+        title = f"{event}: {_place}"
         if (lat is None or lng is None) and fallback:
             lat, lng = fallback; _origin = 'capital'
         it = {
