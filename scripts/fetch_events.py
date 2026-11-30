@@ -23158,8 +23158,14 @@ def fetch_ioda():
         score = ev.get('score') or 0
         dur = ev.get('duration') or 0
         if dur < 3600: continue                      # < 1 ч -- транзиентный всплеск, шум
+        # FEED_FIX_0112 P1 (Мия 01.12): окно, закончившееся больше 24 ч назад, - не текущее падение
+        try:
+            _end = int(ev.get('start') or 0) + int(dur)
+        except Exception:
+            _end = until
+        if IODA_RECENT_0112 and _end and _end < until - 86400: continue
         if code not in best or score > best[code]['score']:
-            best[code] = {'score': score, 'dur': dur}
+            best[code] = {'score': score, 'dur': dur, 'end': min(_end or until, until)}
     today_s = datetime.now(timezone.utc).strftime('%Y-%m-%d')
     ranked = sorted([(k, v) for k, v in best.items() if k in CC], key=lambda kv: -(kv[1]['score'] or 0))[:15]
     items = []; _n = 0
@@ -23173,8 +23179,9 @@ def fetch_ioda():
         desc = ("IODA: зафиксировано макроскопическое падение интернет-связности на уровне страны"
                 + (" (длительность ~%d ч)" % hrs if hrs else "")
                 + ". Источники: активное зондирование, маршрутизация BGP, фоновый трафик.")
+        _ds = datetime.fromtimestamp(info.get('end') or until, timezone.utc).strftime('%Y-%m-%d') if IODA_RECENT_0112 else today_s
         items.append({
-            'title': title, 'desc': desc, 'date': today_s, 'source': 'IODA',
+            'title': title, 'desc': desc, 'date': _ds, 'source': 'IODA',
             '_force_severity': sev, '_lat': lat, '_lng': lng, '_coord_origin': 'capital', '_region': cname, '_domain': 'technology',
             '_meta': {'kind': 'ioda_outage', 'score': int(info['score'] or 0), 'duration_h': hrs, 'verified': True}
         })
@@ -26226,6 +26233,7 @@ def translate_batch(texts, force=False):
         BATCH = 20
         sys_p = ('Ты профессиональный переводчик новостей на русский язык. Переведи КАЖДЫЙ элемент входного массива на естественный русский. '
                  'Сохраняй названия организаций, компаний, брендов, тикеры и имена собственные; географию давай по-русски, где есть устоявшийся перевод. '
+                 'Кибербезопасность: «in the wild» / «exploited in the wild» переводи как «в реальных атаках», не «в дикой природе». '
                  'Без комментариев. Верни СТРОГО валидный JSON-объект, где КЛЮЧ — значение поля "i" (строкой), значение — перевод поля "t". '
                  'Пример: вход [{"i":0,"t":"Hello"}] -> {"0":"Привет"}.')
         for start in range(0, len(to_translate), BATCH):
@@ -29272,6 +29280,10 @@ FEED_FIX_SHADOW_2511 = True
 # F (нацкатастрофа), I (домен утечек о потерях), J (допереводы). B, D, G, H - только отчёт.
 # Откат: FEED_FIX_PROD_2511 = set().
 FEED_FIX_PROD_2511 = {'A', 'C', 'E', 'F', 'G', 'H', 'I', 'J'}   # H добавлено 26.11 (Мия)
+# 01.12.2026 · FEED_FIX_0112 (аудит ленты 01.12, Мия «Исправляй»): P1-P8. Откат: FEED_FIX_PROD_0112 = set(),
+# IODA_RECENT_0112 = False.
+FEED_FIX_PROD_0112 = {'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8'}
+IODA_RECENT_0112 = True
 FF_D_REPORT_2511 = False   # 26.11 (Мия): отчёт D выключен, склейка - STORY_MERGE_2611   # G добавлено 25.11 (Мия): накопленные потери 70-75
 _FF_CC_POINT = {'RU': ('Россия', 55.75, 37.62), 'UA': ('Украина', 50.45, 30.52), 'LY': ('Ливия', 32.12, 20.07),
                 'BH': ('Бахрейн', 26.07, 50.55), 'PL': ('Польша', 52.23, 21.01), 'EE': ('Эстония', 59.44, 24.75)}
@@ -29495,6 +29507,195 @@ def _feed_fix_shadow_2511(events):
         pass
     print('  feed_fix_shadow_2511: ' + ', '.join('%s %d' % kv for kv in rep['counts'].items()))
 
+
+# 01.12.2026 · FEED_FIX_0112 (аудит ленты 01.12, решение Мии «Исправляй»). Каждое изменение
+# помечается в feed_fix ('FEED_FIX_0112_Pn', прежнее значение), скрытие - hide_reasons. Отчёт: docs/_feed_fix_0112.json.
+_F12_PT = {'TW': ('Тайвань', 25.03, 121.56), 'BY': ('Беларусь', 53.9, 27.56), 'US': ('США', 38.9, -77.04),
+           'RU': ('Россия', 55.75, 37.62), 'UA': ('Украина', 50.45, 30.52)}
+_F12_GEO = [(re.compile(r'Тайван', re.I), 'TW', 'Тайвань'),
+            (re.compile(r'Дубровенск|Дубровн[оа]\b', re.I), 'BY', 'Витебская область'),
+            (re.compile(r'Лос-Анджелес', re.I), 'US', 'Калифорния'),
+            (re.compile(r'над (?:всей )?территорией России|над регионами России', re.I), 'RU', 'Россия')]
+_F12_UA_LEAD = re.compile(r'^Украин[аеуы]\b')
+_F12_GENRE = re.compile(r'И это всего лишь|может потребоваться|предпочитает|нужно (?:создать|сделать|построить)|'
+                        r'должн\w+ (?:создать|сделать)|разбивают надежды|недельн\w+ обзор|итоги недели', re.I)
+_F12_GENRE_SRC = re.compile(r'^The Diplomat$|^Atlantic Council$|^Foreign Policy$|^Project Syndicate$', re.I)
+_F12_CEREMONY = re.compile(r'церемони\w+ (?:подъ[её]ма|спуска|вручени|открыти|закладк)', re.I)
+_F12_TALLY = re.compile(r'(?:сбит\w*|уничтожил\w*|перехвач\w*)\s+\d+\s+(?:беспилотник|БПЛА|дрон)\w*.{0,60}?(?:за день|за сутки|в течение дня|за ночь)|'
+                        r'(?:в течение дня|за сутки|за ночь)\s+над\s+.{0,40}?(?:сбит\w*|уничтожен\w*)\s+\d+\s+(?:беспилотник|БПЛА|дрон)', re.I)
+_F12_STRIKE = re.compile(r'атак|удар|обстрел|КАБ|ракет|БПЛА|беспилот|дрон', re.I)
+_F12_ONE_DEAD = re.compile(r'погиб(?:ла|ли)? (?:один |одна )?(?:мужчина|женщина|человек|мирный житель|ребёнок|ребенок)\b|(?:один|одна) человек погиб|\b1 погибш', re.I)
+_F12_MANY_DEAD = re.compile(r'(?:\b(?:[2-9]|\d{2,})\b|двое|трое|двух|трёх|трех|несколько|десятк)\D{0,25}(?:погиб|убит|жертв)|(?:погиб|убит)\w*\s+(?:\d+|двое|трое|десятк)', re.I)
+_F12_MASS_UAV = re.compile(r'\b([3-9]\d{2}|\d{4,})\s+(?:БПЛА|беспилотник\w*|дрон\w*)', re.I)
+_F12_RECOVERY = re.compile(r'восстановлен\w* электроснабжени|убираются после|ликвидаци\w+ последстви', re.I)
+_F12_STATREL = re.compile(r'(?:цены|инфляци\w*|ВВП|производств\w*|экспорт\w*|импорт\w*|розничн\w+ продаж)\b.{0,60}?(?:вырос\w*|снизил\w*|упал\w*|сократил\w*|увеличил\w*)\s+(?:на\s+)?\d', re.I)
+_F12_STATBIG = re.compile(r'обвал|кризис|дефолт|рекордн\w* обвал|гиперинфляц', re.I)
+_F12_CALLS = re.compile(r'^[А-ЯЁA-Z][\w\-]+(?:\s+[А-ЯЁA-Z][\w\-]+)?\s+призыва\w+', re.I)
+_F12_TSU_WARN = re.compile(r'(?:предупреждени\w*|угроз\w*) (?:о |об )?цунами|цунами', re.I)
+_F12_TSU_OFF = re.compile(r'цунами.{0,80}(?:отмен|снят)|(?:отмен|снят)\w*.{0,60}цунами', re.I)
+_F12_DISEASE = re.compile(r'Эбол|Марбург|холер|оспа обезьян|mpox|H5N1|полиовирус|лихорадк\w+ денге|чум[аы]\b', re.I)
+_F12_FIRE_HOME = re.compile(r'погиб\w*\s+(?:на|при)\s+пожаре|пожар\w*\s+в\s+(?:жил\w+\s+)?(?:доме|квартире|частном)', re.I)
+_F12_FIRE_WILD = re.compile(r'лесн|природн|степн|гектар|лесопожар', re.I)
+_F12_TAX = re.compile(r'налог|страховы\w+ взнос|отсрочк\w+ по (?:налог|уплат)', re.I)
+_F12_WILD = re.compile(r'в дикой природе', re.I)
+_F12_EXPLOIT = re.compile(r'активно эксплуатир|в реальных атаках|под активной атакой|используем\w* (?:хакерами|злоумышленниками) (?:в атаках)?', re.I)
+def _f12_mark(e, rule, before):
+    _l = e.setdefault('feed_fix', [])
+    if not any(isinstance(x, dict) and x.get('rule') == 'FEED_FIX_0112_' + rule for x in _l):
+        _l.append({'rule': 'FEED_FIX_0112_' + rule, 'before': before})
+def _f12_cc(e):
+    return str(e.get('primary_country') or e.get('country_code') or '')
+def _f12_dt(e):
+    try:
+        d = _parse_any_dt(e.get('last_update') or e.get('first_seen') or e.get('date'))
+        return d.replace(tzinfo=None) if d.tzinfo else d
+    except Exception:
+        return None
+def _feed_fix_0112(events):
+    P = FEED_FIX_PROD_0112
+    if not P:
+        return
+    rep = {'generated_utc': datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'production': sorted(P)}
+    def log(rule, e, **kw):
+        rep.setdefault(rule, []).append(dict({'title': (e.get('title') or '')[:120], 'sev': e.get('severity')}, **kw))
+    evs = events or []
+    vis = lambda: [e for e in evs if e.get('feed_visible') is not False and not e.get('alerts_only')]
+    now = datetime.utcnow()
+    # P1. IODA: длинное падение без второго источника и синхронный кластер 3+ стран - скрыть
+    if 'P1' in P:
+        cf = set(); corr = set()
+        for x in evs:
+            src = str(x.get('source') or ''); c = _f12_cc(x); d = _f12_dt(x)
+            if not c or (d and (now - d).total_seconds() > 48 * 3600):
+                continue
+            if 'Cloudflare' in src or 'NetBlocks' in src:
+                cf.add(c)
+            elif src != 'IODA' and _FF_E_CORR.search((x.get('title') or '') + ' ' + (x.get('summary') or '')[:400]):
+                corr.add(c)
+        left = []
+        for e in vis():
+            if e.get('source') != 'IODA':
+                continue
+            c = _f12_cc(e)
+            if c in _FF_E_RESTRICT or c in cf or c in corr:
+                continue
+            dh = (e.get('meta') or {}).get('duration_h') or 0
+            if isinstance(dh, (int, float)) and dh > 48:
+                _f12_mark(e, 'P1', 'visible'); _hide_mark(e, 'ioda_long_unconfirmed', '%d ч' % dh); log('P1', e, why='%d ч без подтверждения' % dh)
+            else:
+                left.append(e)
+        if len(left) >= 3:
+            for e in left:
+                _f12_mark(e, 'P1', 'visible'); _hide_mark(e, 'ioda_sync_cluster'); log('P1', e, why='синхронно в %d странах без подтверждения' % len(left))
+    for e in vis():
+        try:
+            t = e.get('title') or ''; sm = (e.get('summary') or '')[:400]; tx = t + ' ' + sm
+            sev = e.get('severity') or 0; c = _f12_cc(e); dom = e.get('domain'); src = str(e.get('source') or '')
+            # P8. «в дикой природе» -> «в реальных атаках»; активная эксплуатация -> оперативная
+            if 'P8' in P and dom == 'technology':
+                for k in ('title', 'summary'):
+                    v = e.get(k) or ''
+                    if _F12_WILD.search(v):
+                        _f12_mark(e, 'P8', k); e[k] = _F12_WILD.sub('в реальных атаках', v)
+                t = e.get('title') or ''; tx = t + ' ' + (e.get('summary') or '')[:400]
+                if _F12_EXPLOIT.search(tx) and e.get('sic_class') in ('COMMENTARY', 'BACKGROUND', 'FEATURE'):
+                    _f12_mark(e, 'P8', e.get('sic_class')); e['sic_class'] = 'EVENT'; e['context_only'] = False; log('P8', e, to='оперативная')
+            # P2. аналитика, мнения, обзоры -> контекст; церемонии -> скрыть
+            if 'P2' in P and e.get('sic_class') not in ('COMMENTARY', 'BACKGROUND', 'FEATURE'):
+                if _F12_GENRE.search(t) or _F12_GENRE_SRC.search(src):
+                    _f12_mark(e, 'P2', e.get('sic_class')); e['sic_class'] = 'COMMENTARY'; log('P2', e, to='контекст')
+                elif _F12_CEREMONY.search(t) and sev < 60:
+                    _f12_mark(e, 'P2', 'visible'); _hide_mark(e, 'ceremony'); log('P2', e, to='скрыто'); continue
+            # P4. гео и домены
+            if 'P4' in P:
+                want = None
+                for rx, c2, reg in _F12_GEO:
+                    if rx.search(t):
+                        want = (c2, reg); break
+                if not want and _F12_UA_LEAD.search(t) and (not c or str(e.get('region') or '') in ('Европа', 'Глобально', '')):
+                    want = ('UA', 'Украина')
+                if want and (want[0] != c or (want[1] == 'Россия' and str(e.get('region') or '') != 'Россия')):
+                    nm, la, lo = _F12_PT[want[0]]
+                    _f12_mark(e, 'P4', c or e.get('region'))
+                    _gr9_set(e, want[0], want[1], la, lo, 'FEED_FIX_0112_P4', sync=True)
+                    e['primary_country'] = e['country_code'] = e['event_country'] = want[0]
+                    e['region'] = want[1]; log('P4', e, to=want[0] + ' ' + want[1])
+                if dom == 'climate' and _F12_FIRE_HOME.search(t) and not _F12_FIRE_WILD.search(tx):
+                    _f12_mark(e, 'P4', 'climate'); e['domain'] = dom = 'social'; log('P4', e, to='социум')
+                if dom == 'technology' and _F12_TAX.search(t):
+                    _f12_mark(e, 'P4', 'technology'); e['domain'] = dom = 'economy'; log('P4', e, to='экономика')
+            # P5. индексы
+            if 'P5' in P:
+                new = None
+                if dom == 'geopolitics' and _F12_STRIKE.search(t) and _F12_ONE_DEAD.search(t) and not _F12_MANY_DEAD.search(t) and sev > 66:
+                    new = 63
+                elif dom == 'geopolitics' and _F12_MASS_UAV.search(t) and sev < 72:
+                    new = 72
+                elif dom == 'climate' and _F12_RECOVERY.search(t) and sev > 55:
+                    new = 55
+                elif dom == 'economy' and _F12_STATREL.search(t) and not _F12_STATBIG.search(t) and sev > 65:
+                    new = 65
+                elif src == 'GPSJam' and sev > 66:
+                    new = 66
+                elif _F12_CALLS.search(t) and sev > 60:
+                    new = 60
+                if new is not None and new != sev:
+                    _f12_mark(e, 'P5', sev); e['severity'] = new; log('P5', e, to=new)
+        except Exception as ex:
+            rep.setdefault('err', []).append(str(ex)[:120])
+    # P3. суточные сводки МО о сбитых БПЛА: в ленте одна, самая свежая
+    if 'P3' in P:
+        tl = sorted([e for e in vis() if _F12_TALLY.search(e.get('title') or '')], key=lambda e: str(e.get('first_seen') or e.get('date') or ''), reverse=True)
+        for e in tl[1:]:
+            _f12_mark(e, 'P3', 'visible'); _hide_mark(e, 'mod_tally_older'); e['incident_of'] = tl[0].get('id'); log('P3', e, keep=(tl[0].get('title') or '')[:80])
+    # P6. отмена предупреждения о цунами обновляет карточку о предупреждении
+    if 'P6' in P:
+        offs = [x for x in evs if _F12_TSU_OFF.search((x.get('title') or '') + ' ' + (x.get('summary') or '')[:300])]
+        for e in vis():
+            t = e.get('title') or ''
+            if not _F12_TSU_WARN.search(t) or _F12_TSU_OFF.search(t):
+                continue
+            d0 = _f12_dt(e)
+            for x in offs:
+                if x is e or _f12_cc(x) != _f12_cc(e):
+                    continue
+                d1 = _f12_dt(x)
+                if d0 and d1 and abs((d1 - d0).total_seconds()) > 72 * 3600:
+                    continue
+                _f12_mark(e, 'P6', {'title': t, 'severity': e.get('severity')})
+                e['title'] = re.sub(r'\s*\(предупреждение о цунами отменено\)$', '', t) + ' (предупреждение о цунами отменено)'
+                if (e.get('severity') or 0) > 60:
+                    e['severity'] = 60
+                e['status'] = 'stabilizing'
+                if x.get('feed_visible') is not False:
+                    _hide_mark(x, 'tsunami_cancel_merged'); x['incident_of'] = e.get('id')
+                log('P6', e, by=(x.get('title') or '')[:80]); break
+    # P7. одна вспышка болезни в стране - одна карточка (оставить с наибольшим индексом)
+    if 'P7' in P:
+        groups = {}
+        for e in vis():
+            t = e.get('title') or ''
+            m = _F12_DISEASE.search(t)
+            if not m or e.get('domain') != 'social':
+                continue
+            groups.setdefault((_f12_cc(e), m.group(0).lower()[:5]), []).append(e)
+        for k, g in groups.items():
+            if len(g) < 2 or not k[0]:
+                continue
+            g.sort(key=lambda e: -(e.get('severity') or 0)); h = g[0]; hs = list(h.get('dup_sources') or [])
+            for x in g[1:]:
+                _f12_mark(x, 'P7', 'visible'); _hide_mark(x, 'outbreak_merge'); x['incident_of'] = h.get('id')
+                if x.get('source') and x.get('source') != h.get('source') and x.get('source') not in hs:
+                    hs.append(x.get('source'))
+                log('P7', x, keep=(h.get('title') or '')[:80])
+            h['dup_sources'] = hs[:8]; h['dup_count'] = (h.get('dup_count') or 0) + len(g) - 1
+    rep['counts'] = {k: len(v) for k, v in rep.items() if isinstance(v, list)}
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', '_feed_fix_0112.json'), 'w', encoding='utf-8') as f:
+            json.dump(rep, f, ensure_ascii=False, indent=1)
+    except Exception:
+        pass
+    print('  feed_fix_0112: ' + ', '.join('%s %d' % kv for kv in rep['counts'].items()))
 
 # 25.11.2026 · CAP92_SHADOW_2511 (решение Мии 25.11): официальные предупреждения уровня
 # Extreme получают 92 механически (_CAP_SEV), без учёта последствий: ветер Казгидромета в
@@ -34543,6 +34744,10 @@ def save_enriched(events, previous_snapshot=None):
                 # склейка дублей ПОСЛЕ _feed_hygiene: она меняет feed_visible, и карточка,
                 # скрытая на момент склейки, потом возвращалась в ленту дублем (Hurriyet,
                 # «кибератаки на холодильники», 10.11 13:51 UTC)
+                try:
+                    _feed_fix_0112(enriched["events"])   # FEED_FIX_0112: аудит ленты 01.12, P1-P8
+                except Exception as _ffe:
+                    print('  feed_fix_0112 ошибка:', _ffe)
                 enriched["events"] = _event_dedup_0911(enriched["events"])
                 _sic_shadow_report(enriched["events"], OUTPUT_PATH.parent)
                 _adr039a_shadow_report(enriched["events"], OUTPUT_PATH.parent)
