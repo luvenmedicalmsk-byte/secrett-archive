@@ -214,7 +214,8 @@ jobs:
         continue-on-error: true
         timeout-minutes: 5
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          # TGAUDIT_OFF_3011 (решение Мии 30.11): отчёт аудита в Telegram выключен, аудит пишется только в лог и _audit_events.json.
+          # Включить обратно: вернуть строку TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           AUDIT_CHAT_ID: '350205607'
         run: |
           python scripts/audit_events.py
