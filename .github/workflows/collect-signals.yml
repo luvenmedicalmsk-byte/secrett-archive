@@ -24,8 +24,10 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     environment: llm-paid
+    # P0 (30.11.2026, ревью E): docs/signals/ - платный путь (private_write.sh, DIRS).
+    # Публикация в публичный репозиторий убрана, права только на чтение.
     permissions:
-      contents: write
+      contents: read
 
     steps:
       - name: Предохранитель — требуется подтверждение CONFIRM
@@ -61,17 +63,13 @@ jobs:
           echo "Сбор сигналов: $CC (model=$MDL)"
           python scripts/collect_signals.py "$CC"
 
-      - name: Коммит результата
-        run: |
-          git config user.name "archive-bot"
-          git config user.email "bot@secrett-archive.com"
-          git add docs/signals/
-          if git diff --staged --quiet; then
-            echo "Нет изменений"
-          else
-            CC="${{ github.event.inputs.country }}"; CC="${CC:-RU}"
-            TIMESTAMP=$(date -u '+%Y-%m-%d %H:%M UTC')
-            git commit -m "Сигналы · $CC · $TIMESTAMP"
-            git pull --rebase origin main
-            git push
-          fi
+      # P0 (30.11.2026, ревью E): раньше результат коммитился в публичный репозиторий
+      # (git add docs/signals/ + push) в обход SECURITY GUARD конвейера. Теперь результат
+      # сохраняется только как артефакт прогона на 7 дней; в публичный ничего не пишется.
+      - name: Результат - артефакт прогона (не публикуется)
+        uses: actions/upload-artifact@v4
+        with:
+          name: signals-${{ github.event.inputs.country }}
+          path: docs/signals/
+          retention-days: 7
+          if-no-files-found: warn
