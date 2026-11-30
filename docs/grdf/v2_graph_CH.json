@@ -2,7 +2,7 @@
   "country": "CH",
   "date": "2026-11-30",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-30T00:27:20.080231+00:00",
+  "generated_at": "2026-11-30T00:49:44.794581+00:00",
   "node_count": 14,
   "edge_count": 22,
   "nodes": [
@@ -26,7 +26,7 @@
       "id": "DOMAIN-CH-economic",
       "type": "Domain",
       "label": "economic",
-      "score": 32,
+      "score": 5,
       "trend": "stable"
     },
     {
@@ -47,7 +47,7 @@
       "id": "DOMAIN-CH-social",
       "type": "Domain",
       "label": "social",
-      "score": 5,
+      "score": 60,
       "trend": "stable"
     },
     {
@@ -80,13 +80,6 @@
       "label": "Economic"
     },
     {
-      "id": "SIGNAL-CH-Швейцария_",
-      "type": "Signal",
-      "label": "Швейцария подразумеваемая процентная ста",
-      "severity": 32,
-      "domain": "economic"
-    },
-    {
       "id": "SIGNAL-CH-Климатичес",
       "type": "Signal",
       "label": "Климатический сигнал — Швейцария",
@@ -99,6 +92,13 @@
       "label": "Оборонное производство — Швейцария",
       "severity": 46,
       "domain": "geopolitical"
+    },
+    {
+      "id": "SIGNAL-CH-Социальный",
+      "type": "Signal",
+      "label": "Социальный процесс — Швейцария",
+      "severity": 60,
+      "domain": "social"
     }
   ],
   "edges": [
@@ -112,7 +112,7 @@
       "from": "COUNTRY-CH",
       "to": "DOMAIN-CH-economic",
       "type": "CORRELATES",
-      "weight": 0.32
+      "weight": 0.05
     },
     {
       "from": "COUNTRY-CH",
@@ -130,7 +130,7 @@
       "from": "COUNTRY-CH",
       "to": "DOMAIN-CH-social",
       "type": "CORRELATES",
-      "weight": 0.05
+      "weight": 0.6
     },
     {
       "from": "COUNTRY-CH",
@@ -161,27 +161,6 @@
       "to": "COUNTRY-CH",
       "type": "CAUSES",
       "weight": 0.8
-    },
-    {
-      "from": "DOMAIN-CH-climate",
-      "to": "DOMAIN-CH-infrastructure",
-      "type": "ESCALATES",
-      "weight": 0.82,
-      "lag_days": 7
-    },
-    {
-      "from": "DOMAIN-CH-infrastructure",
-      "to": "DOMAIN-CH-economic",
-      "type": "AMPLIFIES",
-      "weight": 0.68,
-      "lag_days": 14
-    },
-    {
-      "from": "DOMAIN-CH-economic",
-      "to": "DOMAIN-CH-economic",
-      "type": "AMPLIFIES",
-      "weight": 0.55,
-      "lag_days": 30
     },
     {
       "from": "DOMAIN-CH-climate",
@@ -226,10 +205,25 @@
       "lag_days": 45
     },
     {
-      "from": "SIGNAL-CH-Швейцария_",
+      "from": "DOMAIN-CH-climate",
+      "to": "DOMAIN-CH-infrastructure",
+      "type": "ESCALATES",
+      "weight": 0.82,
+      "lag_days": 7
+    },
+    {
+      "from": "DOMAIN-CH-infrastructure",
       "to": "DOMAIN-CH-economic",
       "type": "AMPLIFIES",
-      "weight": 0.32
+      "weight": 0.68,
+      "lag_days": 14
+    },
+    {
+      "from": "DOMAIN-CH-economic",
+      "to": "DOMAIN-CH-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.55,
+      "lag_days": 30
     },
     {
       "from": "SIGNAL-CH-Климатичес",
@@ -242,6 +236,12 @@
       "to": "DOMAIN-CH-geopolitical",
       "type": "AMPLIFIES",
       "weight": 0.46
+    },
+    {
+      "from": "SIGNAL-CH-Социальный",
+      "to": "DOMAIN-CH-social",
+      "type": "AMPLIFIES",
+      "weight": 0.6
     }
   ]
 }
