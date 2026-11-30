@@ -2,17 +2,17 @@
   "country": "PT",
   "country_name": "Португалия",
   "date": "2026-11-30",
-  "generated_at": "2026-11-30T12:09:54.767323+00:00",
+  "generated_at": "2026-11-30T12:28:18.102691+00:00",
   "risk_score": 50,
   "scenario_score": 16,
-  "instability": 8,
+  "instability": 15,
   "instability_v2": true,
   "scenarios": [
     {
       "type": "best",
       "name": "Best Case",
       "name_ru": "Лучший сценарий",
-      "probability": 35,
+      "probability": 34,
       "score": 30,
       "delta_from_current": -20,
       "state": "stabilization",
@@ -24,7 +24,7 @@
       "recovery_days": 152,
       "future_pressure": 7,
       "future_resilience": 58,
-      "future_probability": 35,
+      "future_probability": 34,
       "drivers": [
         {
           "driver": "Деэскалация",
@@ -60,10 +60,10 @@
         {
           "horizon": "365d",
           "label": "365 дней",
-          "score": 22,
+          "score": 21,
           "state": "stabilization",
           "state_ru": "Стабилизация",
-          "delta_from_current": -28
+          "delta_from_current": -29
         }
       ]
     },
@@ -71,7 +71,7 @@
       "type": "base",
       "name": "Base Case",
       "name_ru": "Базовый сценарий",
-      "probability": 29,
+      "probability": 25,
       "score": 50,
       "delta_from_current": 0,
       "state": "contained",
@@ -83,8 +83,13 @@
       "recovery_days": 254,
       "future_pressure": 28,
       "future_resilience": 54,
-      "future_probability": 29,
-      "drivers": [],
+      "future_probability": 25,
+      "drivers": [
+        {
+          "driver": "Геополитический процесс — Португалия",
+          "impact": 11
+        }
+      ],
       "description": "Текущие тренды сохраняются, без значимых изменений",
       "horizons": [
         {
@@ -125,7 +130,7 @@
       "type": "stress",
       "name": "Stress Case",
       "name_ru": "Стресс-сценарий",
-      "probability": 20,
+      "probability": 22,
       "score": 60,
       "delta_from_current": 10,
       "state": "escalating",
@@ -137,8 +142,12 @@
       "recovery_days": 304,
       "future_pressure": 40,
       "future_resilience": 50,
-      "future_probability": 20,
+      "future_probability": 22,
       "drivers": [
+        {
+          "driver": "Геополитический процесс — Португалия",
+          "impact": 15
+        },
         {
           "driver": "Негативный сдвиг",
           "impact": 8
@@ -173,10 +182,10 @@
         {
           "horizon": "365d",
           "label": "365 дней",
-          "score": 72,
-          "state": "escalating",
-          "state_ru": "Эскалация",
-          "delta_from_current": 22
+          "score": 73,
+          "state": "critical",
+          "state_ru": "Критическая эскалация",
+          "delta_from_current": 23
         }
       ]
     },
@@ -184,7 +193,7 @@
       "type": "worst",
       "name": "Worst Case",
       "name_ru": "Худший сценарий",
-      "probability": 16,
+      "probability": 19,
       "score": 70,
       "delta_from_current": 20,
       "state": "escalating",
@@ -196,8 +205,12 @@
       "recovery_days": 355,
       "future_pressure": 54,
       "future_resilience": 41,
-      "future_probability": 16,
+      "future_probability": 19,
       "drivers": [
+        {
+          "driver": "Геополитический процесс — Португалия",
+          "impact": 21
+        },
         {
           "driver": "Каскадный эффект",
           "impact": 15
@@ -224,18 +237,18 @@
         {
           "horizon": "180d",
           "label": "180 дней",
-          "score": 80,
+          "score": 81,
           "state": "critical",
           "state_ru": "Критическая эскалация",
-          "delta_from_current": 30
+          "delta_from_current": 31
         },
         {
           "horizon": "365d",
           "label": "365 дней",
-          "score": 86,
-          "state": "critical",
-          "state_ru": "Критическая эскалация",
-          "delta_from_current": 36
+          "score": 88,
+          "state": "cascade",
+          "state_ru": "Каскадный кризис",
+          "delta_from_current": 38
         }
       ]
     }
@@ -244,17 +257,17 @@
     {
       "condition": "delta ≥ 3 за 24ч",
       "leads_to": "worst",
-      "probability": 16
+      "probability": 19
     },
     {
-      "condition": "Драйвер severity ≥ 85 в social",
+      "condition": "Драйвер severity ≥ 85 в geopolitics",
       "leads_to": "stress",
-      "probability": 20
+      "probability": 22
     },
     {
       "condition": "Деэскалация ключевого кризиса",
       "leads_to": "best",
-      "probability": 35
+      "probability": 34
     },
     {
       "condition": "Цепочка распространения → 3+ страны",
