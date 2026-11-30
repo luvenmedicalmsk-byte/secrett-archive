@@ -2,7 +2,7 @@
   "country": "EE",
   "date": "2026-11-30",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-30T09:49:01.297354+00:00",
+  "generated_at": "2026-11-30T10:08:46.427970+00:00",
   "node_count": 14,
   "edge_count": 22,
   "nodes": [
@@ -19,7 +19,7 @@
       "id": "DOMAIN-EE-geopolitical",
       "type": "Domain",
       "label": "geopolitical",
-      "score": 60,
+      "score": 52,
       "trend": "stable"
     },
     {
@@ -40,7 +40,7 @@
       "id": "DOMAIN-EE-technology",
       "type": "Domain",
       "label": "technology",
-      "score": 5,
+      "score": 65,
       "trend": "stable"
     },
     {
@@ -65,6 +65,11 @@
       "trend": "stable"
     },
     {
+      "id": "DRIVER-EE-technology",
+      "type": "Driver",
+      "label": "technology"
+    },
+    {
       "id": "DRIVER-EE-geopolitical",
       "type": "Driver",
       "label": "geopolitical"
@@ -73,11 +78,6 @@
       "id": "DRIVER-EE-climate",
       "type": "Driver",
       "label": "climate"
-    },
-    {
-      "id": "DRIVER-EE-economic",
-      "type": "Driver",
-      "label": "economic"
     },
     {
       "id": "SIGNAL-EE-Эстония_пр",
@@ -94,11 +94,11 @@
       "domain": "climate"
     },
     {
-      "id": "SIGNAL-EE-Геополитич",
+      "id": "SIGNAL-EE-Промышленн",
       "type": "Signal",
-      "label": "Геополитический процесс — Эстония",
-      "severity": 60,
-      "domain": "geopolitical"
+      "label": "Промышленная авария — Эстония",
+      "severity": 65,
+      "domain": "technology"
     }
   ],
   "edges": [
@@ -106,7 +106,7 @@
       "from": "COUNTRY-EE",
       "to": "DOMAIN-EE-geopolitical",
       "type": "CORRELATES",
-      "weight": 0.6
+      "weight": 0.52
     },
     {
       "from": "COUNTRY-EE",
@@ -124,7 +124,7 @@
       "from": "COUNTRY-EE",
       "to": "DOMAIN-EE-technology",
       "type": "CORRELATES",
-      "weight": 0.05
+      "weight": 0.65
     },
     {
       "from": "COUNTRY-EE",
@@ -145,6 +145,12 @@
       "weight": 0.05
     },
     {
+      "from": "DRIVER-EE-technology",
+      "to": "COUNTRY-EE",
+      "type": "CAUSES",
+      "weight": 0.8
+    },
+    {
       "from": "DRIVER-EE-geopolitical",
       "to": "COUNTRY-EE",
       "type": "CAUSES",
@@ -152,12 +158,6 @@
     },
     {
       "from": "DRIVER-EE-climate",
-      "to": "COUNTRY-EE",
-      "type": "CAUSES",
-      "weight": 0.8
-    },
-    {
-      "from": "DRIVER-EE-economic",
       "to": "COUNTRY-EE",
       "type": "CAUSES",
       "weight": 0.8
@@ -238,10 +238,10 @@
       "weight": 0.5
     },
     {
-      "from": "SIGNAL-EE-Геополитич",
-      "to": "DOMAIN-EE-geopolitical",
+      "from": "SIGNAL-EE-Промышленн",
+      "to": "DOMAIN-EE-technology",
       "type": "AMPLIFIES",
-      "weight": 0.6
+      "weight": 0.65
     }
   ]
 }
