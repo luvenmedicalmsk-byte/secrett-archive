@@ -1,68 +1,73 @@
 {
   "country": "EG",
-  "date": "2026-11-29",
+  "date": "2026-11-30",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-29T23:49:40.108941+00:00",
+  "generated_at": "2026-11-30T00:10:13.359213+00:00",
   "node_count": 14,
-  "edge_count": 22,
+  "edge_count": 16,
   "nodes": [
     {
       "id": "COUNTRY-EG",
       "type": "Country",
       "label": "EG",
-      "score": 78,
+      "score": 62,
       "props": {
-        "risk_score": 78
+        "risk_score": 62
       }
     },
     {
       "id": "DOMAIN-EG-geopolitical",
       "type": "Domain",
       "label": "geopolitical",
-      "score": 62,
-      "trend": "stable"
+      "score": 48,
+      "trend": "down"
     },
     {
       "id": "DOMAIN-EG-economic",
       "type": "Domain",
       "label": "economic",
-      "score": 5,
-      "trend": "stable"
+      "score": 15,
+      "trend": "down"
     },
     {
       "id": "DOMAIN-EG-climate",
       "type": "Domain",
       "label": "climate",
-      "score": 70,
-      "trend": "stable"
+      "score": 5,
+      "trend": "down"
     },
     {
       "id": "DOMAIN-EG-technology",
       "type": "Domain",
       "label": "technology",
-      "score": 5,
-      "trend": "stable"
+      "score": 55,
+      "trend": "down"
     },
     {
       "id": "DOMAIN-EG-social",
       "type": "Domain",
       "label": "social",
-      "score": 78,
-      "trend": "stable"
+      "score": 70,
+      "trend": "down"
     },
     {
       "id": "DOMAIN-EG-infrastructure",
       "type": "Domain",
       "label": "infrastructure",
       "score": 5,
-      "trend": "stable"
+      "trend": "down"
     },
     {
       "id": "DOMAIN-EG-cyber",
       "type": "Domain",
       "label": "cyber",
       "score": 5,
-      "trend": "stable"
+      "trend": "down"
+    },
+    {
+      "id": "DRIVER-EG-Economic",
+      "type": "Driver",
+      "label": "Economic"
     },
     {
       "id": "DRIVER-EG-Geopolitical",
@@ -75,30 +80,25 @@
       "label": "Economic"
     },
     {
-      "id": "DRIVER-EG-Economic",
-      "type": "Driver",
-      "label": "Economic"
-    },
-    {
-      "id": "SIGNAL-EG-По_меньшей",
-      "type": "Signal",
-      "label": "По меньшей мере 31 человек погиб в резул",
-      "severity": 78,
-      "domain": "social"
-    },
-    {
-      "id": "SIGNAL-EG-Пожарная_а",
-      "type": "Signal",
-      "label": "Пожарная активность — Египет",
-      "severity": 70,
-      "domain": "climate"
-    },
-    {
       "id": "SIGNAL-EG-Криминальн",
       "type": "Signal",
       "label": "Криминальный инцидент — Египет",
       "severity": 70,
       "domain": "social"
+    },
+    {
+      "id": "SIGNAL-EG-Технологич",
+      "type": "Signal",
+      "label": "Технологический сигнал — Египет",
+      "severity": 55,
+      "domain": "technology"
+    },
+    {
+      "id": "SIGNAL-EG-Геополитич",
+      "type": "Signal",
+      "label": "Геополитический процесс — Египет",
+      "severity": 48,
+      "domain": "geopolitical"
     }
   ],
   "edges": [
@@ -106,31 +106,31 @@
       "from": "COUNTRY-EG",
       "to": "DOMAIN-EG-geopolitical",
       "type": "CORRELATES",
-      "weight": 0.62
+      "weight": 0.48
     },
     {
       "from": "COUNTRY-EG",
       "to": "DOMAIN-EG-economic",
       "type": "CORRELATES",
-      "weight": 0.05
+      "weight": 0.15
     },
     {
       "from": "COUNTRY-EG",
       "to": "DOMAIN-EG-climate",
       "type": "CORRELATES",
-      "weight": 0.7
+      "weight": 0.05
     },
     {
       "from": "COUNTRY-EG",
       "to": "DOMAIN-EG-technology",
       "type": "CORRELATES",
-      "weight": 0.05
+      "weight": 0.55
     },
     {
       "from": "COUNTRY-EG",
       "to": "DOMAIN-EG-social",
       "type": "CORRELATES",
-      "weight": 0.78
+      "weight": 0.7
     },
     {
       "from": "COUNTRY-EG",
@@ -145,6 +145,12 @@
       "weight": 0.05
     },
     {
+      "from": "DRIVER-EG-Economic",
+      "to": "COUNTRY-EG",
+      "type": "CAUSES",
+      "weight": 0.8
+    },
+    {
       "from": "DRIVER-EG-Geopolitical",
       "to": "COUNTRY-EG",
       "type": "CAUSES",
@@ -155,33 +161,6 @@
       "to": "COUNTRY-EG",
       "type": "CAUSES",
       "weight": 0.8
-    },
-    {
-      "from": "DRIVER-EG-Economic",
-      "to": "COUNTRY-EG",
-      "type": "CAUSES",
-      "weight": 0.8
-    },
-    {
-      "from": "DOMAIN-EG-climate",
-      "to": "DOMAIN-EG-economic",
-      "type": "ESCALATES",
-      "weight": 0.75,
-      "lag_days": 30
-    },
-    {
-      "from": "DOMAIN-EG-economic",
-      "to": "DOMAIN-EG-social",
-      "type": "AMPLIFIES",
-      "weight": 0.7,
-      "lag_days": 60
-    },
-    {
-      "from": "DOMAIN-EG-social",
-      "to": "DOMAIN-EG-social",
-      "type": "AMPLIFIES",
-      "weight": 0.65,
-      "lag_days": 90
     },
     {
       "from": "DOMAIN-EG-geopolitical",
@@ -205,43 +184,22 @@
       "lag_days": 45
     },
     {
-      "from": "DOMAIN-EG-climate",
-      "to": "DOMAIN-EG-infrastructure",
-      "type": "ESCALATES",
-      "weight": 0.82,
-      "lag_days": 7
-    },
-    {
-      "from": "DOMAIN-EG-infrastructure",
-      "to": "DOMAIN-EG-economic",
-      "type": "AMPLIFIES",
-      "weight": 0.68,
-      "lag_days": 14
-    },
-    {
-      "from": "DOMAIN-EG-economic",
-      "to": "DOMAIN-EG-economic",
-      "type": "AMPLIFIES",
-      "weight": 0.55,
-      "lag_days": 30
-    },
-    {
-      "from": "SIGNAL-EG-По_меньшей",
-      "to": "DOMAIN-EG-social",
-      "type": "AMPLIFIES",
-      "weight": 0.78
-    },
-    {
-      "from": "SIGNAL-EG-Пожарная_а",
-      "to": "DOMAIN-EG-climate",
-      "type": "AMPLIFIES",
-      "weight": 0.7
-    },
-    {
       "from": "SIGNAL-EG-Криминальн",
       "to": "DOMAIN-EG-social",
       "type": "AMPLIFIES",
       "weight": 0.7
+    },
+    {
+      "from": "SIGNAL-EG-Технологич",
+      "to": "DOMAIN-EG-technology",
+      "type": "AMPLIFIES",
+      "weight": 0.55
+    },
+    {
+      "from": "SIGNAL-EG-Геополитич",
+      "to": "DOMAIN-EG-geopolitical",
+      "type": "AMPLIFIES",
+      "weight": 0.48
     }
   ]
 }

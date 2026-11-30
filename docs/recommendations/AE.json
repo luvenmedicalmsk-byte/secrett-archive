@@ -1,11 +1,11 @@
 {
   "country": "AE",
   "country_name": "ОАЭ",
-  "date": "2026-11-29",
-  "generated_at": "2026-11-29T23:49:36.381594+00:00",
-  "srs_score": 68,
-  "srs_grade": "C",
-  "srs_grade_ru": "Умеренная",
+  "date": "2026-11-30",
+  "generated_at": "2026-11-30T00:10:09.652502+00:00",
+  "srs_score": 72,
+  "srs_grade": "B",
+  "srs_grade_ru": "Стабильная",
   "priority_risks": [
     {
       "id": "R-04",
@@ -17,6 +17,15 @@
       "source": "diagnostics"
     },
     {
+      "id": "R-06",
+      "category": "WATCHLIST",
+      "title": "Дрейф уверенности прогнозов: -14.0pt",
+      "detail": "Уверенность прогнозной системы дрейфует на -14.0pt от краткосрочного к долгосрочному горизонту.",
+      "metric_value": -14,
+      "urgency": 58,
+      "source": "confidence_drift"
+    },
+    {
       "id": "R-05",
       "category": "STRATEGIC",
       "title": "Смещения в принятии решений (2)",
@@ -24,15 +33,6 @@
       "metric_value": 2,
       "urgency": 54,
       "source": "decision_bias"
-    },
-    {
-      "id": "R-06",
-      "category": "WATCHLIST",
-      "title": "Дрейф уверенности прогнозов: -11.0pt",
-      "detail": "Уверенность прогнозной системы дрейфует на -11.0pt от краткосрочного к долгосрочному горизонту.",
-      "metric_value": -11,
-      "urgency": 52,
-      "source": "confidence_drift"
     }
   ],
   "risk_count": 3,
@@ -58,9 +58,9 @@
     {
       "id": "O-06",
       "category": "INFORMATIONAL",
-      "title": "Стратегия результативна: 73.5% успех",
-      "detail": "Исторический процент успешных решений 73.5% — выше среднего. Поддерживать текущий подход.",
-      "metric_value": 73.5,
+      "title": "Стратегия результативна: 73.7% успех",
+      "detail": "Исторический процент успешных решений 73.7% — выше среднего. Поддерживать текущий подход.",
+      "metric_value": 73.7,
       "impact": 65,
       "source": "decision_success"
     }
@@ -89,7 +89,7 @@
     {
       "type": "confidence_drift",
       "horizon": "long",
-      "detail": "Дрейф уверенности -11.0pt указывает на деградацию долгосрочных прогнозов."
+      "detail": "Дрейф уверенности -14.0pt указывает на деградацию долгосрочных прогнозов."
     }
   ],
   "forecast_improvement": [
@@ -122,9 +122,9 @@
       "id": "O-06",
       "type": "opportunity",
       "priority": "INFORMATIONAL",
-      "title": "Стратегия результативна: 73.5% успех",
-      "rec_score": 48,
-      "metric_value": 73.5,
+      "title": "Стратегия результативна: 73.7% успех",
+      "rec_score": 49,
+      "metric_value": 73.7,
       "source": "decision_success"
     },
     {
@@ -137,6 +137,15 @@
       "source": "diagnostics"
     },
     {
+      "id": "R-06",
+      "type": "risk",
+      "priority": "WATCHLIST",
+      "title": "Дрейф уверенности прогнозов: -14.0pt",
+      "rec_score": 43,
+      "metric_value": -14,
+      "source": "confidence_drift"
+    },
+    {
       "id": "R-05",
       "type": "risk",
       "priority": "STRATEGIC",
@@ -144,15 +153,6 @@
       "rec_score": 41,
       "metric_value": 2,
       "source": "decision_bias"
-    },
-    {
-      "id": "R-06",
-      "type": "risk",
-      "priority": "WATCHLIST",
-      "title": "Дрейф уверенности прогнозов: -11.0pt",
-      "rec_score": 40,
-      "metric_value": -11,
-      "source": "confidence_drift"
     }
   ],
   "action_plan": [
@@ -165,20 +165,20 @@
       "source": "diagnostics"
     },
     {
+      "id": "ACT-R-06",
+      "priority": "STRATEGIC",
+      "action": "Реагировать: Дрейф уверенности прогнозов: -14.0pt",
+      "rationale": "Уверенность прогнозной системы дрейфует на -14.0pt от краткосрочного к долгосрочному горизонту.",
+      "deadline": "7 дней",
+      "source": "confidence_drift"
+    },
+    {
       "id": "ACT-R-05",
       "priority": "STRATEGIC",
       "action": "Реагировать: Смещения в принятии решений (2)",
       "rationale": "Выявлено 2 смещений: Гиперреакция, Недостаточная реакция. Рекомендуется рекалибровка стратегии.",
       "deadline": "7 дней",
       "source": "decision_bias"
-    },
-    {
-      "id": "ACT-R-06",
-      "priority": "STRATEGIC",
-      "action": "Реагировать: Дрейф уверенности прогнозов: -11.0pt",
-      "rationale": "Уверенность прогнозной системы дрейфует на -11.0pt от краткосрочного к долгосрочному горизонту.",
-      "deadline": "7 дней",
-      "source": "confidence_drift"
     },
     {
       "id": "ACT-O-03",
@@ -195,13 +195,21 @@
       "rationale": "Идентифицировано 7 действий с альфой выше порога. Их приоритизация улучшит стратегический результат.",
       "deadline": "7 дней",
       "source": "high_alpha"
+    },
+    {
+      "id": "ACT-CONF",
+      "priority": "STRATEGIC",
+      "action": "Рекалибровать уверенность прогнозов → 53.0%",
+      "rationale": "Оптимизационный движок выявил отклонение от оптимальной уверенности.",
+      "deadline": "30 дней",
+      "source": "confidence_target"
     }
   ],
-  "action_count": 5,
+  "action_count": 6,
   "rec_diagnostics": [],
   "diagnostic_count": 0,
   "risk_score": 45,
   "delta": 0,
   "domain": "economy",
-  "history_depth": 185
+  "history_depth": 186
 }
