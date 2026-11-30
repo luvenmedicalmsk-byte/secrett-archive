@@ -2,9 +2,9 @@
   "country": "CN",
   "date": "2026-11-30",
   "grdf_version": "2.0",
-  "generated_at": "2026-11-30T11:48:17.160263+00:00",
+  "generated_at": "2026-11-30T12:09:59.812297+00:00",
   "node_count": 14,
-  "edge_count": 13,
+  "edge_count": 19,
   "nodes": [
     {
       "id": "COUNTRY-CN",
@@ -33,7 +33,7 @@
       "id": "DOMAIN-CN-climate",
       "type": "Domain",
       "label": "climate",
-      "score": 5,
+      "score": 56,
       "trend": "stable"
     },
     {
@@ -94,11 +94,11 @@
       "domain": "technology"
     },
     {
-      "id": "SIGNAL-CN-Вымогатели",
+      "id": "SIGNAL-CN-Туман:_Гор",
       "type": "Signal",
-      "label": "Вымогатели из The Gentlemen грозят вылож",
-      "severity": 58,
-      "domain": "technology"
+      "label": "Туман: Город Цзиньшань, Китай",
+      "severity": 56,
+      "domain": "climate"
     }
   ],
   "edges": [
@@ -118,7 +118,7 @@
       "from": "COUNTRY-CN",
       "to": "DOMAIN-CN-climate",
       "type": "CORRELATES",
-      "weight": 0.05
+      "weight": 0.56
     },
     {
       "from": "COUNTRY-CN",
@@ -163,6 +163,48 @@
       "weight": 0.8
     },
     {
+      "from": "DOMAIN-CN-climate",
+      "to": "DOMAIN-CN-infrastructure",
+      "type": "ESCALATES",
+      "weight": 0.82,
+      "lag_days": 7
+    },
+    {
+      "from": "DOMAIN-CN-infrastructure",
+      "to": "DOMAIN-CN-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.68,
+      "lag_days": 14
+    },
+    {
+      "from": "DOMAIN-CN-economic",
+      "to": "DOMAIN-CN-economic",
+      "type": "AMPLIFIES",
+      "weight": 0.55,
+      "lag_days": 30
+    },
+    {
+      "from": "DOMAIN-CN-climate",
+      "to": "DOMAIN-CN-economic",
+      "type": "ESCALATES",
+      "weight": 0.75,
+      "lag_days": 30
+    },
+    {
+      "from": "DOMAIN-CN-economic",
+      "to": "DOMAIN-CN-social",
+      "type": "AMPLIFIES",
+      "weight": 0.7,
+      "lag_days": 60
+    },
+    {
+      "from": "DOMAIN-CN-social",
+      "to": "DOMAIN-CN-social",
+      "type": "AMPLIFIES",
+      "weight": 0.65,
+      "lag_days": 90
+    },
+    {
       "from": "SIGNAL-CN-Прибыли_пр",
       "to": "DOMAIN-CN-economic",
       "type": "AMPLIFIES",
@@ -175,10 +217,10 @@
       "weight": 0.62
     },
     {
-      "from": "SIGNAL-CN-Вымогатели",
-      "to": "DOMAIN-CN-technology",
+      "from": "SIGNAL-CN-Туман:_Гор",
+      "to": "DOMAIN-CN-climate",
       "type": "AMPLIFIES",
-      "weight": 0.58
+      "weight": 0.56
     }
   ]
 }
