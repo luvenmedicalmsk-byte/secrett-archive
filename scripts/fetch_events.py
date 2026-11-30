@@ -19010,11 +19010,15 @@ def _rg_event_name(event, dtext):
     return best[1] if best else event
 
 
+RG_CAP_FULL_3011 = True
 def fetch_rosgidromet_cap():
     """Официальные метеопредупреждения Гидрометцентра РФ (CAP) — климат России.
     Жара, осадки, грозы, шквалы, пожарная опасность, паводки, штормы и т.п."""
+    # RG_CAP_FULL_3011 (решение Мии 30.11.2026): лента Росгидромета читается целиком. Было limit=70
+    # при 363 записях в ленте: предупреждения Краснодарского края (норд-ост, Severe) стояли на
+    # позициях 74-189 и не попадали в слой. Документы загружаются параллельно (_meteoinfo_cap, 16 потоков).
     return _meteoinfo_cap(_ROSGIDROMET_FEED, 'Россия', 'Росгидромет', 'Росгидромет CAP',
-                          'rosgidromet_cap', limit=70)
+                          'rosgidromet_cap', limit=600 if RG_CAP_FULL_3011 else 70)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -20046,8 +20050,19 @@ def _meteoinfo_cap(feed_url, country, svc, source, kind, limit=70, cc=None, fall
                     seen.add(href); urls.append(href)
     urls = urls[:limit]
     now = datetime.now(timezone.utc)
+    # RG_CAP_FULL_3011: больше 70 документов - загрузка параллельно (16 потоков), порядок сохраняется
+    _docs = {}
+    if len(urls) > 70:
+        try:
+            from concurrent.futures import ThreadPoolExecutor as _TPE
+            with _TPE(max_workers=16) as _ex:
+                for _u, _d in zip(urls, _ex.map(lambda u: fetch_url(u, timeout=15), urls)):
+                    _docs[_u] = _d
+        except Exception as _e:
+            print(f"  [WARN] {source}: параллельная загрузка не удалась ({_e}), последовательно", file=sys.stderr)
+            _docs = {}
     for url in urls:
-        doc = fetch_url(url, timeout=15)
+        doc = _docs[url] if url in _docs else fetch_url(url, timeout=15)
         if not doc:
             continue
         try:
