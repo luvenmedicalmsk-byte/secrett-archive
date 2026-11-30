@@ -31099,7 +31099,7 @@ _A16_SET = [
     (re.compile(r'^Реки выходят из берегов[^.]{0,40}Перу и Эквадор', re.I), 74, False),
     (re.compile(r'NHK[^.]{0,80}утечк', re.I), 54, False),
     (re.compile(r'Новосибирска провели митинг против вырубки', re.I), 40, True),
-    (re.compile(r'Новороссийске мороз[^.]{0,40}ощущается как', re.I), 40, True),
+    # 30.11 (решение Мии): правило скрытия норд-оста в Новороссийске снято - ураганный ветер, не шум (см. FEED_AUDIT18_3011 _A18_REVIVE)
 ]
 _A16_DOM = [(re.compile(r'Индонезия прекратила поиски пропавших шахт', re.I), 'social')]
 _A16_GEO = [(re.compile(r'^Латвия попросила Ирландию выдать', re.I), 'LV', 'Рига', 56.95, 24.11, 'Латвия')]
@@ -31341,6 +31341,10 @@ _A18_GEO = [
     (re.compile(r'Заворотный[^.]{0,60}Чертанов', re.I), 'RU', 'Москва', 55.62, 37.60, 'Россия'),
     (re.compile(r'подали иск против губернатора Бангкока', re.I), 'TH', 'Бангкок', 13.75, 100.50, 'Таиланд'),
 ]
+# 30.11 17:01 (решение Мии): ураганный норд-ост в Новороссийске - вернуть в ленту, климат, 62
+_A18_REVIVE = [(re.compile(r'Новороссийске мороз[^.]{0,40}ощущается как|норд-ост\w*[^.]{0,80}Новороссийск|Новороссийск\w*[^.]{0,80}норд-ост', re.I),
+                'Ураганный норд-ост на Черноморском побережье Кубани: порывы до 37 м/с, режим повышенной готовности в Новороссийске',
+                62, 'climate', 'RU', 'Новороссийск', 44.72, 37.77, 'Россия')]
 _A18_HIDE = [
     re.compile(r'нападени\w* бегемота', re.I),
     re.compile(r'^Пристегнитесь: эскалация неизбежна', re.I),
@@ -31361,6 +31365,27 @@ def _feed_audit18_3011(events):
     if not FEED_AUDIT18_3011: return {}
     stat = {}
     def inc(k): stat[k] = stat.get(k, 0) + 1
+    # норд-ост: из скрытых в ленту, одна карточка (самая свежая), остальные копии - дубли
+    try:
+        rv = [e for e in events or [] if not e.get('alerts_only') and _A18_REVIVE[0][0].search(e.get('title') or '')]
+        if rv:
+            rx, nt, sv, dom, c2, reg, la, lo, cru = _A18_REVIVE[0]
+            rv.sort(key=lambda x: str(x.get('date') or ''), reverse=True)
+            h = rv[0]
+            h['title_audit18_from'] = h.get('title'); h['title'] = nt
+            if (h.get('severity') or 0) != sv: h['severity_audit3_from'] = h.get('severity'); h['severity'] = sv
+            if h.get('domain') != dom: h['domain_audit3_from'] = h.get('domain'); h['domain'] = dom
+            h['domain_lock'] = 'A18_REVIVE'
+            if str(h.get('primary_country') or '') != c2: _gr9_set(h, c2, reg, la, lo, 'AUDIT18_REVIVE', sync=True)
+            h['lat'], h['lng'], h['region'], h['country_ru'] = la, lo, reg, cru
+            if isinstance(h.get('geo'), dict): h['geo'].update({'lat': la, 'lng': lo, 'region': reg, 'country': c2, 'country_ru': cru})
+            h['context_only'] = False; h['feed_visible'] = True; h.pop('hide_reason', None); h['hide_reasons'] = []; h.pop('merged_into', None)
+            inc('A18_REVIVE')
+            for ej in rv[1:]:
+                if ej.get('feed_visible') is not False:
+                    ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'; ej['merged_into'] = h.get('id'); inc('A18_MERGE')
+    except Exception:
+        pass
     vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
     for e in vis:
         try:
