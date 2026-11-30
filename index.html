@@ -1666,7 +1666,9 @@ footer {
     /* Подложка переведена на MapTiler (14.09.2026): CARTO наносит на тайлы
        водяной знак «API KEY REQUIRED». Ключ тот же, что в risk-map.html;
        он публичный по устройству и ограничивается доменом в кабинете. */
-    L.tileLayer('https://api.maptiler.com/maps/darkmatter/{z}/{x}/{y}.png?key=f28lYOjwuWqhkNv6LQ2Y',{maxZoom:20}).addTo(m);
+    /* ARCHIVE_NIGHT_3011 (Мия, 30.11): подложка «Огни Земли» - NASA GIBS VIIRS Black Marble, как на лендинге Atlas
+       (ключ MapTiler больше не действует). */
+    L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png',{maxNativeZoom:8,maxZoom:20}).addTo(m);
     buildMarkers(m);
     fetch('https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson')
       .then(function(r){return r.ok?r.json():null})
