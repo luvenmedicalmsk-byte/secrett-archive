@@ -29282,7 +29282,7 @@ FEED_FIX_SHADOW_2511 = True
 FEED_FIX_PROD_2511 = {'A', 'C', 'E', 'F', 'G', 'H', 'I', 'J'}   # H добавлено 26.11 (Мия)
 # 01.12.2026 · FEED_FIX_0112 (аудит ленты 01.12, Мия «Исправляй»): P1-P8. Откат: FEED_FIX_PROD_0112 = set(),
 # IODA_RECENT_0112 = False.
-FEED_FIX_PROD_0112 = {'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8'}
+FEED_FIX_PROD_0112 = {'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14'}   # P9-P14: аудит 2, 01.12
 IODA_RECENT_0112 = True
 FF_D_REPORT_2511 = False   # 26.11 (Мия): отчёт D выключен, склейка - STORY_MERGE_2611   # G добавлено 25.11 (Мия): накопленные потери 70-75
 _FF_CC_POINT = {'RU': ('Россия', 55.75, 37.62), 'UA': ('Украина', 50.45, 30.52), 'LY': ('Ливия', 32.12, 20.07),
@@ -29541,6 +29541,41 @@ _F12_TAX = re.compile(r'налог|страховы\w+ взнос|отсрочк
 _F12_WILD = re.compile(r'в дикой природе', re.I)
 _F12_EXPLOIT = re.compile(r'активно эксплуатир|в реальных атаках|под активной атакой|используем\w* (?:хакерами|злоумышленниками) (?:в атаках)?|'
                          r'хакеры (?:уже )?(?:используют|эксплуатируют|атакуют)\b.{0,60}уязвимост|под активной эксплуатаци', re.I)
+# P9-P14 (аудит ленты 01.12, второй; решение Мии «Делай»)
+_F12_WARN_WX = re.compile(r'штормов\w* предупрежд|предупрежден\w* о (?:непогод|шторм|метел|ветр|ливн|снегопад|гололед|гололёд)|непогода накроет|метель|гололед|гололёд', re.I)
+_F12_MEMORIAL = re.compile(r'поминальн|минут\w* молчания|памятн\w+ (?:мероприят|церемон|акци)|траурн\w+ (?:церемон|мероприят)', re.I)
+_F12_COURT = re.compile(r'^суд\w*\s+(?:приостанавлива|отлож|отклады|перенё|перенес|продлил)', re.I)
+_F12_NONEVENT = re.compile(r'сведений\b.{0,60}\bне (?:зафиксирован|выявлен|поступал)|не зафиксировано', re.I)
+_F12_BORROW = re.compile(r'(?:привлек\w*|разместил\w*|выпуск\w*).{0,50}(?:еврооблигац|облигац|евробонд)', re.I)
+_F12_DOMESTIC = re.compile(r'погиб\w*\s+(?:на|при)\s+пожаре|пожар\w*\s+в\s+(?:жил\w+\s+)?(?:доме|квартире|частном)|обрушени\w+.{0,40}(?:дом|подъезд)|взрыв\w* газа в (?:доме|квартире|подъезде)', re.I)
+_F12_SPEAKER = re.compile(r'^(президент|премьер(?:-министр)?|глава мид|министр\s+\w+|госсекретарь|канцлер)\s+([А-ЯЁA-Z][\w\-]+)', re.I)
+_F12_VULN = re.compile(r'уязвимост\w*\s+(?:в\s+)?([A-Z][\w\-\.]+(?:\s+[A-Z][\w\-\.]+)?)')
+_F12_LOC = [(re.compile(r'\bв Беларуси\b|\bв Белоруссии\b'), 'BY', 'Беларусь', 53.9, 27.56), (re.compile(r'\bв Казахстане\b'), 'KZ', 'Казахстан', 51.17, 71.43),
+            (re.compile(r'\bв Армении\b'), 'AM', 'Армения', 40.18, 44.51), (re.compile(r'\bв Грузии\b'), 'GE', 'Грузия', 41.72, 44.79),
+            (re.compile(r'\bв Узбекистане\b'), 'UZ', 'Узбекистан', 41.3, 69.24), (re.compile(r'\bв Молдове\b|\bв Молдавии\b'), 'MD', 'Молдова', 47.01, 28.86),
+            (re.compile(r'\bв Киргизии\b|\bв Кыргызстане\b'), 'KG', 'Киргизия', 42.87, 74.59), (re.compile(r'\bв Азербайджане\b'), 'AZ', 'Азербайджан', 40.41, 49.87),
+            (re.compile(r'\bв Таджикистане\b'), 'TJ', 'Таджикистан', 38.56, 68.77), (re.compile(r'\bв Латвии\b'), 'LV', 'Латвия', 56.95, 24.11),
+            (re.compile(r'\bв Литве\b'), 'LT', 'Литва', 54.69, 25.28), (re.compile(r'\bв Эстонии\b'), 'EE', 'Эстония', 59.44, 24.75),
+            (re.compile(r'\bв Польше\b'), 'PL', 'Польша', 52.23, 21.01), (re.compile(r'\bв Германии\b'), 'DE', 'Германия', 52.52, 13.4),
+            (re.compile(r'\bво Франции\b'), 'FR', 'Франция', 48.86, 2.35), (re.compile(r'\bв Турции\b'), 'TR', 'Турция', 39.93, 32.86),
+            (re.compile(r'\bв Иране\b'), 'IR', 'Иран', 35.69, 51.39), (re.compile(r'\bв Израиле\b'), 'IL', 'Израиль', 31.77, 35.21),
+            (re.compile(r'\bв Китае\b'), 'CN', 'Китай', 39.9, 116.4), (re.compile(r'\bв США\b'), 'US', 'США', 38.9, -77.04),
+            (re.compile(r'\bв России\b'), 'RU', 'Россия', 55.75, 37.62), (re.compile(r'\bв Украине\b|\bна Украине\b'), 'UA', 'Украина', 50.45, 30.52)]
+_F12_NUMW = {'один': 1, 'одна': 1, 'двое': 2, 'два': 2, 'две': 2, 'трое': 3, 'три': 3, 'четверо': 4, 'четыре': 4, 'пятеро': 5, 'пять': 5}
+def _f12_dead(t):
+    m = re.search(r'(\d+|один|одна|двое|два|две|трое|три|четверо|четыре|пятеро|пять)\s+(?:человек\w*\s+)?(?:погиб|жертв|убит)', t, re.I)
+    if m:
+        v = m.group(1).lower(); return int(v) if v.isdigit() else _F12_NUMW.get(v, 0)
+    if re.search(r'погиб(?:ла|ли)?\b', t, re.I):
+        return 2 if re.search(r'\bи\b.{0,30}погибл|погибли', t, re.I) else 1
+    return 0
+def _f12_age_days(e, now):
+    try:
+        d = _parse_any_dt(e.get('date') or e.get('first_seen'))
+        d = d.replace(tzinfo=None) if d.tzinfo else d
+        return (now - d).total_seconds() / 86400.0
+    except Exception:
+        return 0
 def _f12_mark(e, rule, before):
     _l = e.setdefault('feed_fix', [])
     if not any(isinstance(x, dict) and x.get('rule') == 'FEED_FIX_0112_' + rule for x in _l):
@@ -29708,6 +29743,62 @@ def _feed_fix_0112(events):
                     hs.append(x.get('source'))
                 log('P7', x, keep=(h.get('title') or '')[:80])
             h['dup_sources'] = hs[:8]; h['dup_count'] = (h.get('dup_count') or 0) + len(g) - 1
+    # ---- P9-P14 (аудит 2) ----
+    for e in vis():
+        try:
+            t = e.get('title') or ''; sm = (e.get('summary') or '')[:500]; sev = e.get('severity') or 0
+            age = _f12_age_days(e, now); src = str(e.get('source') or ''); dom = e.get('domain')
+            if 'P12' in P:
+                why = ('memorial' if _F12_MEMORIAL.search(t) else 'court_procedure' if _F12_COURT.search(t) and not _F12_STRIKE.search(t)
+                       else 'non_event' if _F12_NONEVENT.search(t) else '')
+                if why:
+                    _f12_mark(e, 'P12', 'visible'); _hide_mark(e, why); log('P12', e, to='скрыто: ' + why); continue
+                if dom == 'economy' and _F12_BORROW.search(t) and not _F12_STATBIG.search(t) and sev > 45:
+                    _f12_mark(e, 'P12b', sev); e['severity'] = 45; log('P12', e, to=45)
+            if 'P10' in P and _F12_WARN_WX.search(t) and age > 2:
+                _f12_mark(e, 'P10', 'visible'); _hide_mark(e, 'weather_warning_expired', '%.1f дн' % age); log('P10', e, age=round(age, 1)); continue
+            if 'P9' in P and e.get('sic_class') not in ('COMMENTARY', 'BACKGROUND', 'FEATURE'):
+                lim = 10 if 'WHO' in src else 5
+                if age > lim:
+                    _f12_mark(e, 'P9', e.get('sic_class')); e['sic_class'] = 'BACKGROUND'; log('P9', e, age=round(age, 1), to='контекст')
+            if 'P13' in P and not _f12_cc(e):
+                for rx, c2, nm, la, lo in _F12_LOC:
+                    if rx.search(sm) and not any(r2.search(sm) for r2, c3, *_ in _F12_LOC if c3 != c2):
+                        _f12_mark(e, 'P13', ''); _gr9_set(e, c2, nm, la, lo, 'FEED_FIX_0112_P13', sync=True)
+                        e['primary_country'] = e['country_code'] = e['event_country'] = c2; e['region'] = nm; log('P13', e, to=c2); break
+            if 'P14' in P and _F12_DOMESTIC.search(t) and e.get('domain') in ('social', 'climate'):
+                n = _f12_dead(t); cap = 50 if n == 0 else 55 if n <= 2 else 60 if n <= 5 else None
+                if cap is not None and sev > cap:
+                    _f12_mark(e, 'P14', sev); e['severity'] = cap; log('P14', e, to=cap, dead=n)
+        except Exception as ex:
+            rep.setdefault('err', []).append(str(ex)[:120])
+    if 'P11' in P:
+        groups = {}
+        for e in vis():
+            t = e.get('title') or ''; k = None
+            m = _F12_SPEAKER.search(t)
+            if m:
+                k = ('sp', _f12_cc(e), (m.group(1) + ' ' + m.group(2)).lower()[:30])
+            elif e.get('domain') == 'technology':
+                m = _F12_VULN.search(t)
+                if m:
+                    k = ('vu', m.group(1).lower()[:30])
+            if k:
+                groups.setdefault(k, []).append(e)
+        for k, g in groups.items():
+            if len(g) < 2:
+                continue
+            g.sort(key=lambda e: (-(e.get('severity') or 0), str(e.get('date') or '')), reverse=False)
+            h = g[0]; hs = list(h.get('dup_sources') or [])
+            for x in g[1:]:
+                d0, d1 = _f12_dt(h), _f12_dt(x)
+                if d0 and d1 and abs((d0 - d1).total_seconds()) > 72 * 3600:
+                    continue
+                _f12_mark(x, 'P11', 'visible'); _hide_mark(x, 'same_statement_or_vuln'); x['incident_of'] = h.get('id')
+                if x.get('source') and x.get('source') not in hs and x.get('source') != h.get('source'):
+                    hs.append(x.get('source'))
+                log('P11', x, keep=(h.get('title') or '')[:80])
+            h['dup_sources'] = hs[:8]
     rep['counts'] = {k: len(v) for k, v in rep.items() if isinstance(v, list)}
     try:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', '_feed_fix_0112.json'), 'w', encoding='utf-8') as f:
