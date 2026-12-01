@@ -1,71 +1,71 @@
 {
-  "generated": "2026-12-01T17:26:42Z",
+  "generated": "2026-12-01T17:46:45Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1080,
-    "UNMATCHED": 225,
-    "DENY_COMMENTARY": 257,
+    "PASS_FACT": 1081,
+    "UNMATCHED": 223,
+    "DENY_COMMENTARY": 258,
     "DENY_BACKGROUND": 4,
     "DENY_FEATURE": 6,
     "DENY_STATE_ONLY": 2
   },
   "kpi": {
     "processes_total": 1574,
-    "matched": 1349,
-    "unmatched": 225,
-    "coverage_pct": 85.7,
+    "matched": 1351,
+    "unmatched": 223,
+    "coverage_pct": 85.8,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 80.1,
-    "admission_deny_rate": 19.9,
-    "processes_without_fact": 269,
+    "admission_pass_rate": 80.0,
+    "admission_deny_rate": 20.0,
+    "processes_without_fact": 270,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 330,
-      "sample": 1022,
-      "agreement_pct": 83.9,
-      "decision_agreement_pct": 84.1,
-      "critical_errors": 163,
+      "processes": 332,
+      "sample": 1018,
+      "agreement_pct": 83.7,
+      "decision_agreement_pct": 83.9,
+      "critical_errors": 164,
       "truth_ratio_pct": 99.6,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 139,
-        "COMMENTARY→FACT_EVENT": 9,
+        "FACT_EVENT→BACKGROUND": 2,
+        "COMMENTARY→FACT_EVENT": 10,
         "BACKGROUND→FACT_EVENT": 13,
-        "BACKGROUND→COMMENTARY": 2,
-        "FACT_EVENT→BACKGROUND": 2
+        "BACKGROUND→COMMENTARY": 2
       }
     },
     "historical": {
       "processes": 1574,
-      "sample": 2872,
+      "sample": 2866,
       "agreement_pct": 87.5,
       "decision_agreement_pct": 87.6,
       "critical_errors": 355,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 306,
-        "COMMENTARY→FACT_EVENT": 29,
-        "BACKGROUND→FACT_EVENT": 13,
-        "BACKGROUND→COMMENTARY": 4,
+        "FACT_EVENT→COMMENTARY": 305,
         "FACT_EVENT→BACKGROUND": 4,
+        "COMMENTARY→FACT_EVENT": 30,
+        "BACKGROUND→FACT_EVENT": 13,
+        "BACKGROUND→COMMENTARY": 3,
         "FACT_EVENT→FEATURE": 2,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "FEATURE→COMMENTARY": 1
       }
     },
     "events_stream": {
-      "sample": 553,
-      "agreement_pct": 84.1,
-      "decision_agreement_pct": 85.4,
+      "sample": 552,
+      "agreement_pct": 84.2,
+      "decision_agreement_pct": 85.3,
       "critical_errors": 81,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 57,
-        "BACKGROUND→COMMENTARY": 7,
-        "BACKGROUND→FACT_EVENT": 14,
-        "COMMENTARY→FACT_EVENT": 10
+        "FACT_EVENT→COMMENTARY": 56,
+        "BACKGROUND→COMMENTARY": 6,
+        "BACKGROUND→FACT_EVENT": 16,
+        "COMMENTARY→FACT_EVENT": 9
       }
     },
     "gate": {
@@ -76,30 +76,30 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2872,
+    "evidence_sic": 2866,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.9,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 204,
-      "unmatched": 38,
-      "deny": 51
+      "pass": 203,
+      "deny": 52,
+      "unmatched": 38
+    },
+    "social": {
+      "pass": 125,
+      "deny": 43,
+      "unmatched": 28
     },
     "climate": {
-      "pass": 405,
-      "unmatched": 44,
+      "pass": 407,
+      "unmatched": 42,
       "deny": 74
     },
     "economy": {
       "pass": 225,
       "unmatched": 89,
       "deny": 76
-    },
-    "social": {
-      "pass": 125,
-      "deny": 43,
-      "unmatched": 28
     },
     "technology": {
       "pass": 121,
@@ -139,6 +139,21 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
+      "signal_id": "geop-геополитич-китай-a7d2",
+      "title": "Геополитический процесс — Китай",
+      "domain": "geopolitics",
+      "severity": 70,
+      "pressure": 60,
+      "first_seen": "2026-11-11",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "active",
+      "causal_links": 1,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
       "signal_id": "clim-климатичес-тихийоке-41c0",
       "title": "Климатический сигнал — Тихий океан",
       "domain": "climate",
@@ -158,7 +173,7 @@
       "title": "Климатический сигнал — Атлантический океан",
       "domain": "climate",
       "severity": 70,
-      "pressure": 43,
+      "pressure": 41,
       "first_seen": "2026-07-07",
       "evidence_count": 1,
       "evidence_classes": {
@@ -711,21 +726,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "clim-климатичес-хакасия-7154",
-      "title": "Климатический сигнал — Хакасия",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 44,
-      "first_seen": "2026-07-19",
-      "evidence_count": 2,
-      "evidence_classes": {
-        "COMMENTARY": 2
-      },
-      "status": "active",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-климатичес-омскаяоб-9b6f",
       "title": "Климатический сигнал — Омская область",
       "domain": "climate",
@@ -747,6 +747,21 @@
       "severity": 56,
       "pressure": 42,
       "first_seen": "2026-07-30",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "active",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-климатичес-хакасия-7154",
+      "title": "Климатический сигнал — Хакасия",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 42,
+      "first_seen": "2026-07-19",
       "evidence_count": 1,
       "evidence_classes": {
         "COMMENTARY": 1
@@ -994,25 +1009,17 @@
       "status": "active",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-пожарнаяак-московск-e86a",
-      "title": "Климатический сигнал — Московская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-07-01",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "active",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
   "severity_delta": [
+    {
+      "signal_id": "geop-геополитич-китай-a7d2",
+      "domain": "geopolitics",
+      "legacy": 70,
+      "shadow": null,
+      "delta": null
+    },
     {
       "signal_id": "soci-эпидемиоло-россия-76e8",
       "domain": "social",
@@ -1091,13 +1098,6 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-хакасия-7154",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "clim-климатичес-омскаяоб-9b6f",
       "domain": "climate",
       "legacy": 56,
@@ -1119,14 +1119,14 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-атлантич-f8fb",
+      "signal_id": "clim-шторм-костромс-eeda",
       "domain": "climate",
-      "legacy": 70,
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
     {
-      "signal_id": "clim-шторм-костромс-eeda",
+      "signal_id": "clim-климатичес-хакасия-7154",
       "domain": "climate",
       "legacy": 56,
       "shadow": null,
@@ -1157,6 +1157,13 @@
       "signal_id": "clim-климатичес-адыгея-b380",
       "domain": "climate",
       "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-климатичес-атлантич-f8fb",
+      "domain": "climate",
+      "legacy": 70,
       "shadow": null,
       "delta": null
     },
@@ -1425,19 +1432,12 @@
       "legacy": 22,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "tech-отключение-индия-8ac2",
-      "domain": "technology",
-      "legacy": 50,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 3,
     "31-50": 150,
-    "51-70": 114,
+    "51-70": 115,
     "71-90": 2,
     "91-100": 0
   }
