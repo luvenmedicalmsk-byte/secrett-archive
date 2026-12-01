@@ -28,9 +28,16 @@ jobs:
     # Публикация в публичный репозиторий убрана, права только на чтение.
     permissions:
       contents: read
+    # PUBLOG_0112 (P0.5-A1/A2, 01.12.2026): публичный лог - только сводка шага;
+    # результат и полный лог шагов run (обёрнутых PUBLOG) - в приватный secrett-archive-data,
+    # публичного артефакта нет. Имена с RUN_ID и RUN_ATTEMPT - повторный запуск пишет новые файлы.
+    defaults:
+      run:
+        shell: bash scripts/ci/publog.sh {0}
 
     steps:
       - name: Предохранитель — требуется подтверждение CONFIRM
+        shell: bash   # до клонирования оболочки publog ещё нет
         run: |
           if [ "${{ github.event.inputs.confirm }}" != "CONFIRM" ]; then
             echo "::error::Сбор не запущен. Это ПЛАТНЫЙ запуск (OpenAI). Впишите CONFIRM в поле подтверждения."
@@ -63,13 +70,25 @@ jobs:
           echo "Сбор сигналов: $CC (model=$MDL)"
           python scripts/collect_signals.py "$CC"
 
-      # P0 (30.11.2026, ревью E): раньше результат коммитился в публичный репозиторий
-      # (git add docs/signals/ + push) в обход SECURITY GUARD конвейера. Теперь результат
-      # сохраняется только как артефакт прогона на 7 дней; в публичный ничего не пишется.
-      - name: Результат - артефакт прогона (не публикуется)
-        uses: actions/upload-artifact@v4
-        with:
-          name: signals-${{ github.event.inputs.country }}
-          path: docs/signals/
-          retention-days: 7
-          if-no-files-found: warn
+      # P0.5-A2 (01.12.2026, ревью P0.5): публичный артефакт docs/signals/ удалён - его мог
+      # скачать любой вошедший в GitHub. Результат - только в приватный репозиторий.
+      - name: Результат и полный лог в приватный репозиторий
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          # Два независимых обязательных статуса: архив сигналов и полный лог.
+          # Любой FAIL - красный шаг, Summary и аннотация. Отказ не маскируется.
+          D="$(date -u +%F)"; SA=SKIPPED; PL=FAIL
+          if [ -d docs/signals ]; then
+            SA=FAIL
+            if tar -czf "$RUNNER_TEMP/signals.tgz" docs/signals && \
+               python3 -I scripts/ci/private_put.py put "$RUNNER_TEMP/signals.tgz" "ci-artifacts/$D/collect-signals-${{ github.event.inputs.country }}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tgz" --manifest; then SA=OK; fi
+          fi
+          F="$RUNNER_TEMP/publog_full.log"
+          if [ -s "$F" ] && gzip -9c "$F" > "$RUNNER_TEMP/full.log.gz" && \
+             python3 -I scripts/ci/private_put.py put "$RUNNER_TEMP/full.log.gz" "ci-logs/$D/collect-signals-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.log.gz"; then PL=OK; fi
+          echo "SIGNALS_ARCHIVE=$SA PRIVATE_LOG=$PL"
+          { echo "### collect-signals"; echo "- Архив сигналов: $SA"; echo "- Полный лог: $PL"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$SA" = "FAIL" ] || [ "$PL" = "FAIL" ]; then echo "::error::[PUBLOG] сохранение в приватный: архив=$SA, лог=$PL"; exit 1; fi
