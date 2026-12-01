@@ -26672,6 +26672,38 @@ RETAIN_RETRANSLATE = True  # откат: False
 RETAIN_ID_DEDUP = True     # удержание не дублирует событие с тем же id; откат: False
 
 
+# ═══ A7B_RECHECK_0212 (02.12.2026, решение Мии «вариант 1 - A7b») ═══════════
+# Удержанное событие переносилось вместе со старым решением «скрыто». Проверки
+# истории (_feed_hygiene) и цитат (_feed_audit7_2711) смотрят только видимые,
+# поэтому исправления D1 и A7 до таких событий не доходили: «Силы ПВО за
+# минувшую ночь уничтожили 1017 дронов…» (90) оставалось скрытым как «история»
+# и «цитата-обрывок». Теперь удержанное скрытое событие, у которого все
+# production-причины только «история/дальний прогноз» и/или «цитата-обрывок»,
+# снова становится видимым ДО этих проверок и проходит их по текущим правилам.
+# Если оно по-прежнему не проходит - снова скрывается с актуальной причиной.
+# Прежние причины сохраняются в hide_history (не более 5 записей, без повторов).
+# Другие причины скрытия не трогаются. Откат: A7B_RECHECK_0212 = False.
+A7B_RECHECK_0212 = True
+_A7B_REASONS = {('hygiene', 'история/дальний прогноз'), ('quote_fragment', None)}
+def _a7b_recheck(e):
+    if not A7B_RECHECK_0212 or e.get('feed_visible') is not False:
+        return False
+    if e.get('hide_reason') not in ('hygiene', 'quote_fragment'):
+        return False
+    _hr = [x for x in (e.get('hide_reasons') or []) if isinstance(x, dict) and x.get('src') != 'diag']
+    if not _hr or not all((x.get('code'), x.get('detail') or None) in _A7B_REASONS for x in _hr):
+        return False
+    _hist = [h for h in (e.get('hide_history') or []) if isinstance(h, dict)]
+    _rec = {'hide_reason': e.get('hide_reason'), 'hide_reasons': _hr,
+            'at': datetime.now(timezone.utc).strftime('%Y-%m-%d'), 'by': 'A7B_RECHECK_0212'}
+    if not _hist or _hist[-1].get('hide_reasons') != _hr:
+        _hist.append(_rec)
+    e['hide_history'] = _hist[-5:]
+    e['feed_visible'] = True
+    e.pop('hide_reason', None)
+    e['hide_reasons'] = []
+    return True
+
 def _retain_critical(evs, prev):
     """Тяжёлые события (sev>=_RETAIN_MIN_SEV, не старше _RETAIN_MAX_DAYS суток)
     не выпадают из ленты, пока актуальны, даже если источник перестал их
@@ -26691,7 +26723,7 @@ def _retain_critical(evs, prev):
         # удержание возвращало старую копию рядом с новой.
         have_don={(e.get('meta') or {}).get('don_id') for e in evs} - {None, ''}
         from datetime import datetime as _dt, timezone as _tz
-        _now=_dt.now(_tz.utc); kept=[]; _dropped=0
+        _now=_dt.now(_tz.utc); kept=[]; _dropped=0; _a7b_n=0
         for e in pevs:
             if (e.get('severity') or 0) < _RETAIN_MIN_SEV: continue
             # 16.10.2026: официальные предупреждения не удерживаются. У них свой
@@ -26786,6 +26818,10 @@ def _retain_critical(evs, prev):
                 if isinstance(_dd, dict) and _dd.get('canon_type') != e.get('canon_type'):
                     e.pop('domain_decision', None)
             m=dict(e.get('meta') or {}); m['retained']=True; e['meta']=m
+            try:
+                if _a7b_recheck(e): _a7b_n += 1
+            except Exception:
+                pass
             kept.append(e)
         if RETAIN_RETRANSLATE and kept:
             try:
@@ -26810,6 +26846,7 @@ def _retain_critical(evs, prev):
             print(f"  ✓ retention: удержано тяжёлых событий {len(kept)}, "
                   f"снято после пересчёта {_dropped} "
                   f"(порог {_RETAIN_MIN_SEV}, до {_RETAIN_MAX_DAYS} сут)", file=sys.stderr)
+        print(f"  [A7b] retain recheck: скрытых удержанных возвращено на повторную проверку {_a7b_n}")
         return evs+kept
     except Exception:
         return evs
