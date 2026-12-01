@@ -30224,6 +30224,8 @@ _A7_FLOOR = [
     (re.compile(r'(?:iPhone|iOS|айфон)[^.]{0,60}(?:масштабн|массов)\w*\s+(?:хакерск|атак)|(?:Coruna|DarkSword)', re.I), 66),
 ]
 
+A7_QUOTE_EVENT_0112 = True   # откат: False
+_A7_QUOTE_EVENT = re.compile(r'\b\d[\d\s]{0,6}\s+(?:БПЛА|беспилотник\w*|дрон\w*|ракет\w*|снаряд\w*|человек\w*|погибш\w*|раненых|жертв\w*|пострадавш\w*)', re.I)
 def _feed_audit7_2711(events):
     stat = {}
     def inc(k): stat[k] = stat.get(k, 0) + 1
@@ -30246,7 +30248,13 @@ def _feed_audit7_2711(events):
                 except Exception:
                     pass
             if re.fullmatch(r'\s*[«"][^«»"]{5,160}[»"]\.?\s*', t) and (len(_sm) < 120 or re.fullmatch(r'\s*[«"][^«»"]+[»"]\.?\s*', _sm)):
-                e['feed_visible'] = False; _hide_mark(e, 'quote_fragment'); inc('A7_QUOTE'); continue
+                # 01.12.2026 (Мия «Исправляй - A7»): цитата с числом и счётным словом - это сообщение о событии
+                # («Силы ПВО за минувшую ночь уничтожили 1017 дронов над регионами России»): кавычки снимаются,
+                # карточка остаётся. Скрываются только цитаты-обрывки без события («Возникли сложности…»).
+                if A7_QUOTE_EVENT_0112 and _A7_QUOTE_EVENT.search(t):
+                    e['title_raw_a7q'] = t; e['title'] = t = re.sub(r'^\s*[«"]|[»"]\.?\s*$', '', t).strip(); inc('A7_QUOTE_KEEP')
+                else:
+                    e['feed_visible'] = False; _hide_mark(e, 'quote_fragment'); inc('A7_QUOTE'); continue
             _t2 = re.sub(r'^\s*Ранее\s*[–—-]\s*', '', _A7_JUNK_TAIL.sub('', t))
             if _t2 != t and len(_t2) > 30:
                 e['title_raw_2711'] = t; e['title'] = t = _t2; inc('A7_TAIL')
