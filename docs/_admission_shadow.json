@@ -1,19 +1,19 @@
 {
-  "generated": "2026-12-01T10:47:37Z",
+  "generated": "2026-12-01T11:06:21Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1083,
-    "UNMATCHED": 216,
-    "DENY_BACKGROUND": 5,
+    "PASS_FACT": 1084,
+    "UNMATCHED": 215,
     "DENY_COMMENTARY": 260,
+    "DENY_BACKGROUND": 5,
     "DENY_FEATURE": 6,
     "DENY_STATE_ONLY": 2
   },
   "kpi": {
     "processes_total": 1572,
-    "matched": 1356,
-    "unmatched": 216,
+    "matched": 1357,
+    "unmatched": 215,
     "coverage_pct": 86.3,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 79.9,
@@ -25,7 +25,7 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 324,
+      "processes": 325,
       "sample": 998,
       "agreement_pct": 84.3,
       "decision_agreement_pct": 84.5,
@@ -41,7 +41,7 @@
     },
     "historical": {
       "processes": 1572,
-      "sample": 2858,
+      "sample": 2857,
       "agreement_pct": 87.5,
       "decision_agreement_pct": 87.7,
       "critical_errors": 352,
@@ -49,7 +49,7 @@
         "FACT_EVENT→COMMENTARY": 306,
         "COMMENTARY→FACT_EVENT": 25,
         "BACKGROUND→FACT_EVENT": 13,
-        "BACKGROUND→COMMENTARY": 3,
+        "BACKGROUND→COMMENTARY": 4,
         "FACT_EVENT→BACKGROUND": 5,
         "FACT_EVENT→FEATURE": 2,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
@@ -59,12 +59,12 @@
     "events_stream": {
       "sample": 537,
       "agreement_pct": 84.7,
-      "decision_agreement_pct": 85.7,
-      "critical_errors": 77,
+      "decision_agreement_pct": 85.8,
+      "critical_errors": 76,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 55,
-        "BACKGROUND→COMMENTARY": 5,
-        "BACKGROUND→FACT_EVENT": 15,
+        "BACKGROUND→COMMENTARY": 6,
+        "BACKGROUND→FACT_EVENT": 14,
         "COMMENTARY→FACT_EVENT": 7
       }
     },
@@ -76,7 +76,7 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2858,
+    "evidence_sic": 2857,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.9,
@@ -85,11 +85,6 @@
       "pass": 206,
       "unmatched": 34,
       "deny": 52
-    },
-    "climate": {
-      "pass": 405,
-      "unmatched": 43,
-      "deny": 73
     },
     "social": {
       "pass": 129,
@@ -101,10 +96,15 @@
       "unmatched": 24,
       "deny": 25
     },
+    "climate": {
+      "pass": 406,
+      "unmatched": 42,
+      "deny": 73
+    },
     "economy": {
       "pass": 221,
-      "deny": 80,
-      "unmatched": 88
+      "unmatched": 88,
+      "deny": 80
     }
   },
   "deny_impact": [
@@ -245,6 +245,22 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
+      "signal_id": "econ-экономичес-россия-d74b",
+      "title": "Экономический сигнал — Россия",
+      "domain": "economy",
+      "severity": 64,
+      "pressure": 50,
+      "first_seen": "2026-06-26",
+      "evidence_count": 2,
+      "evidence_classes": {
+        "BACKGROUND": 1,
+        "COMMENTARY": 1
+      },
+      "status": "active",
+      "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
       "signal_id": "econ-финансовый-москва-831c",
       "title": "Финансовый рынок — Москва",
       "domain": "economy",
@@ -331,22 +347,6 @@
         "COMMENTARY": 1
       },
       "status": "archived",
-      "causal_links": 0,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "econ-экономичес-россия-d74b",
-      "title": "Экономический сигнал — Россия",
-      "domain": "economy",
-      "severity": 61,
-      "pressure": 57,
-      "first_seen": "2026-06-26",
-      "evidence_count": 2,
-      "evidence_classes": {
-        "BACKGROUND": 1,
-        "COMMENTARY": 1
-      },
-      "status": "active",
       "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
@@ -606,21 +606,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "econ-валютныйры-глобальн-7d09",
-      "title": "Валютный рынок — Глобально",
-      "domain": "economy",
-      "severity": 56,
-      "pressure": 63,
-      "first_seen": "2026-07-21",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 2,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-климатичес-мурманск-ebe0",
       "title": "Климатический сигнал — Мурманская область",
       "domain": "climate",
@@ -648,6 +633,21 @@
       },
       "status": "active",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-валютныйры-глобальн-7d09",
+      "title": "Валютный рынок — Глобально",
+      "domain": "economy",
+      "severity": 56,
+      "pressure": 48,
+      "first_seen": "2026-07-21",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 2,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1014,23 +1014,9 @@
   "report_log": [],
   "severity_delta": [
     {
-      "signal_id": "econ-валютныйры-глобальн-7d09",
-      "domain": "economy",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "soci-эпидемиоло-россия-76e8",
       "domain": "social",
       "legacy": 64,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "econ-экономичес-россия-d74b",
-      "domain": "economy",
-      "legacy": 61,
       "shadow": null,
       "delta": null
     },
@@ -1051,6 +1037,20 @@
     {
       "signal_id": "clim-климатичес-краснояр-ba54",
       "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-экономичес-россия-d74b",
+      "domain": "economy",
+      "legacy": 64,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-валютныйры-глобальн-7d09",
+      "domain": "economy",
       "legacy": 56,
       "shadow": null,
       "delta": null
