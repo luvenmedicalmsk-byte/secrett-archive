@@ -29539,7 +29539,8 @@ _F12_FIRE_HOME = re.compile(r'погиб\w*\s+(?:на|при)\s+пожаре|п�
 _F12_FIRE_WILD = re.compile(r'лесн|природн|степн|гектар|лесопожар', re.I)
 _F12_TAX = re.compile(r'налог|страховы\w+ взнос|отсрочк\w+ по (?:налог|уплат)', re.I)
 _F12_WILD = re.compile(r'в дикой природе', re.I)
-_F12_EXPLOIT = re.compile(r'активно эксплуатир|в реальных атаках|под активной атакой|используем\w* (?:хакерами|злоумышленниками) (?:в атаках)?', re.I)
+_F12_EXPLOIT = re.compile(r'активно эксплуатир|в реальных атаках|под активной атакой|используем\w* (?:хакерами|злоумышленниками) (?:в атаках)?|'
+                         r'хакеры (?:уже )?(?:используют|эксплуатируют|атакуют)\b.{0,60}уязвимост|под активной эксплуатаци', re.I)
 def _f12_mark(e, rule, before):
     _l = e.setdefault('feed_fix', [])
     if not any(isinstance(x, dict) and x.get('rule') == 'FEED_FIX_0112_' + rule for x in _l):
@@ -29588,6 +29589,20 @@ def _feed_fix_0112(events):
         if len(left) >= 3:
             for e in left:
                 _f12_mark(e, 'P1', 'visible'); _hide_mark(e, 'ioda_sync_cluster'); log('P1', e, why='синхронно в %d странах без подтверждения' % len(left))
+    if 'P8' in P:   # 01.12 (аудит 2): по всем событиям - контекстная лента открывается позже этого правила
+        for e in evs:
+            if e.get('domain') != 'technology':
+                continue
+            for k in ('title', 'summary'):
+                v = e.get(k) or ''
+                if _F12_WILD.search(v):
+                    _f12_mark(e, 'P8', k); e[k] = _F12_WILD.sub('в реальных атаках', v)
+            tx = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:400]
+            _d8 = _f12_dt(e)
+            if _d8 and (now - _d8).total_seconds() > 7 * 86400:
+                continue   # старше 7 дней в оперативную не поднимаем
+            if _F12_EXPLOIT.search(tx) and e.get('sic_class') in ('COMMENTARY', 'BACKGROUND', 'FEATURE'):
+                _f12_mark(e, 'P8', e.get('sic_class')); e['sic_class'] = 'EVENT'; e['context_only'] = False; log('P8', e, to='оперативная')
     for e in vis():
         try:
             t = e.get('title') or ''; sm = (e.get('summary') or '')[:400]; tx = t + ' ' + sm
@@ -29621,10 +29636,10 @@ def _feed_fix_0112(events):
                     _gr9_set(e, want[0], want[1], la, lo, 'FEED_FIX_0112_P4', sync=True)
                     e['primary_country'] = e['country_code'] = e['event_country'] = want[0]
                     e['region'] = want[1]; log('P4', e, to=want[0] + ' ' + want[1])
-                if dom == 'climate' and _F12_FIRE_HOME.search(t) and not _F12_FIRE_WILD.search(tx):
-                    _f12_mark(e, 'P4', 'climate'); e['domain'] = dom = 'social'; log('P4', e, to='социум')
+                if dom in ('climate',) and _F12_FIRE_HOME.search(t) and not _F12_FIRE_WILD.search(tx):
+                    _f12_mark(e, 'P4d', 'climate'); e['domain'] = e['canon_domain'] = dom = 'social'; log('P4', e, to='социум')
                 if dom == 'technology' and _F12_TAX.search(t):
-                    _f12_mark(e, 'P4', 'technology'); e['domain'] = dom = 'economy'; log('P4', e, to='экономика')
+                    _f12_mark(e, 'P4d', 'technology'); e['domain'] = e['canon_domain'] = dom = 'economy'; log('P4', e, to='экономика')
             # P5. индексы
             if 'P5' in P:
                 new = None
@@ -29651,6 +29666,9 @@ def _feed_fix_0112(events):
             _f12_mark(e, 'P3', 'visible'); _hide_mark(e, 'mod_tally_older'); e['incident_of'] = tl[0].get('id'); log('P3', e, keep=(tl[0].get('title') or '')[:80])
     # P6. отмена предупреждения о цунами обновляет карточку о предупреждении
     if 'P6' in P:
+        for e in vis():
+            if _F12_TSU_OFF.search(e.get('title') or '') and (e.get('severity') or 0) > 55:
+                _f12_mark(e, 'P6c', e.get('severity')); e['severity'] = 55; e['status'] = 'resolved'; log('P6', e, to=55)
         offs = [x for x in evs if _F12_TSU_OFF.search((x.get('title') or '') + ' ' + (x.get('summary') or '')[:300])]
         for e in vis():
             t = e.get('title') or ''
