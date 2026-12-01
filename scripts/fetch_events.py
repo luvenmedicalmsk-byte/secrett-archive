@@ -29282,7 +29282,8 @@ FEED_FIX_SHADOW_2511 = True
 FEED_FIX_PROD_2511 = {'A', 'C', 'E', 'F', 'G', 'H', 'I', 'J'}   # H добавлено 26.11 (Мия)
 # 01.12.2026 · FEED_FIX_0112 (аудит ленты 01.12, Мия «Исправляй»): P1-P8. Откат: FEED_FIX_PROD_0112 = set(),
 # IODA_RECENT_0112 = False.
-FEED_FIX_PROD_0112 = {'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14'}   # P9-P14: аудит 2, 01.12
+FEED_FIX_PROD_0112 = {'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14',
+                      'P15', 'P16', 'P17', 'P18', 'P19', 'P20'}   # P9-P14: аудит 2, 01.12; P15-P20: аудит 3, 01.12
 IODA_RECENT_0112 = True
 FF_D_REPORT_2511 = False   # 26.11 (Мия): отчёт D выключен, склейка - STORY_MERGE_2611   # G добавлено 25.11 (Мия): накопленные потери 70-75
 _FF_CC_POINT = {'RU': ('Россия', 55.75, 37.62), 'UA': ('Украина', 50.45, 30.52), 'LY': ('Ливия', 32.12, 20.07),
@@ -29518,12 +29519,17 @@ _F12_GEO = [(re.compile(r'Тайван', re.I), 'TW', 'Тайвань'),
             (re.compile(r'над (?:всей )?территорией России|над регионами России', re.I), 'RU', 'Россия')]
 _F12_UA_LEAD = re.compile(r'^Украин[аеуы]\b')
 _F12_GENRE = re.compile(r'И это всего лишь|может потребоваться|предпочитает|нужно (?:создать|сделать|построить)|'
-                        r'должн\w+ (?:создать|сделать)|разбивают надежды|недельн\w+ обзор|итоги недели', re.I)
+                        r'должн\w+ (?:создать|сделать)|разбивают надежды|недельн\w+ обзор|итоги недели'
+                        # P19 (аудит 3, 01.12): обзоры, очерки, колонки, советы
+                        r'|может выглядеть как|если окажетесь|будьте осторожны|пал\w* жертвой новых реалий|столь характерн\w*'
+                        r'|секунд\w*,? которые спасли|^отч[её]т\w* (?:предупрежда|призыва|рекоменду)', re.I)
 _F12_GENRE_SRC = re.compile(r'^The Diplomat$|^Atlantic Council$|^Foreign Policy$|^Project Syndicate$', re.I)
 _F12_CEREMONY = re.compile(r'церемони\w+ (?:подъ[её]ма|спуска|вручени|открыти|закладк)', re.I)
 # P3 (уточнение 01.12): «сбили», «уничтожили», «перехватили» в любом порядке с «за ночь / за день / за сутки»
 _F12_TALLY = re.compile(r'(?=.*(?:за день|за сутки|в течение (?:дня|суток|ночи)|за ночь|минувшей ночью))'
-                        r'(?=.*(?:сби\w+|уничтож\w+|перехват\w+|подавлен\w+)\s+(?:\w+\s+){0,2}\d+\s+(?:беспилотник|БПЛА|дрон))', re.I)
+                        r'(?=.*(?:сби\w+|уничтож\w+|перехват\w+|подавлен\w+)\s+(?:\w+\s+){0,2}\d+\s+(?:беспилотник|БПЛА|дрон))'
+                        # аудит 3 (01.12): «542 БПЛА летело в сторону Московского региона»
+                        r'|\b\d{2,}\s+(?:БПЛА|беспилотник\w*|дрон\w*)\s+(?:летел\w*|летят|направлял\w*|запущен\w*)\s+(?:в сторону|на)\b', re.I)
 _F12_STRIKE = re.compile(r'атак|удар|обстрел|КАБ|ракет|БПЛА|беспилот|дрон', re.I)
 _F12_ONE_DEAD = re.compile(r'погиб(?:ла|ли)? (?:один |одна )?(?:мужчина|женщина|человек|мирный житель|ребёнок|ребенок)\b|(?:один|одна) человек погиб|\b1 погибш', re.I)
 _F12_MANY_DEAD = re.compile(r'(?:\b(?:[2-9]|\d{2,})\b|двое|трое|двух|трёх|трех|несколько|десятк)\D{0,25}(?:погиб|убит|жертв)|(?:погиб|убит)\w*\s+(?:\d+|двое|трое|десятк)', re.I)
@@ -29546,8 +29552,10 @@ _F12_WARN_WX = re.compile(r'штормов\w* предупрежд|предуп�
 _F12_MEMORIAL = re.compile(r'поминальн|минут\w* молчания|памятн\w+ (?:мероприят|церемон|акци)|траурн\w+ (?:церемон|мероприят)', re.I)
 _F12_COURT = re.compile(r'^суд\w*\s+(?:приостанавлива|отлож|отклады|перенё|перенес|продлил)', re.I)
 _F12_NONEVENT = re.compile(r'сведений\b.{0,60}\bне (?:зафиксирован|выявлен|поступал)|не зафиксировано', re.I)
-_F12_BORROW = re.compile(r'(?:привлек\w*|разместил\w*|выпуск\w*).{0,50}(?:еврооблигац|облигац|евробонд)', re.I)
-_F12_DOMESTIC = re.compile(r'погиб\w*\s+(?:на|при)\s+пожаре|пожар\w*\s+в\s+(?:жил\w+\s+)?(?:доме|квартире|частном)|обрушени\w+.{0,40}(?:дом|подъезд)|взрыв\w* газа в (?:доме|квартире|подъезде)', re.I)
+_F12_BORROW = re.compile(r'(?:привлек\w*|разместил\w*|выпуск\w*|выпустил\w*|выпустит\w*).{0,50}(?:еврооблигац|облигац|евробонд)'
+                         r'|подписал\w* закон о бюджете', re.I)   # аудит 3: «выпустил», плановый бюджетный закон
+_F12_DOMESTIC = re.compile(r'погиб\w*\s+(?:на|при)\s+пожаре|пожар\w*\s+в\s+(?:жил\w+\s+)?(?:доме|квартире|частном)|обрушени\w+.{0,40}(?:дом|подъезд)|взрыв\w* газа в (?:доме|квартире|подъезде)'
+                          r'|(?:дом|подъезд)\w*.{0,30}обрушил\w*|обрушил\w*.{0,30}(?:дом|подъезд)', re.I)   # аудит 3: «дом частично обрушился»
 _F12_SPEAKER = re.compile(r'^(президент|премьер(?:-министр)?|глава мид|министр\s+\w+|госсекретарь|канцлер)\s+([А-ЯЁA-Z][\w\-]+)', re.I)
 _F12_VULN = re.compile(r'уязвимост\w*\s+(?:в\s+)?([A-Z][\w\-\.]+(?:\s+[A-Z][\w\-\.]+)?)')
 _F12_LOC = [(re.compile(r'\bв Беларуси\b|\bв Белоруссии\b'), 'BY', 'Беларусь', 53.9, 27.56), (re.compile(r'\bв Казахстане\b'), 'KZ', 'Казахстан', 51.17, 71.43),
@@ -29560,7 +29568,29 @@ _F12_LOC = [(re.compile(r'\bв Беларуси\b|\bв Белоруссии\b'),
             (re.compile(r'\bво Франции\b'), 'FR', 'Франция', 48.86, 2.35), (re.compile(r'\bв Турции\b'), 'TR', 'Турция', 39.93, 32.86),
             (re.compile(r'\bв Иране\b'), 'IR', 'Иран', 35.69, 51.39), (re.compile(r'\bв Израиле\b'), 'IL', 'Израиль', 31.77, 35.21),
             (re.compile(r'\bв Китае\b'), 'CN', 'Китай', 39.9, 116.4), (re.compile(r'\bв США\b'), 'US', 'США', 38.9, -77.04),
-            (re.compile(r'\bв России\b'), 'RU', 'Россия', 55.75, 37.62), (re.compile(r'\bв Украине\b|\bна Украине\b'), 'UA', 'Украина', 50.45, 30.52)]
+            (re.compile(r'\bв России\b|\bв Питере\b|\bв (?:Санкт-)?Петербурге\b|\bв Москве\b|\bв Подмосковье\b'), 'RU', 'Россия', 55.75, 37.62), (re.compile(r'\bв Украине\b|\bна Украине\b'), 'UA', 'Украина', 50.45, 30.52)]
+# P13 (аудит 3): страна по источнику, если в тексте страны нет
+_F12_SRC_CC = {'Zakon.kz': ('KZ', 'Казахстан', 51.17, 71.43), 'Tengrinews': ('KZ', 'Казахстан', 51.17, 71.43),
+               'Kazinform': ('KZ', 'Казахстан', 51.17, 71.43), 'Kun.uz': ('UZ', 'Узбекистан', 41.3, 69.24)}
+# P15 (аудит 3): одна волна ударов / удар по одному городу в один день - одна карточка
+_F12_WAVE = re.compile(r'(?:мощн\w*|массирован\w*|комбинирован\w*)\s+(?:\w+[\s-]+){0,3}(?:удар\w*|атак\w*|взрыв\w*)|(?:удар\w*|взрыв\w*)\s+(?:по|на)\s+(?:всей\s+)?Украин', re.I)
+_F12_HIT = re.compile(r'удар|атак', re.I)
+_F12_CITY = re.compile(r'Киев|Харьков|Одесс|Запорож|Днепр|Львов|Херсон|Сум[ыа]|Черкасс|Полтав|Кременчуг|Белгород|Курск|Брянск|Москв', re.I)
+# P16 (аудит 3): одно затонувшее / повреждённое судно - одна карточка
+_F12_SINK = re.compile(r'(?:затонул\w*|потоплен\w*|тонет|пошл\w+ ко дну|подорван\w*)', re.I)
+_F12_SHIP = re.compile(r'судн|корабл|танкер|сухогруз|паром', re.I)
+_F12_SHORE = re.compile(r'у берегов\s+([А-ЯЁ]\w+)', re.I)
+_F12_SHIPNAME = re.compile(r'(?:судно|корабль|танкер|сухогруз)\s+([A-Z][\w\-]+(?:\s+[A-Z][\w\-]+)?)')
+# P17 (аудит 3): сезонная статистика заболеваемости - потолок 60
+_F12_EPISTAT = re.compile(r'(?:на\s+\d+-?й\s+неделе|зарегистрирован\w*\s+\d[\d\s,.]*\s*(?:тыс|млн)|заболеваемост\w*\s+(?:ОРВИ|гриппом|ковид)|случа\w+ ОРВИ)', re.I)
+# P18 (аудит 3): заявление первого лица о макропоказателе - потолок 60; реплики без события - скрыть
+_F12_TOPSPK = re.compile(r'Путин|Мишустин|Силуанов|Набиуллин|Решетников|Новак|Песков|Орешкин', re.I)
+_F12_MACRO = re.compile(r'ВВП|госдолг|дефицит\w* бюджет|инфляци|ключев\w+ ставк|рост экономик', re.I)
+_F12_MACRO_CLAIM = re.compile(r'составит|снизится|вырастет|лучш\w+ показател|выполнил\w* свою задачу|достигн\w+|будет', re.I)
+_F12_REMARK = re.compile(r'^[«"]?[^0-9]{4,90}[»"]?,?\s*[—–-]\s*(?:Путин|Песков|Захарова|Мишустин|Лавров|Медведев)(?:,\s*обращаясь[^0-9]{0,60})?\s*$', re.I)
+_F12_REMARK_KEEP = re.compile(r'санкци|войн|переговор|удар|ядерн|мобилизац|налог|ставк|границ|перемири|наступлен|выбор|закон|запрет', re.I)
+# P20 (аудит 3): страхование, ипотека, тарифы - экономика
+_F12_ECONW = re.compile(r'страховани\w*|ипотек\w*|тариф\w*|подорожа\w+', re.I)
 _F12_NUMW = {'один': 1, 'одна': 1, 'двое': 2, 'два': 2, 'две': 2, 'трое': 3, 'три': 3, 'четверо': 4, 'четыре': 4, 'пятеро': 5, 'пять': 5}
 def _f12_dead(t):
     m = re.search(r'(\d+|один|одна|двое|два|две|трое|три|четверо|четыре|пятеро|пять)\s+(?:человек\w*\s+)?(?:погиб|жертв|убит)', t, re.I)
@@ -29671,10 +29701,16 @@ def _feed_fix_0112(events):
                     _gr9_set(e, want[0], want[1], la, lo, 'FEED_FIX_0112_P4', sync=True)
                     e['primary_country'] = e['country_code'] = e['event_country'] = want[0]
                     e['region'] = want[1]; log('P4', e, to=want[0] + ' ' + want[1])
-                if dom in ('climate',) and _F12_FIRE_HOME.search(t) and not _F12_FIRE_WILD.search(tx):
-                    _f12_mark(e, 'P4d', 'climate'); e['domain'] = e['canon_domain'] = dom = 'social'; log('P4', e, to='социум')
-                if dom == 'technology' and _F12_TAX.search(t):
-                    _f12_mark(e, 'P4d', 'technology'); e['domain'] = e['canon_domain'] = dom = 'economy'; log('P4', e, to='экономика')
+                # аудит 3: домен закрепляется (domain_lock), иначе W17 и audit_events возвращали прежний
+                if dom in ('climate',) and (_F12_FIRE_HOME.search(t) or _F12_DOMESTIC.search(t)) and not _F12_FIRE_WILD.search(tx):
+                    _f12_mark(e, 'P4d', 'climate'); e['domain_audit3_from'] = dom; e['domain'] = e['canon_domain'] = dom = 'social'
+                    e['domain_lock'] = 'F12_P4D'; log('P4', e, to='социум')
+                if (dom == 'technology' or (dom == 'geopolitics' and not _F12_STRIKE.search(t))) and _F12_TAX.search(t):
+                    _f12_mark(e, 'P4d', dom); e['domain_audit3_from'] = dom; e['domain'] = e['canon_domain'] = dom = 'economy'
+                    e['domain_lock'] = 'F12_P4D'; log('P4', e, to='экономика')
+                if 'P20' in P and dom in ('technology', 'geopolitics', 'social') and _F12_ECONW.search(t) and not _F12_STRIKE.search(t):
+                    _f12_mark(e, 'P20', dom); e['domain_audit3_from'] = dom; e['domain'] = e['canon_domain'] = dom = 'economy'
+                    e['domain_lock'] = 'F12_P20'; log('P20', e, to='экономика')
             # P5. индексы
             if 'P5' in P:
                 new = None
@@ -29762,10 +29798,22 @@ def _feed_fix_0112(events):
                 if age > lim:
                     _f12_mark(e, 'P9', e.get('sic_class')); e['sic_class'] = 'BACKGROUND'; log('P9', e, age=round(age, 1), to='контекст')
             if 'P13' in P and not _f12_cc(e):
+                tsm = t + ' ' + sm   # аудит 3: и заголовок («в Питере»)
                 for rx, c2, nm, la, lo in _F12_LOC:
-                    if rx.search(sm) and not any(r2.search(sm) for r2, c3, *_ in _F12_LOC if c3 != c2):
+                    if rx.search(tsm) and not any(r2.search(tsm) for r2, c3, *_ in _F12_LOC if c3 != c2):
                         _f12_mark(e, 'P13', ''); _gr9_set(e, c2, nm, la, lo, 'FEED_FIX_0112_P13', sync=True)
                         e['primary_country'] = e['country_code'] = e['event_country'] = c2; e['region'] = nm; log('P13', e, to=c2); break
+                if not _f12_cc(e) and src in _F12_SRC_CC and not any(rx.search(tsm) for rx, *_ in _F12_LOC):
+                    c2, nm, la, lo = _F12_SRC_CC[src]
+                    _f12_mark(e, 'P13s', ''); _gr9_set(e, c2, nm, la, lo, 'FEED_FIX_0112_P13', sync=True)
+                    e['primary_country'] = e['country_code'] = e['event_country'] = c2; e['region'] = nm; log('P13', e, to=c2, by='источник')
+            if 'P17' in P and dom == 'social' and _F12_EPISTAT.search(t) and not _F12_STATBIG.search(t) and sev > 60:
+                _f12_mark(e, 'P17', sev); e['severity'] = sev = 60; log('P17', e, to=60)
+            if 'P18' in P:
+                if _F12_REMARK.search(t) and not _F12_REMARK_KEEP.search(t) and sev < 60:
+                    _f12_mark(e, 'P18', 'visible'); _hide_mark(e, 'remark_no_event'); log('P18', e, to='скрыто: реплика'); continue
+                if _F12_TOPSPK.search(t) and _F12_MACRO.search(t) and _F12_MACRO_CLAIM.search(t) and sev > 60:
+                    _f12_mark(e, 'P18', sev); e['severity'] = sev = 60; log('P18', e, to=60)
             if 'P14' in P and _F12_DOMESTIC.search(t) and e.get('domain') in ('social', 'climate'):
                 n = _f12_dead(t); cap = 50 if n == 0 else 55 if n <= 2 else 60 if n <= 5 else None
                 if cap is not None and sev > cap:
@@ -29799,6 +29847,58 @@ def _feed_fix_0112(events):
                     hs.append(x.get('source'))
                 log('P11', x, keep=(h.get('title') or '')[:80])
             h['dup_sources'] = hs[:8]
+    # P15 / P16 (аудит 3): волна ударов / удар по городу в один день; одно затонувшее судно - одна карточка
+    def _f12_merge(groups, why, rule, hours):
+        for k, g in groups.items():
+            if len(g) < 2:
+                continue
+            g.sort(key=lambda e: -(e.get('severity') or 0)); h = g[0]; hs = list(h.get('dup_sources') or [])
+            for x in g[1:]:
+                d0, d1 = _f12_dt(h), _f12_dt(x)
+                if d0 and d1 and abs((d0 - d1).total_seconds()) > hours * 3600:
+                    continue
+                _f12_mark(x, rule, 'visible'); _hide_mark(x, why); x['incident_of'] = h.get('id')
+                if x.get('source') and x.get('source') not in hs and x.get('source') != h.get('source'):
+                    hs.append(x.get('source'))
+                log(rule, x, keep=(h.get('title') or '')[:80])
+            h['dup_sources'] = hs[:8]
+    if 'P15' in P:
+        groups = {}
+        for e in vis():
+            t = e.get('title') or ''
+            if e.get('domain') != 'geopolitics' or e.get('sic_class') not in (None, 'EVENT'):
+                continue
+            day = str(e.get('date') or e.get('first_seen') or '')[:10]; c = _f12_cc(e)
+            if _F12_WAVE.search(t):
+                groups.setdefault(('wave', c, day), []).append(e)
+            elif _F12_HIT.search(t):
+                m = _F12_CITY.search(t)
+                if m:
+                    groups.setdefault(('city', c, day, m.group(0).lower()[:5]), []).append(e)
+        _f12_merge(groups, 'strike_wave_merge', 'P15', 24)
+    if 'P16' in P:
+        groups = {}
+        for e in vis():
+            t = e.get('title') or ''
+            if not (_F12_SINK.search(t) and _F12_SHIP.search(t)):
+                continue
+            m = _F12_SHIPNAME.search(t) or _F12_SHORE.search(t)
+            if m:
+                groups.setdefault(('ship', m.group(1).lower()[:6]), []).append(e)
+        # одно судно может прийти и по имени, и по «у берегов X»: склеить группы с общим берегом
+        sh = {}
+        for k, g in list(groups.items()):
+            for e in g:
+                m = _F12_SHORE.search(e.get('title') or '')
+                if m:
+                    sh.setdefault(m.group(1).lower()[:6], set()).add(k)
+        for shore, ks in sh.items():
+            ks = sorted(ks)
+            if len(ks) > 1:
+                base = ks[0]
+                for k in ks[1:]:
+                    groups[base] = groups.get(base, []) + [e for e in groups.pop(k, []) if e not in groups.get(base, [])]
+        _f12_merge(groups, 'vessel_merge', 'P16', 72)
     rep['counts'] = {k: len(v) for k, v in rep.items() if isinstance(v, list)}
     try:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', '_feed_fix_0112.json'), 'w', encoding='utf-8') as f:
