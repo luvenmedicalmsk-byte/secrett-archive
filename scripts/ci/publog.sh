@@ -9,6 +9,9 @@
 # обёрнутых PUBLOG (не всего runner: шаги uses: и с явным shell: bash сюда не входят). Последний шаг
 # job кладёт его в приватный secrett-archive-data.
 # Сбой фильтра = красный шаг, перехода на открытый вывод нет.
+# R2 (02.12.2026): скрипт шага запускается как bash -e, без pipefail - так же, как оболочка
+# по умолчанию у шагов без shell: (bash -e {0}). С pipefail поменялась бы семантика
+# конвейеров в существующих шагах update-v2 и collect-signals.
 # Отключение фильтра - ТОЛЬКО правкой этого файла (PUBLOG_DISABLED=1 ниже) отдельным коммитом по решению
 # Мии. Переменной workflow фильтр не отключается. Отключение = режим аварийного раскрытия: stdout и
 # stderr шагов идут в публичный лог, прогон считается раскрывающим данные (аннотация error в каждом шаге).
@@ -20,14 +23,14 @@ NF="$DIR/publog_n"
 N=$(( $(cat "$NF" 2>/dev/null || echo 0) + 1 )); echo "$N" > "$NF"
 if [ "$PUBLOG_DISABLED" = "1" ]; then
   echo "::error::[PUBLOG] шаг $N: ФИЛЬТР ОТКЛЮЧЁН КОДОМ - режим аварийного раскрытия, вывод шага публичный"
-  bash --noprofile --norc -eo pipefail "$SCRIPT" 2>&1 | tee -a "$FULL"
+  bash --noprofile --norc -e "$SCRIPT" 2>&1 | tee -a "$FULL"
   exit "${PIPESTATUS[0]}"
 fi
 START=1; [ -f "$FULL" ] && START=$(( $(wc -l < "$FULL") + 1 ))
 { echo; echo "===== step=$N $(date -u +%FT%TZ) ====="; } >> "$FULL" || { echo "[PUBLOG] step=$N full_log=unwritable"; exit 97; }
 T0=$(date +%s)
 set +e
-bash --noprofile --norc -eo pipefail "$SCRIPT" 2>&1 | tee -a "$FULL" | LC_ALL=C awk -v N="$N" '
+bash --noprofile --norc -e "$SCRIPT" 2>&1 | tee -a "$FULL" | LC_ALL=C awk -v N="$N" '
   { gsub(/\r/, ""); gsub(/\033\[[0-9;?]*[A-Za-z]/, "") }
   /^::add-mask::/ { print; fflush(); next }
   /^::(error|warning|notice)( [^:]*)?::/ {

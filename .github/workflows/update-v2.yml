@@ -45,6 +45,17 @@ jobs:
     environment: ingest
     permissions:
       contents: write
+    # PUBLOG_0112 R2 (P0.5-A, 02.12.2026, ревью: A7b ACCEPTED -> R2 APPROVED). Все шаги run
+    # идут через фильтр scripts/ci/publog.sh: в публичном логе - только сводка шага,
+    # статусы P0 одним словом, режим восстановления, sha коммита; аннотации - тип без
+    # текста. Полный вывод шагов - в $RUNNER_TEMP/publog_full.log, последний шаг кладёт его
+    # в приватный secrett-archive-data (ci-logs/ДАТА/update-v2-RUN_ID-RUN_ATTEMPT.log.gz,
+    # проверка blob sha). Шаги uses: (checkout, setup-python) фильтром не покрываются.
+    # Семантика шагов прежняя: publog запускает скрипт как bash -e (как оболочка по
+    # умолчанию). ОТКАТ: удалить блок defaults и шаг «Полный лог шагов в приватный».
+    defaults:
+      run:
+        shell: bash scripts/ci/publog.sh {0}
 
     steps:
       - name: Клонирование репозитория
@@ -88,7 +99,7 @@ jobs:
           TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          free_only() { echo "$1"; echo "::error::P0 D1: восстановление из приватного не подтверждено - режим free_only, премиум не пишется"; echo "PRIVATE_RESTORE=free_only" >> "$GITHUB_ENV"; exit 0; }
+          free_only() { echo "$1"; echo "::error::P0 D1: восстановление из приватного не подтверждено - режим free_only, премиум не пишется"; echo "PRIVATE_RESTORE=free_only" >> "$GITHUB_ENV"; echo "[RESTORE] mode=free_only"; exit 0; }
           [ -n "$TOKEN" ] || free_only '[RESTORE] {"status":"error","error":"no_private_token"}'
           command -v rsync >/dev/null || free_only '[RESTORE] {"status":"error","error":"no_rsync"}'
           D=$(mktemp -d)
@@ -102,6 +113,7 @@ jobs:
           rm -rf "$D"
           if [ "$RC" != "0" ]; then free_only "[RESTORE] код $RC"; fi
           grep -q '^PRIVATE_RESTORE=ok$' "$GITHUB_ENV" || free_only '[RESTORE] режим ok не подтверждён скриптом'
+          echo "[RESTORE] mode=ok"
 
       - name: Настройка Python
         uses: actions/setup-python@v5
@@ -642,7 +654,8 @@ jobs:
           echo "[P0] SECURITY: $SEC"
           echo "[P0] PREMIUM:  $PREM  (restore=${PRIVATE_RESTORE:-none} write=${PRIVATE_WRITE:-skipped})"
           echo "[P0] FREE:     $FREE  (publish=${PUBLISH_STATUS:-none} snapshot=${FREE_SNAPSHOT:-missing})"
-          { echo "### P0 статусы"; echo "- Безопасность: $SEC"; echo "- Премиум: $PREM"; echo "- Бесплатное: $FREE"; } >> "$GITHUB_STEP_SUMMARY"
+          # R2: Summary публичный - в нём только статус и причина без перечня путей (после «:»).
+          { echo "### P0 статусы"; echo "- Безопасность: ${SEC%%:*}"; echo "- Премиум: ${PREM%%:*}"; echo "- Бесплатное: ${FREE%%:*}"; } >> "$GITHUB_STEP_SUMMARY"
           exit $FAIL
 
       - name: Контроль публикации (AUDIT 4.6)
@@ -671,6 +684,23 @@ jobs:
           if [ "$AGE" != "?" ] && [ "$AGE" -gt 60 ]; then
             echo "::error::STALE DATA — возраст production events.json ${AGE} мин (>60)"
           fi
+
+      # PUBLOG_0112 R2: полный лог шагов run - только в приватный. Стоит перед Telegram alert,
+      # чтобы сбой сохранения лога тоже вызывал оповещение. Имя с RUN_ID и RUN_ATTEMPT:
+      # повторный запуск пишет новый файл; существующий с другим содержимым не перезаписывается.
+      - name: Полный лог шагов в приватный (PUBLOG R2)
+        if: always()
+        shell: bash
+        env:
+          TOKEN: ${{ secrets.DATA_REPO_TOKEN }}
+        run: |
+          D="$(date -u +%F)"; PL=FAIL
+          F="$RUNNER_TEMP/publog_full.log"
+          if [ -s "$F" ] && gzip -9c "$F" > "$RUNNER_TEMP/full.log.gz" && \
+             python3 -I scripts/ci/private_put.py put "$RUNNER_TEMP/full.log.gz" "ci-logs/$D/update-v2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.log.gz"; then PL=OK; fi
+          echo "PRIVATE_LOG=$PL"
+          { echo "### Полный лог"; echo "- Приватный лог шагов: $PL"; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$PL" != "OK" ]; then echo "::error::[PUBLOG] полный лог в приватный: $PL"; exit 1; fi
 
       - name: Telegram alert
         if: failure()
