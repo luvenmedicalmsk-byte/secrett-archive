@@ -5316,6 +5316,41 @@ def _macro_policy_shadow(signals, now):
     return cnt
 
 
+# B2-1 MACRO_LIVE_SHADOW_0212 (02.12.2026, решение Мии «вариант 2»). ТОЛЬКО SHADOW: пишется поле
+# macro_live_shadow, status и pressure системного процесса не меняются. Правило: статус и давление
+# по живым участникам (active, fading): есть active - active; есть только fading - fading; иначе -
+# dormant. Давление уменьшается на разницу базы (max давления + надбавка за свидетельства) всех
+# участников и живых; каскад и прочие надбавки сохраняются. Исключение - структурные процессы
+# (войны и санкции): статус остаётся прежним, давление считается по живым. Откат: False.
+MACRO_LIVE_SHADOW_0212 = True
+_ML_STRUCTURAL_TYPES = ('Военные удары', 'Санкционное давление')
+def _macro_live_shadow(signals):
+    by = {x.get('signal_id'): x for x in signals or []}
+    cnt = {'macro': 0, 'status_change': 0, 'pressure_down': 0, 'structural_kept': 0}
+    def base(L):
+        ev = sum((m.get('evidence_count', 1) or 0) for m in L)
+        return min(100, max(((m.get('pressure', 0) or 0) for m in L), default=0) + min(28, 3 * max(0, ev - 3)))
+    for s in signals or []:
+        if not s.get('is_macro'): continue
+        mem = [by[m] for m in (s.get('included_processes') or []) if m in by]
+        if not mem: continue
+        sts = [m.get('status') for m in mem]
+        live = [m for m in mem if m.get('status') in ('active', 'fading')]
+        st = 'active' if 'active' in sts else ('fading' if 'fading' in sts else 'dormant')
+        structural = s.get('process_type') in _ML_STRUCTURAL_TYPES
+        if structural and st != s.get('status'):
+            cnt['structural_kept'] += 1; st = s.get('status')
+        p0 = s.get('pressure', 0) or 0
+        p1 = max(0, min(100, p0 - (base(mem) - base(live)))) if live else p0
+        s['macro_live_shadow'] = {'rule': 'MACRO_LIVE_SHADOW_0212', 'status_now': s.get('status'), 'status_live': st,
+                                  'pressure_now': p0, 'pressure_live': p1, 'structural': structural,
+                                  'members': {k: sts.count(k) for k in set(sts)}}
+        cnt['macro'] += 1
+        if st != s.get('status'): cnt['status_change'] += 1
+        if p1 < p0: cnt['pressure_down'] += 1
+    return cnt
+
+
 def _state_shadow_apply(signals):
     st_cnt = {'processes': 0, 'changed': 0, 'stage': 0, 'phase': 0, 'status': 0, 'section': 0, 'by_pair': {}, 'by_domain': {}, 'by_section': {}}
     st_cnt['macro_excluded'] = 0; st_cnt['macro_status_mismatch'] = 0
@@ -5386,6 +5421,11 @@ def _state_shadow_apply(signals):
             st_cnt['macro_policy'] = _macro_policy_shadow(signals, _now)
         except Exception as _mpe:
             st_cnt['macro_policy'] = {'error': str(_mpe)[:120]}
+    if MACRO_LIVE_SHADOW_0212:
+        try:
+            st_cnt['macro_live'] = _macro_live_shadow(signals)
+        except Exception as _mle:
+            st_cnt['macro_live'] = {'error': str(_mle)[:120]}
     return st_cnt
 
 
