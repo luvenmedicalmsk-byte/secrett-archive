@@ -2063,16 +2063,29 @@ def main():
             _multi.append(_e)
     res["multi_country_events"] = len(_multi)
 
+    # 02.12.2026 (решение Мии, вариант 1): DOMAIN QUALITY и GEO CHOICE проверяют только видимую ленту.
+    # Скрытые события (контекст, предупреждения, ниже порога) посетитель не видит - раньше они давали
+    # красную ошибку в каждом прогоне. Число находок по скрытым пишется отдельно, для справки.
+    _vis_ev = [_e for _e in events if _e.get("feed_visible") is not False]
+    _hid_ev = [_e for _e in events if _e.get("feed_visible") is False]
+
     # V6.6 DOMAIN QUALITY (4.9)
-    _dq = detect_domain_quality(events)
+    _dq = detect_domain_quality(_vis_ev)
     res["dq_domain_errors"] = len(_dq["domain_errors"])
     res["dq_noise_events"] = len(_dq["noise_events"])
     res["dq_impact_anomalies"] = len(_dq["impact_anomalies"])
 
     # V6.5 ADDENDUM: GEO CHOICE AUDIT -- правильность выбора основной страны
-    _gc = geo_choice_audit(events)
+    _gc = geo_choice_audit(_vis_ev)
     res["geo_choice_warnings"] = len(_gc["warnings"])
     res["geo_choice_real_errors"] = len(_gc["real_errors"])
+    try:
+        _gc_h = geo_choice_audit(_hid_ev); _dq_h = detect_domain_quality(_hid_ev)
+        res["hidden_geo_choice_real_errors"] = len(_gc_h["real_errors"])
+        res["hidden_dq_domain_errors"] = len(_dq_h["domain_errors"])
+        res["hidden_dq_noise_events"] = len(_dq_h["noise_events"])
+    except Exception:
+        pass
 
     # COUNTRY MODEL AUDIT 5.0 -- BLOCK 10: GRI explainability
     _cm = country_model_audit(events)
@@ -2333,6 +2346,9 @@ def main():
                 "dq_impact_anomalies": res.get("dq_impact_anomalies", 0),
                 "geo_choice_warnings": res.get("geo_choice_warnings", 0),
                 "geo_choice_real_errors": res.get("geo_choice_real_errors", 0),
+                "hidden_geo_choice_real_errors": res.get("hidden_geo_choice_real_errors", 0),
+                "hidden_dq_domain_errors": res.get("hidden_dq_domain_errors", 0),
+                "hidden_dq_noise_events": res.get("hidden_dq_noise_events", 0),
                 "cm_checked": res.get("cm_checked", 0),
                 "cm_unexplainable": res.get("cm_unexplainable", 0),
                 "cm_model_errors": res.get("cm_model_errors", 0),
