@@ -31991,6 +31991,201 @@ def _feed_audit18_3011(events):
     print('  [FEED_AUDIT18_3011] %s' % stat)
     return stat
 
+# 02.12.2026 · FEED_AUDIT19_0212 (аудит ленты 02.12, решение Мии «Исправляй»): шум, гео, индексы, домены, дубли.
+# Откат: FEED_AUDIT19_0212 = False.
+FEED_AUDIT19_0212 = True
+# заявления ведомств без события, очерки, отчёты-бюллетени, рутина -> контекст
+_A19_CTX = re.compile(r'Благодаря Госстратеги|достиг\w*\s+исторического\s+минимума|сведен\w*\s+к\s+минимуму|сведений о циркуляции'
+                      r'|выполнил\w*\s+свою\s+задачу|призвал\w*\s+участников\s+\w+\s+рынка|^Набиуллина заявила, что с середины'
+                      r'|^Эйджизм|кибератака может выглядеть как|теперь использует ИИ для выявления'
+                      r'|ежеквартальн\w+\s+информационн\w+\s+бюллетен|подписал\w*\s+закон\s+о\s+бюджете\s+(?:Москвы|города|области|региона)'
+                      r'|не\s+подтвердил\w*\s+у\s+пациента', re.I)
+# курьёзы и бытовое без системного значения -> скрыть
+_A19_HIDE = re.compile(r'конфликт\w*\s+из-за\s+парковки|^Если окажетесь в|баллов\s+вознагражден', re.I)
+_A19_COAST = {'Египта': ('EG', 'Египет', 31.20, 29.92), 'Мавритании': ('MR', 'Мавритания', 20.94, -17.04),
+              'Ливии': ('LY', 'Ливия', 32.89, 13.19), 'Туниса': ('TN', 'Тунис', 34.74, 10.76),
+              'Сенегала': ('SN', 'Сенегал', 14.69, -17.44), 'Йемена': ('YE', 'Йемен', 12.79, 45.03),
+              'Сомали': ('SO', 'Сомали', 2.04, 45.34), 'Турции': ('TR', 'Турция', 40.15, 26.41),
+              'Греции': ('GR', 'Греция', 37.94, 23.64), 'Италии': ('IT', 'Италия', 37.50, 15.09),
+              'Марокко': ('MA', 'Марокко', 33.57, -7.59), 'Джибути': ('DJ', 'Джибути', 11.59, 43.15)}
+_A19_COAST_RX = re.compile(r'(?:у берегов|у побережья|близ берегов)\s+(' + '|'.join(_A19_COAST) + r')\b')
+_A19_MFA = {'Великобритании': ('GB', 'Великобритания', 51.50, -0.13), 'Германии': ('DE', 'Германия', 52.52, 13.40),
+            'Франции': ('FR', 'Франция', 48.86, 2.35), 'Польши': ('PL', 'Польша', 52.23, 21.01),
+            'Эстонии': ('EE', 'Эстония', 59.44, 24.75), 'Латвии': ('LV', 'Латвия', 56.95, 24.11),
+            'Литвы': ('LT', 'Литва', 54.69, 25.28), 'Финляндии': ('FI', 'Финляндия', 60.17, 24.94),
+            'Чехии': ('CZ', 'Чехия', 50.08, 14.44), 'Италии': ('IT', 'Италия', 41.90, 12.50), 'Японии': ('JP', 'Япония', 35.68, 139.69)}
+_A19_MFA_RX = re.compile(r'(?:[Гг]лава МИД|МИД|[Мм]инистр иностранных дел)\s+(' + '|'.join(_A19_MFA) + r')\b[^.]{0,80}вызвал')
+_A19_GEO = [
+    (re.compile(r'^Россия и [А-ЯЁ]\w+ заключил', re.I), 'RU', 'Россия', 55.75, 37.62, 'Россия'),
+    (re.compile(r'^Китай (?:испытал|провел|провёл|запустил)', re.I), 'CN', 'Китай', 39.90, 116.40, 'Китай'),
+    (re.compile(r'Дарданелл|Босфор', re.I), 'TR', 'Турция', 40.15, 26.41, 'Турция'),
+    (re.compile(r'Амритсар', re.I), 'IN', 'Пенджаб', 31.63, 74.87, 'Индия'),
+    (re.compile(r'аэропорт\w*\s+Чанги', re.I), 'SG', 'Сингапур', 1.36, 103.99, 'Сингапур'),
+]
+# российская экономика без страны в карточке
+_A19_RU_ECO = re.compile(r'рубл|\bНовак\b|Набиуллин|Минфин\w*\s+(?:РФ|России)|Росстат|ЦБ РФ|Банк\w*\s+России', re.I)
+# региональные отчёты: регион без страны
+_A19_REGION = [(re.compile(r'^Южная Африка\s*[-—–]\s*Прогноз', re.I), 'Южная Африка (регион)', -20.0, 25.0),
+               (re.compile(r'^Латинская Америка и Карибы\s*[-—–]', re.I), 'Латинская Америка и Карибы', 5.0, -75.0),
+               (re.compile(r'^(?:Западная|Восточная) Африка\s*[-—–]\s*Прогноз', re.I), None, None, None)]
+_A19_DOM = [
+    (re.compile(r'танкер\w*[^.]{0,60}(?:врезал\w*|сел\w*\s+на\s+мель|столкнул\w*)', re.I), ('social', 'climate'), 'economy'),
+    (re.compile(r'(?:солдат|военнослужащ|военн\w+)\w*\s+убит|убит\w*\s+(?:солдат|военнослужащ)', re.I), ('social',), 'geopolitics'),
+]
+_A19_CAP = [
+    (re.compile(r'^Расследование ООН|^ООН обеспокоен|[—:-]\s*отч[её]т\s*$|:\s*отч[её]т\b', re.I), 65),
+    (re.compile(r'^Мины или ракеты|Что стоит за', re.I), 65),
+    (re.compile(r'стал\w*\s+опасно\s+спокойн|может подорожать на', re.I), 55),
+]
+_A19_FLOOR = [(re.compile(r'[Ии]нфляци\w*\s+в\s+России\s+(?:достигла|составила|ускорилась)', re.I), 58)]
+# ночная атака БПЛА на регионы России без жертв в заголовке: одна карточка на дату, не выше 75
+_A19_DRONE_NIGHT = re.compile(r'(?:регион\w*\s+Росси\w*|российск\w+\s+регион\w*|над регионами РФ)[^.]{0,80}(?:БПЛА|дрон|беспилот)'
+                              r'|(?:БПЛА|дрон\w*|беспилотник\w*)[^.]{0,80}(?:регион\w*\s+Росси|российск\w+\s+регион|над регионами РФ)', re.I)
+_A19_TOLL_WORDS = re.compile(r'погиб|убит|ранен|пострадал|жертв', re.I)
+# точечные склейки одной истории (одна карточка - с наибольшим индексом)
+_A19_GROUPS = [
+    re.compile(r'мигрант\w*[^.]{0,100}Мавритани|Мавритани\w*[^.]{0,100}мигрант', re.I),
+    re.compile(r'(?:[Гг]осдолг\w*|государственн\w+\s+долг\w*)[^.]{0,60}20\s*% ВВП[^.]{0,60}Путин', re.I),
+    re.compile(r'^Рубль ослаб: 8\d|^Доллар подскочил выше 8\d рубл', re.I),
+    re.compile(r'Канад\w*[^.]{0,80}(?:кибератак|взлом)|(?:кибератак|взлом)\w*[^.]{0,80}Канад', re.I),
+    re.compile(r'ВИЧ-инфекци', re.I),
+    re.compile(r'оспу?\w*\s+обезьян[^.]{0,60}Подмосков|Подмосков\w*[^.]{0,60}оспу?\w*\s+обезьян', re.I),
+    re.compile(r'Глобальная температура: \+2|Ноябрь стал первым месяцем, который превысил порог потепления', re.I),
+    re.compile(r'Калифорни\w*[^.]{0,60}(?:ливн|наводн|затоп|шторм)|Лос-Андж\w*[^.]{0,80}(?:наводн|шторм|ливн)|(?:шторм|ливн|наводн)\w*[^.]{0,60}(?:Калифорни|Лос-Андж)', re.I),
+]
+_A19_STOP = set('заявил заявила сообщи сообща россии россий страны против результ процен который которы может должна будет теперь только около более менее после также годово тысяч миллио миллиа данных ранее'.split())
+
+def _a19_geo(e, c2, reg, la, lo, cru, why):
+    if str(e.get('primary_country') or '') != c2:
+        _gr9_set(e, c2, reg, la, lo, why, sync=True)
+    e['lat'], e['lng'], e['region'] = la, lo, reg
+    e['country_code'] = c2; e['primary_country'] = c2; e['event_country'] = c2; e['country_ru'] = cru; e['is_global'] = False
+    g = e.get('geo')
+    if isinstance(g, dict): g.update({'lat': la, 'lng': lo, 'region': reg, 'country': c2, 'country_ru': cru, 'primary': c2})
+
+def _a19_nums(t):
+    t = re.sub(r'(\d)\s(?=\d{3}\b)', r'\1', t or '')
+    out = set()
+    for m in re.finditer(r'\d+(?:[.,]\d+)?', t):
+        try: v = float(m.group(0).replace(',', '.'))
+        except Exception: continue
+        if 2020 <= v <= 2035 or v < 2: continue
+        out.add(str(int(v)) if v >= 10 else m.group(0).replace(',', '.'))
+    return out
+
+def _a19_stems(t):
+    return {w.lower()[:6] for w in re.findall(r'[А-Яа-яЁёA-Za-z]{6,}', t or '')} - _A19_STOP
+
+def _feed_audit19_0212(events):
+    if not FEED_AUDIT19_0212: return {}
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _merge(h, ej, tag):
+        ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+        ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit19', 'why': tag, 'keep': h.get('id')})
+        ej['merged_into'] = h.get('id'); inc('A19_MERGE')
+        h.setdefault('also_reported_by', [])
+        if ej.get('source') and ej.get('source') not in h['also_reported_by']:
+            h['also_reported_by'].append(ej.get('source'))
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''; sev = e.get('severity') or 0
+            if _A19_HIDE.search(t):
+                e['feed_visible'] = False; e['hide_reason'] = 'below_feed_threshold'
+                e.setdefault('hide_reasons', []).append({'code': 'below_feed_threshold', 'src': 'audit19', 'why': 'шум'})
+                inc('A19_HIDE'); continue
+            if _A19_CTX.search(t):
+                _a3_ctx(e, 'A19 заявление без события / очерк / бюллетень'); inc('A19_CTX'); continue
+            m = _A19_COAST_RX.search(t)
+            if m:
+                c2, cru, la, lo = _A19_COAST[m.group(1)]
+                if _cc(e) != c2: _a19_geo(e, c2, cru, la, lo, cru, 'AUDIT19_GEO: у берегов'); inc('A19_GEO')
+            else:
+                m = _A19_MFA_RX.search(t)
+                if m:
+                    c2, cru, la, lo = _A19_MFA[m.group(1)]
+                    if _cc(e) != c2: _a19_geo(e, c2, cru, la, lo, cru, 'AUDIT19_GEO: МИД страны'); inc('A19_GEO')
+                else:
+                    for rx, c2, reg, la, lo, cru in _A19_GEO:
+                        if rx.search(t):
+                            if _cc(e) != c2: _a19_geo(e, c2, reg, la, lo, cru, 'AUDIT19_GEO'); inc('A19_GEO')
+                            break
+            if _cc(e) == '' and e.get('domain') == 'economy' and _A19_RU_ECO.search(t):
+                _a19_geo(e, 'RU', 'Россия', 55.75, 37.62, 'Россия', 'AUDIT19_GEO: экономика России'); inc('A19_GEO')
+            for rx, reg, la, lo in _A19_REGION:
+                if rx.search(t) and _cc(e):
+                    if reg: _a18_global(e); e['is_global'] = False; e['region'] = reg; e['lat'], e['lng'] = la, lo
+                    else: _a18_global(e)
+                    inc('A19_REGION'); break
+            for rx, frm, to in _A19_DOM:
+                if rx.search(t) and e.get('domain') in frm:
+                    e['domain_audit3_from'] = e.get('domain'); e['domain'] = to; e['domain_lock'] = 'A19_DOM'; inc('A19_DOM'); break
+            for rx, cap in _A19_CAP:
+                if rx.search(t) and sev > cap:
+                    e['severity_audit3_from'] = sev; e['severity'] = cap; sev = cap; inc('A19_CAP'); break
+            for rx, fl in _A19_FLOOR:
+                if rx.search(t) and sev < fl:
+                    e['severity_audit3_from'] = sev; e['severity'] = fl; sev = fl; inc('A19_FLOOR'); break
+            if e.get('domain') == 'geopolitics' and _cc(e) == 'RU' and _A19_DRONE_NIGHT.search(t) and not _A19_TOLL_WORDS.search(t) and sev > 75:
+                e['severity_audit3_from'] = sev; e['severity'] = 75; inc('A19_DRONE_CAP')
+        except Exception:
+            continue
+    live = lambda: [e for e in vis if e.get('feed_visible') is not False]
+    # ночные атаки БПЛА на регионы России: одна карточка на дату
+    try:
+        by = {}
+        for e in live():
+            if e.get('domain') == 'geopolitics' and _cc(e) == 'RU' and _A19_DRONE_NIGHT.search(e.get('title') or '') \
+                    and not _A19_TOLL_WORDS.search(e.get('title') or ''):
+                by.setdefault(str(e.get('date'))[:10], []).append(e)
+        for v in by.values():
+            if len(v) < 2: continue
+            v.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('title') or ''))); h = v[0]
+            for ej in v[1:]: _merge(h, ej, 'ночь БПЛА')
+    except Exception:
+        pass
+    # точечные склейки одной истории (+-1 сутки)
+    try:
+        for rx in _A19_GROUPS:
+            g = [e for e in live() if rx.search(e.get('title') or '')]
+            if len(g) < 2: continue
+            g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('title') or ''))); h = g[0]
+            for ej in g[1:]:
+                a, b = _d(h), _d(ej)
+                if a and b and abs((a - b).days) > 1: continue
+                _merge(h, ej, 'одна история')
+    except Exception:
+        pass
+    # общее правило: одна страна, +-1 сутки, общее число и общее слово (не удары - для них свои склейки)
+    try:
+        L = live()
+        for i, a in enumerate(L):
+            if a.get('feed_visible') is False: continue
+            ta = a.get('title') or ''
+            if _A5_ATTACK.search(ta) or re.search(r'БПЛА|дрон|беспилот', ta, re.I): continue
+            na, sa = _a19_nums(ta), _a19_stems(ta)
+            if not na: continue
+            for b in L[i + 1:]:
+                if b.get('feed_visible') is False or _cc(a) != _cc(b) or not _cc(a): continue
+                tb = b.get('title') or ''
+                if _A5_ATTACK.search(tb) or re.search(r'БПЛА|дрон|беспилот', tb, re.I): continue
+                da, db = _d(a), _d(b)
+                if not da or not db or abs((da - db).days) > 1: continue
+                if (na & _a19_nums(tb)) and (sa & _a19_stems(tb)):
+                    h, ej = (a, b) if (a.get('severity') or 0) >= (b.get('severity') or 0) else (b, a)
+                    _merge(h, ej, 'число и слово')
+                    if h is b: break
+    except Exception:
+        pass
+    print('  [FEED_AUDIT19_0212] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -35401,6 +35596,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit18_3011(enriched["events"])    # FEED_AUDIT18_3011: индекс, дубли, гео, шум 30.11 16:13
+            except Exception:
+                pass
+            try:
+                _feed_audit19_0212(enriched["events"])    # FEED_AUDIT19_0212: шум, гео, индексы, домены, дубли 02.12
             except Exception:
                 pass
             try:
