@@ -79,6 +79,21 @@ m = {"written_at": now, "run_id": run, "public_sha": sha,
      "paths": {p: stat(p) for p in paths}}
 m["total_files"] = sum(v["files"] for v in m["paths"].values())
 m["total_bytes"] = sum(v["bytes"] for v in m["paths"].values())
+# D2 (02.12.2026): режим восстановления этого прогона и потерянные публикации - явно в манифесте,
+# при lagged - отдельной строкой в журнал восстановления (только дописывается).
+m["restore_mode"] = os.environ.get("PRIVATE_RESTORE", "ok")
+if m["restore_mode"] == "lagged":
+    m["restore_lag"] = os.environ.get("RESTORE_LAG", "")
+    m["restore_from_public_sha"] = os.environ.get("RESTORE_FROM", "")
+    m["restore_lost_publications"] = [x for x in os.environ.get("RESTORE_LOST", "").split(",") if x]
+    jp = os.path.join(work, "docs/_restore_journal.jsonl")
+    seen = open(jp, encoding="utf-8").read() if os.path.exists(jp) else ""
+    if ('"run_id": "%s"' % run) not in seen or ('"to_public_sha": "%s"' % sha) not in seen:   # повтор прогона не дублирует строку
+      with open(jp, "a", encoding="utf-8") as jf:
+        jf.write(json.dumps({"t": now, "run_id": run, "mode": "lagged", "lag": m["restore_lag"],
+                             "from_public_sha": m["restore_from_public_sha"], "to_public_sha": sha,
+                             "lost_publications": m["restore_lost_publications"],
+                             "note": "платные расчёты потерянных публикаций не восстанавливаются"}, ensure_ascii=False) + "\n")
 json.dump(m, open(os.path.join(work, "docs/_private_write.json"), "w"), ensure_ascii=False, indent=1)
 print("  [private] к записи: %d файлов, %.1f МБ" % (m["total_files"], m["total_bytes"] / 1e6))
 PY
@@ -89,8 +104,16 @@ PY
   if git diff --cached --quiet; then echo "  [private] нет изменений"; exit 0; fi
   git commit -q -m "Прогон $NOW · public ${PUB_SHA:0:7}"
   if git push -q origin HEAD:main >/dev/null 2>&1; then
-    echo "  [private] записано: $(git rev-parse --short HEAD), public ${PUB_SHA:0:7}"
-    exit 0
+    # D2 (02.12.2026): запись считается подтверждённой, только если коммит есть в main приватного
+    # и манифест в нём - этого прогона. Иначе - ошибка (PREMIUM не станет OK).
+    LOCAL=$(git rev-parse HEAD)
+    if git fetch -q --depth=20 origin main >/dev/null 2>&1 && git merge-base --is-ancestor "$LOCAL" FETCH_HEAD 2>/dev/null \
+       && [ "$(git show "$LOCAL:docs/_private_write.json" 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin).get("public_sha",""))')" = "$PUB_SHA" ]; then
+      echo "  [private] записано и проверено: $(git rev-parse --short HEAD), public ${PUB_SHA:0:7}"
+      exit 0
+    fi
+    echo "::error::[private] push прошёл, но коммит не подтверждён в main приватного - премиум не считается записанным"
+    exit 1
   fi
   echo "  [private] push отклонён (попытка $attempt), повтор"
   cd - >/dev/null

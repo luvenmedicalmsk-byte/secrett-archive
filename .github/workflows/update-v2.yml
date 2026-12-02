@@ -107,13 +107,20 @@ jobs:
             rm -rf "$D"; free_only '[RESTORE] {"status":"error","error":"private_clone_failed"}'
           fi
           set +e
-          python3 scripts/restore_private.py "$D/priv"
+          # D2 (02.12.2026, решение Мии): ограниченное восстановление при отставании приватного не больше
+          # чем на 3 публикации (lagged). Откат: D2_MAX_LAG=0.
+          D2_MAX_LAG=3 D2_MAX_AGE_MIN=120 python3 scripts/restore_private.py "$D/priv"
           RC=$?
           set -e
           rm -rf "$D"
           if [ "$RC" != "0" ]; then free_only "[RESTORE] код $RC"; fi
-          grep -q '^PRIVATE_RESTORE=ok$' "$GITHUB_ENV" || free_only '[RESTORE] режим ok не подтверждён скриптом'
-          echo "[RESTORE] mode=ok"
+          if grep -q '^PRIVATE_RESTORE=lagged$' "$GITHUB_ENV"; then
+            echo "::warning::P0 D2: приватный отставал, восстановлено в режиме lagged - потерянные публикации записаны в журнал"
+            echo "[RESTORE] mode=lagged"
+          else
+            grep -q '^PRIVATE_RESTORE=ok$' "$GITHUB_ENV" || free_only '[RESTORE] режим ok не подтверждён скриптом'
+            echo "[RESTORE] mode=ok"
+          fi
 
       - name: Настройка Python
         uses: actions/setup-python@v5
@@ -633,7 +640,7 @@ jobs:
           fi
           case "${PRIVATE_RESTORE:-none}" in
             ok)        : ;;
-            lagged)    PREM="ALERT - ручное восстановление с отставанием приватного (lagged)"; FAIL=1 ;;
+            lagged)    PREM="ALERT - восстановлено с отставанием приватного (lagged ${RESTORE_LAG:-?}), потеряно публикаций: ${RESTORE_LAG:-?}"; FAIL=1 ;;
             free_only) PREM="CRITICAL - премиум-контур остановлен (free_only)"; FAIL=1 ;;
             *)         PREM="CRITICAL - восстановление из приватного не подтверждено"; FAIL=1 ;;
           esac
@@ -651,6 +658,8 @@ jobs:
               *)        [ "$FREE" = "OK" ] && FREE="DEGRADED - срез снимка стран не обновлён (${FREE_SNAPSHOT:-missing})"; FAIL=1 ;;
             esac
           fi
+          # D2: статус премиума - в Telegram alert (переход в lagged, подтверждённая запись, отказ)
+          { echo "P0_PREM=${PREM%%:*}"; echo "P0_WRITE=${PRIVATE_WRITE:-skipped}"; } >> "$GITHUB_ENV"
           echo "[P0] SECURITY: $SEC"
           echo "[P0] PREMIUM:  $PREM  (restore=${PRIVATE_RESTORE:-none} write=${PRIVATE_WRITE:-skipped})"
           echo "[P0] FREE:     $FREE  (publish=${PUBLISH_STATUS:-none} snapshot=${FREE_SNAPSHOT:-missing})"
@@ -712,6 +721,12 @@ jobs:
             echo "Telegram secrets не настроены"
             exit 0
           fi
-          MSG="⚠ Архив Pipeline Failed%0ARun: ${{ github.run_number }}%0ATime: $(date -u '+%Y-%m-%d %H:%M UTC')%0AParser: ${{ steps.parser.outcome }} / Snapshot: ${{ steps.snapshot.outcome }}%0Ahttps://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          case "${PRIVATE_RESTORE:-}:${P0_WRITE:-}" in
+            lagged:ok)   PST="Премиум восстановлен с отставанием (lagged ${RESTORE_LAG:-?}), запись подтверждена; потеряно публикаций: ${RESTORE_LAG:-?}" ;;
+            lagged:*)    PST="Премиум: восстановление lagged, запись НЕ подтверждена" ;;
+            free_only:*) PST="Премиум остановлен (free_only): автовосстановление невозможно или исчерпано" ;;
+            *)           PST="Премиум: ${P0_PREM:-?}" ;;
+          esac
+          MSG="⚠ Архив Pipeline Failed%0ARun: ${{ github.run_number }}%0ATime: $(date -u '+%Y-%m-%d %H:%M UTC')%0AParser: ${{ steps.parser.outcome }} / Snapshot: ${{ steps.snapshot.outcome }}%0A${PST}%0Ahttps://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           curl -s -X POST "https://api.telegram.org/bot${TG_TOKEN}/sendMessage" \
             -d "chat_id=${TG_CHAT}&text=${MSG}" > /dev/null
