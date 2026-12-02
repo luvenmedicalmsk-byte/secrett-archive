@@ -407,7 +407,7 @@ jobs:
             echo "FREE_SNAPSHOT=stale" >> "$GITHUB_ENV"; }
 
       - name: Коммит и публикация
-        if: env.PRIVATE_RESTORE == 'ok' || env.PRIVATE_RESTORE == 'free_only'   # P0 D1: бесплатное публикуется в любом режиме восстановления; премиум в приватный пишется только при ok
+        if: env.PRIVATE_RESTORE == 'ok' || env.PRIVATE_RESTORE == 'lagged' || env.PRIVATE_RESTORE == 'free_only'   # D2 02.12: и при lagged. P0 D1: бесплатное публикуется в любом режиме восстановления; премиум в приватный пишется только при ok
         run: |
           git config user.name "archive-bot"
           git config user.email "bot@secrett-archive.com"
