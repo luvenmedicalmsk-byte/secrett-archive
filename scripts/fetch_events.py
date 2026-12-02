@@ -32186,6 +32186,94 @@ def _feed_audit19_0212(events):
     print('  [FEED_AUDIT19_0212] %s' % stat)
     return stat
 
+# 02.12.2026 · FEED_AUDIT20_0212 (аудит ленты 02.12 19:08, решение Мии «Исправляй»): гео, дубли, шум, потолки.
+# Откат: FEED_AUDIT20_0212 = False.
+FEED_AUDIT20_0212 = True
+_A20_GEO = [
+    (re.compile(r'землетрясени\w*[^.]{0,80}Аляск|у берегов Аляски', re.I), 'US', 'Аляска', 61.22, -149.90, 'США'),
+    (re.compile(r'Расув\w*|\bНепал\w*', re.I), 'NP', 'Непал', 27.72, 85.32, 'Непал'),
+    (re.compile(r'[Хх]усит\w*[^.]{0,80}йеменск', re.I), 'YE', 'Йемен', 15.35, 44.21, 'Йемен'),
+    (re.compile(r'(?:дрон|беспилот|БПЛА)\w*[^.]{0,80}Кувейт|Кувейт\w*[^.]{0,80}(?:дрон|беспилот|БПЛА)', re.I), 'KW', 'Кувейт', 29.37, 47.98, 'Кувейт'),
+    (re.compile(r'санкци\w*\s+(?:против|с|в отношении)\s+Азербайджан', re.I), 'AZ', 'Азербайджан', 40.41, 49.87, 'Азербайджан'),
+    (re.compile(r'мигрант\w*[^.]{0,100}из\s+Сенегала', re.I), 'SN', 'Сенегал', 14.69, -17.44, 'Сенегал'),
+    (re.compile(r'Атырауск\w*\s+НПЗ', re.I), 'KZ', 'Атырау', 47.11, 51.92, 'Казахстан'),
+]
+# общеевропейское без страны
+_A20_EUROPE = re.compile(r'^Европа\s+(?:расходует|сокращает|наращивает|теряет)|запас\w*\s+газа\s+в\s+Европе', re.I)
+# шум: PR ведомств, протокольные соглашения, опросы и отчёты о ходе программ -> контекст
+_A20_CTX = re.compile(r'глобально\s+значим\w*\s+центр|центр\w*\s+экспертизы|соглашени\w*\s+о\s+сотрудничеств'
+                      r'|^Опрос\s+о\b|\(HAUS\)|[Тт]р[её]хмесячн\w+\s+отч[её]т|[Оо]тч[её]т\s+о\s+(?:реакции|ходе|прогрессе)'
+                      r'|^Иранский дрон,?\s+(?:который\s+)?убил\w*\s+6\s+солдат', re.I)
+# заявления и мнения: потолок 55
+_A20_OPINION = re.compile(r'[—:,]\s*(?:Путин|Рубио|Песков|Захарова|Лавров|Трамп|Макрон|Мерц|Стармер)\s*$'
+                          r'|^[Бб]ывш\w+\s+(?:посол|министр|генерал|советник)|^ЕС:\s+Защитите', re.I)
+_A20_OPINION_SRC = re.compile(r'^(?:Amnesty|Human Rights Watch|HRW)', re.I)
+# пересказ СМИ без удара и жертв: потолок 65
+_A20_MEDIA = re.compile(r'[—,]\s*(?:The\s+\w+|Bloomberg|AFP|Reuters|Politico|CNN|NYT|WSJ|СМИ)\s*$')
+_A20_HARD = re.compile(r'удар|атак|взрыв|разруш|погиб|убит|ранен|пострадал|жертв', re.I)
+# плановые работы: потолок 40
+_A20_ROUTINE = re.compile(r'начал\w*\s+(?:плановое\s+)?обслуживани|плановы\w+\s+(?:ремонт|обслуживани)', re.I)
+# склейки одной истории (+-1 сутки, одна карточка с наибольшим индексом)
+_A20_GROUPS = [
+    re.compile(r'автобусн\w+\s+станц|автовокзал|автостанц', re.I),
+    re.compile(r'мост\w*[^.]{0,80}Черкасс|Черкасс\w*[^.]{0,80}мост|мост\w*\s+через\s+(?:реку\s+)?Днепр', re.I),
+    re.compile(r'(?:военн\w+\s+преступлен|преступлени\w+\s+против\s+человечн)[^.]{0,160}(?:Израил|Ливан)'
+               r'|(?:Израил|Ливан)[^.]{0,160}(?:военн\w+\s+преступлен|преступлени\w+\s+против\s+человечн)', re.I),
+    re.compile(r'(?:ЮНИСЕФ|UNICEF)[^.]{0,160}Мьянм|Мьянм\w*[^.]{0,160}(?:ЮНИСЕФ|UNICEF)', re.I),
+]
+
+def _feed_audit20_0212(events):
+    if not FEED_AUDIT20_0212: return {}
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _cap(e, v, k):
+        if (e.get('severity') or 0) > v:
+            e['severity_audit3_from'] = e.get('severity'); e['severity'] = v; inc(k)
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''
+            for rx, c2, reg, la, lo, cru in _A20_GEO:
+                if rx.search(t):
+                    if _cc(e) != c2: _a19_geo(e, c2, reg, la, lo, cru, 'AUDIT20_GEO'); inc('A20_GEO')
+                    break
+            if _A20_EUROPE.search(t) and _cc(e):
+                _a18_global(e); e['is_global'] = False; e['region'] = 'Европа'; e['lat'], e['lng'] = 50.0, 10.0; inc('A20_GEO_EU')
+            if _A20_CTX.search(t):
+                _a3_ctx(e, 'A20 PR / соглашение / отчёт о ходе / повтор скрытой истории'); inc('A20_CTX'); continue
+            if _A20_OPINION.search(t) or _A20_OPINION_SRC.search(str(e.get('source') or '')):
+                _cap(e, 55, 'A20_CAP_OPINION')
+            elif _A20_MEDIA.search(t) and not _A20_HARD.search(t):
+                _cap(e, 65, 'A20_CAP_MEDIA')
+            if _A20_ROUTINE.search(t):
+                _cap(e, 40, 'A20_CAP_ROUTINE')
+        except Exception:
+            continue
+    live = lambda: [e for e in vis if e.get('feed_visible') is not False]
+    try:
+        for rx in _A20_GROUPS:
+            g = [e for e in live() if rx.search(e.get('title') or '')]
+            if len(g) < 2: continue
+            g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('title') or ''))); h = g[0]
+            for ej in g[1:]:
+                a, b = _d(h), _d(ej)
+                if a and b and abs((a - b).days) > 1: continue
+                ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit20', 'why': 'одна история', 'keep': h.get('id')})
+                ej['merged_into'] = h.get('id'); inc('A20_MERGE')
+                h.setdefault('also_reported_by', [])
+                if ej.get('source') and ej.get('source') not in h['also_reported_by']:
+                    h['also_reported_by'].append(ej.get('source'))
+    except Exception:
+        pass
+    print('  [FEED_AUDIT20_0212] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -35600,6 +35688,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit19_0212(enriched["events"])    # FEED_AUDIT19_0212: шум, гео, индексы, домены, дубли 02.12
+            except Exception:
+                pass
+            try:
+                _feed_audit20_0212(enriched["events"])    # FEED_AUDIT20_0212: гео, дубли, шум, потолки 02.12 19:08
             except Exception:
                 pass
             try:
