@@ -30864,6 +30864,12 @@ def _ag_gaz():
             _AG_GAZ = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'geo', 'alert_gaz.json'), encoding='utf-8'))
         except Exception:
             _AG_GAZ = {}
+        # ALERT_GEO_0312C: уезды, районы и города Китая (cpca + pypinyin, 03.12.2026) поверх GeoNames - иначе предупреждения CMA уходят в Пекин
+        try:
+            _cn = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'geo', 'cn_counties.json'), encoding='utf-8'))
+            _AG_GAZ.setdefault('CN', {}).update(_cn)
+        except Exception:
+            pass
     return _AG_GAZ
 _AG_TR = dict(zip('абвгдеёжзийклмнопрстуфхцчшщъыьэюя', ['a','b','v','g','d','e','e','zh','z','i','y','k','l','m','n','o','p','r','s','t','u','f','kh','ts','ch','sh','shch','','y','','e','yu','ya']))
 _AG_STOP = {'kreis','landkreis','stadt','stadtkreis','region','district','area','county','provincia','province','prov','di','de','del','della','des','du','la','le','el','okres','powiat','judetul','departement','canton','bezirk','gemeinde','municipality','municipio','of','the','and','zone','zona','coast','coastal','inland','north','south','east','west','northern','southern','eastern','western','central','nord','sud','ost','est','ouest','west','alta','bassa','alto','bajo','upper','lower','mountains','mountain','plain','valley','islands','island','sea','gulf','bay','lake','river','city','rayon','oblast','krai','raion','ilce','il','entire','governorate','warning','areas','aviso','para','as','for','issued','par','pour','region','regione','comarca','kanton','landes','gebiet','obere','unterer','oberer'}
@@ -32307,6 +32313,67 @@ def _feed_audit20_0212(events):
     except Exception:
         pass
     print('  [FEED_AUDIT20_0212] %s' % stat)
+    return stat
+
+# 03.12.2026 · FEED_AUDIT21_0312 (аудит ленты 03.12 13:00, решение Мии «Делай»): дубли, шум, домены, потолки, числа.
+# Откат: FEED_AUDIT21_0312 = False.
+FEED_AUDIT21_0312 = True
+_A21_CTX = re.compile(r'трофе\w+\s+продолжают|чемпионат\w* мира по|\bфутбол\w*|\bтеннис\w*'
+                      r'|один сертификат по-прежнему|инвестиционн\w+ стратеги\w+ на 20\d\d'
+                      r'|продлить часы торговли|горький урожай долгов|объявляет о тр[её]х выходах', re.I)
+_A21_DOM = [
+    (re.compile(r'(?:синего|синее|красного|красное)\s+[«\'"]?цунами|DIGNIDAD', re.I), 'geopolitics'),
+    (re.compile(r'платежн\w+ карт|\bCVV\b|кардинг', re.I), 'technology'),
+    (re.compile(r'блокирует расследование|блокировал расследование', re.I), 'social'),
+]
+_A21_CAP60 = re.compile(r'вакцин\w*[^.]{0,80}(?:испытани|одобрен)|клинически\w+ испытани|блокирует расследование', re.I)
+_A21_GROUPS = [
+    re.compile(r'22 пострадал\w*[^.]{0,40}Киев|удар\w* по Киеву[^.]{0,20}22|Атака на Киев: почти четыре десятка', re.I),
+    re.compile(r'мост в Черкассах|Мощные взрывы на Украине: нанесены удары по энергообъектам', re.I),
+    re.compile(r'Непал\w*[^.]{0,80}(?:3 ?915|3,9 тыс|пропавших без вести|признал\w* погибшими)', re.I),
+    re.compile(r'шторм\w*[^.]{0,80}Газ[аеуы]|Газ[аеуы][^.]{0,80}шторм', re.I),
+]
+def _feed_audit21_0312(events):
+    if not FEED_AUDIT21_0312: return {}
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''
+            if _A21_CTX.search(t):
+                _a3_ctx(e, 'A21 спорт / реклама / сломанный перевод'); inc('A21_CTX'); continue
+            for rx, to in _A21_DOM:
+                if rx.search(t) and e.get('domain') != to:
+                    e['domain_audit3_from'] = e.get('domain'); e['domain'] = e['canon_domain'] = to; inc('A21_DOM'); break
+            if _A21_CAP60.search(t) and (e.get('severity') or 0) > 60:
+                e['severity_audit3_from'] = e.get('severity'); e['severity'] = 60; inc('A21_CAP60')
+            t2 = re.sub(r'(?<![\d,.])(\d{1,3}),(\d{3})(?![\d,])', r'\1 \2', t)
+            if t2 != t: e['title'] = t2; inc('A21_NUM')
+        except Exception:
+            continue
+    live = lambda: [e for e in vis if e.get('feed_visible') is not False]
+    try:
+        for rx in _A21_GROUPS:
+            g = [e for e in live() if rx.search(e.get('title') or '')]
+            if len(g) < 2: continue
+            g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('title') or ''))); h = g[0]
+            for ej in g[1:]:
+                a, b = _d(h), _d(ej)
+                if a and b and abs((a - b).days) > 1: continue
+                ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+                ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit21', 'why': 'одна история', 'keep': h.get('id')})
+                ej['merged_into'] = h.get('id'); inc('A21_MERGE')
+                h.setdefault('also_reported_by', [])
+                if ej.get('source') and ej.get('source') not in h['also_reported_by']:
+                    h['also_reported_by'].append(ej.get('source'))
+    except Exception:
+        pass
+    print('  [FEED_AUDIT21_0312] %s' % stat)
     return stat
 
 def _ru_pin_2611(events):
@@ -35727,6 +35794,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit20_0212(enriched["events"])    # FEED_AUDIT20_0212: гео, дубли, шум, потолки 02.12 19:08
+            except Exception:
+                pass
+            try:
+                _feed_audit21_0312(enriched["events"])    # FEED_AUDIT21_0312: дубли, шум, домены, потолки, числа 03.12
             except Exception:
                 pass
             try:
