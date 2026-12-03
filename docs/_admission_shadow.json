@@ -1,20 +1,20 @@
 {
-  "generated": "2026-12-03T22:07:39Z",
+  "generated": "2026-12-03T22:27:53Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
     "PASS_FACT": 1062,
     "DENY_BACKGROUND": 9,
-    "UNMATCHED": 267,
+    "UNMATCHED": 269,
     "DENY_COMMENTARY": 230,
     "DENY_FEATURE": 3,
     "DENY_STATE_ONLY": 2
   },
   "kpi": {
-    "processes_total": 1573,
+    "processes_total": 1575,
     "matched": 1306,
-    "unmatched": 267,
-    "coverage_pct": 83.0,
+    "unmatched": 269,
+    "coverage_pct": 82.9,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 81.3,
     "admission_deny_rate": 18.7,
@@ -25,47 +25,50 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 334,
-      "sample": 929,
-      "agreement_pct": 83.6,
-      "decision_agreement_pct": 84.2,
-      "critical_errors": 147,
+      "processes": 337,
+      "sample": 940,
+      "agreement_pct": 83.8,
+      "decision_agreement_pct": 84.5,
+      "critical_errors": 146,
       "truth_ratio_pct": 99.6,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 133,
+        "FACT_EVENT→COMMENTARY": 132,
         "COMMENTARY→FACT_EVENT": 7,
         "BACKGROUND→FACT_EVENT": 7,
-        "BACKGROUND→COMMENTARY": 5
+        "BACKGROUND→COMMENTARY": 5,
+        "STATE_CONFIRMATION→COMMENTARY": 1
       }
     },
     "historical": {
-      "processes": 1573,
-      "sample": 2668,
+      "processes": 1575,
+      "sample": 2670,
       "agreement_pct": 87.0,
       "decision_agreement_pct": 87.3,
-      "critical_errors": 339,
+      "critical_errors": 338,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 300,
+        "FACT_EVENT→COMMENTARY": 299,
         "COMMENTARY→FACT_EVENT": 25,
         "BACKGROUND→FACT_EVENT": 9,
         "BACKGROUND→COMMENTARY": 6,
         "FACT_EVENT→FEATURE": 2,
+        "STATE_CONFIRMATION→COMMENTARY": 1,
         "FACT_EVENT→BACKGROUND": 2,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "FEATURE→COMMENTARY": 1
       }
     },
     "events_stream": {
-      "sample": 567,
-      "agreement_pct": 87.3,
-      "decision_agreement_pct": 88.5,
-      "critical_errors": 65,
+      "sample": 566,
+      "agreement_pct": 87.8,
+      "decision_agreement_pct": 89.2,
+      "critical_errors": 61,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 52,
-        "COMMENTARY→FACT_EVENT": 9,
+        "FACT_EVENT→COMMENTARY": 49,
+        "COMMENTARY→FACT_EVENT": 8,
         "BACKGROUND→COMMENTARY": 6,
         "BACKGROUND→FACT_EVENT": 4,
-        "FEATURE→COMMENTARY": 1
+        "FEATURE→COMMENTARY": 1,
+        "STATE_CONFIRMATION→COMMENTARY": 1
       }
     },
     "gate": {
@@ -76,7 +79,7 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2668,
+    "evidence_sic": 2670,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.9,
@@ -87,18 +90,18 @@
       "deny": 46
     },
     "economy": {
-      "pass": 221,
+      "pass": 222,
       "unmatched": 112,
       "deny": 61
     },
     "climate": {
       "pass": 395,
-      "unmatched": 51,
+      "unmatched": 52,
       "deny": 75
     },
     "technology": {
-      "pass": 124,
-      "unmatched": 27,
+      "pass": 123,
+      "unmatched": 28,
       "deny": 23
     },
     "social": {
@@ -158,7 +161,7 @@
       "title": "Социальный процесс — Китай",
       "domain": "social",
       "severity": 70,
-      "pressure": 34,
+      "pressure": 32,
       "first_seen": "2026-07-17",
       "evidence_count": 1,
       "evidence_classes": {
@@ -1362,13 +1365,6 @@
       "delta": null
     },
     {
-      "signal_id": "soci-социальный-китай-266f",
-      "domain": "social",
-      "legacy": 70,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "soci-социальный-таиланд-65ba",
       "domain": "social",
       "legacy": 45,
@@ -1379,6 +1375,13 @@
       "signal_id": "clim-климатичес-австрали-1fcc",
       "domain": "climate",
       "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "soci-социальный-китай-266f",
+      "domain": "social",
+      "legacy": 70,
       "shadow": null,
       "delta": null
     },
