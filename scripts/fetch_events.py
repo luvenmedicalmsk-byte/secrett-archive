@@ -19208,8 +19208,8 @@ def fetch_global_cap():
 # WMO_ALERTHUB_ON = False: только отчёт docs/_wmo_alerthub_shadow.json, лента не меняется.
 # Откат: WMO_ALERTHUB_ON = False, WMO_ALERTHUB_SHADOW = False.
 # ══════════════════════════════════════════════════════════════════════════════
-WMO_ALERTHUB_ON = True
-WMO_ALERTHUB_SHADOW = True
+WMO_ALERTHUB_ON = False  # WMO_OFF_0312 (03.12.2026, Мия: только временно): сбор зависал, 3 прогона подряд без публикации; вернуть после лимита по времени
+WMO_ALERTHUB_SHADOW = False  # WMO_OFF_0312: временно, вернуть True вместе с ON
 _WMO_SOURCES_URL = 'https://alert-hub-sources.s3.amazonaws.com/json'
 _WMO_BUDGET_S = 100
 _WMO_PER_COUNTRY = 3
