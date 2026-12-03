@@ -19208,8 +19208,8 @@ def fetch_global_cap():
 # WMO_ALERTHUB_ON = False: только отчёт docs/_wmo_alerthub_shadow.json, лента не меняется.
 # Откат: WMO_ALERTHUB_ON = False, WMO_ALERTHUB_SHADOW = False.
 # ══════════════════════════════════════════════════════════════════════════════
-WMO_ALERTHUB_ON = False  # WMO_OFF_0312 (03.12.2026, Мия: только временно): сбор зависал, 3 прогона подряд без публикации; вернуть после лимита по времени
-WMO_ALERTHUB_SHADOW = False  # WMO_OFF_0312: временно, вернуть True вместе с ON
+WMO_ALERTHUB_ON = True  # WMO_DEADLINE_0312 (03.12.2026): возвращён после жёсткого лимита по времени (было WMO_OFF_0312)
+WMO_ALERTHUB_SHADOW = True
 _WMO_SOURCES_URL = 'https://alert-hub-sources.s3.amazonaws.com/json'
 _WMO_BUDGET_S = 100
 _WMO_PER_COUNTRY = 3
@@ -19577,9 +19577,28 @@ def fetch_wmo_alerthub():
         return keep
 
     items = []
-    with _TPE(max_workers=16) as ex:
-        for got in ex.map(_one, sel):
-            items.extend(got)
+    # WMO_DEADLINE_0312: жёсткий общий лимит. Раньше ex.map ждал все ленты, и одна медленная служба
+    # (Малави, 03.12.2026) держала парсер до 20-минутного таймаута шага. Теперь фоновые потоки-демоны,
+    # ожидание не дольше _WMO_BUDGET_S + 20 с; не успевшие ленты пропускаются и не держат выход процесса.
+    import threading as _th, queue as _q
+    _qin, _res = _q.Queue(), []
+    for so in sel: _qin.put(so)
+    def _worker():
+        while True:
+            try: so = _qin.get_nowait()
+            except Exception: return
+            try: _res.append(_one(so))
+            except Exception: pass
+    _ths = [_th.Thread(target=_worker, daemon=True) for _ in range(16)]
+    for t in _ths: t.start()
+    _dl = t0 + _WMO_BUDGET_S + 20
+    for t in _ths: t.join(max(0.0, _dl - time.time()))
+    _late = sum(1 for t in _ths if t.is_alive())
+    if _late:
+        _WMO_LOG['hung_threads'] = _late
+        print(f'  [WARN] WMO Alert Hub: {_late} потоков не уложились в лимит, их ленты пропущены', file=sys.stderr)
+    for got in list(_res):
+        items.extend(got)
     # квота: не больше _WMO_PER_COUNTRY карточек на страну, сначала самые тяжёлые
     by_cc = {}
     for it in sorted(items, key=lambda x: -(x.get('_force_severity') or 0)):
