@@ -32396,6 +32396,164 @@ def _feed_audit21_0312(events):
     print('  [FEED_AUDIT21_0312] %s' % stat)
     return stat
 
+# 04.12.2026 · FEED_AUDIT22_0412 (аудит ленты 04.12 07:07 UTC, решение Мии «Исправляй все», P1-P8).
+# Откат: FEED_AUDIT22_0412 = False.
+FEED_AUDIT22_0412 = True
+# P1: очерки, объяснялки, тренд-статьи, аналитика -> контекст
+_A22_CTX = re.compile(r'к чему (?:уже )?привел[иа]?\b|сталкива\w+ с нехватк\w+|становятся полем битвы|^Суды вс[её] чаще'
+                      r'|этим летом\s*$|пытается оказать давление[^.]{0,80}одновременно'
+                      r'|поставил\w* под угрозу систему шифровани', re.I)
+_A22_MODAL = re.compile(r'\bмо(?:жет|гут)\b|\bспособн\w+\b|\bрискует\b', re.I)
+_A22_REPORT_Q = re.compile(r'[Оо]тч[её]т\w*\s+за\s+(?:перв|втор|трет|четв[её]рт|I|II|III|IV)\w*\s+квартал', re.I)
+# P8: курьёзы и погодный фон -> скрыть
+_A22_NOISE = re.compile(r'Истинная казахстанка|«?вычислили»?\W{0,3}\s+по подаркам|^Зима\s+[^.]{0,30}набирает обороты', re.I)
+# P3: события, ушедшие в фон -> оперативная (только свежие, до 72 ч)
+_A22_EVENT = [
+    (re.compile(r'режим\w*\s+(?:повышенной готовности|ЧС|чрезвычайн)|порыв\w*\s+(?:ветра\s+)?до\s+\d{2}\s*м/с', re.I), None),
+    (re.compile(r'подтвержда\w+\s+(?:утечк|кибератак|взлом)|вымогател\w*[^.]{0,40}требу\w+\s+\$?\d', re.I), 'technology'),
+    (re.compile(r'дефицит\w*\s+топлива|нехватк\w+\s+бензин', re.I), 'economy'),
+]
+# P4: гео
+_A22_GEO = [
+    (re.compile(r'\bNIS\b|[Сс]ербск\w+ нефтян', re.I), 'RS', 'Сербия', 44.79, 20.45, 'Сербия'),
+    (re.compile(r'освободил\w*\s+Чехи', re.I), 'CZ', 'Чехия', 50.08, 14.44, 'Чехия'),
+    (re.compile(r'блокад\w+\s+Калининград', re.I), 'RU', 'Калининградская область', 54.71, 20.51, 'Россия'),
+    (re.compile(r'^Медведев\b', re.I), 'RU', 'Москва', 55.75, 37.62, 'Россия'),
+    (re.compile(r'^Французск\w+\s+(?:регулятор|правительств|министерств|суд|прокуратур)', re.I), 'FR', 'Франция', 48.86, 2.35, 'Франция'),
+    (re.compile(r'Лимассол|Пафос', re.I), 'CY', 'Кипр', 34.68, 33.04, 'Кипр'),
+]
+_A22_GEO_EMPTY = [   # только если страна не определена
+    (re.compile(r'\bГосдум|\bСовет Федерации\b|\bСовфед', re.I), 'RU', 'Москва', 55.75, 37.62, 'Россия'),
+]
+# P5: домены
+_A22_DOM = [
+    (re.compile(r'без крыши над головой|пожар\w*[^.]{0,30}(?:в доме|в квартире|в общежити)|взрыв\w*\s+в\s+лаборатори'
+                r'|(?:сексуальн|гендерн)\w+\s+насили', re.I), 'social'),
+    (re.compile(r'карт\w*\s+рыболовств|рыболовств\w*[^.]{0,60}климат|климат\w*[^.]{0,60}рыболовств', re.I), 'climate'),
+]
+_A22_CRYPTO = re.compile(r'[Бб]иткоин|\bBitcoin\b|\bEthereum\b|\bETH\b|криптовалют|стейблкоин|\bUSDT\b|Toncoin', re.I)
+_A22_CRYPTO_CYBER = re.compile(r'хакер\w*|взломал\w*|взломавш\w*|похищ\w*|украл\w*|уязвимост|кибератак|вредонос', re.I)
+# индексы
+_A22_CAP = [
+    (re.compile(r'сталкива\w+\s+с\s+(?:растущ\w+\s+)?риск', re.I), 80, 'A22_CAP_RISK'),
+    (re.compile(r'продал\w*\s+(?:половину|часть|вс[её])\s+(?:\w+\s+){0,2}биткоин', re.I), 50, 'A22_CAP_SALE'),
+    (re.compile(r'Госдум\w*[^.]{0,20}предложил|предложил\w*[^.]{0,20}Госдум|депутат\w*\s+предложил', re.I), 45, 'A22_CAP_PROPOSAL'),
+    (re.compile(r'(?:запрет|запретит)\w*[^.]{0,60}(?:выкуп|вымогател)', re.I), 58, 'A22_CAP_REG'),
+]
+_A22_TOLL_UP = re.compile(r'(?:число|количество)\s+(?:погибших|жертв)\s+(?:возросло|выросло|увеличилось|достигло)\s+до\s+(\d{2,4})', re.I)
+_A22_ENERGY_MAX = re.compile(r'[Цц]ен\w*\s+на\s+(?:электроэнерги|газ)\w*[^.]{0,50}(?:максимум|рекорд)', re.I)
+# P6/P7: склейки (+-1 сутки)
+_A22_GROUPS = [
+    re.compile(r'Великобритани\w*[^.]{0,80}(?:выкуп|вымогател)', re.I),
+    re.compile(r'[Хх]усит\w*[^.]{0,100}Эр-Рияд|Эр-Рияд\w*[^.]{0,100}[Хх]усит', re.I),
+    re.compile(r'Бенгази[^.]{0,140}Албани|Албани\w*[^.]{0,140}Бенгази', re.I),
+]
+_A22_BTC_LVL = re.compile(r'[Бб]иткоин\w*[^.]{0,40}?(?:ниже|до|выше|упал\w*\s+до|опустил\w*\s+до)?\s*\$?\s*(\d{2,3})(?:[\s ]?000|\s*тыс)', re.I)
+
+def _feed_audit22_0412(events):
+    if not FEED_AUDIT22_0412: return {}
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    _today = datetime.now(timezone.utc).date()
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _age(e):
+        d = _d(e)
+        return (_today - d).days if d else 0
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _cap(e, v, k):
+        if (e.get('severity') or 0) > v:
+            e['severity_audit3_from'] = e.get('severity'); e['severity'] = v; inc(k)
+    def _floor(e, v, k):
+        if (e.get('severity') or 0) < v:
+            e['severity_audit3_from'] = e.get('severity'); e['severity'] = v; inc(k)
+    def _dom(e, to, k):
+        if e.get('domain') != to:
+            e['domain_audit3_from'] = e.get('domain'); e['domain'] = e['canon_domain'] = to; inc(k)
+    vis = [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only')]
+    for e in vis:
+        try:
+            t = e.get('title') or ''; src = str(e.get('source') or ''); sic = e.get('sic_class')
+            # P8 шум -> скрыть
+            if _A22_NOISE.search(t):
+                _hide_mark(e, 'feed_fix_noise'); e.setdefault('audit3', []).append('A22 P8 шум'); inc('A22_NOISE'); continue
+            # P3 фон -> событие (свежие)
+            if sic in ('BACKGROUND', 'COMMENTARY') and _age(e) <= 3:
+                for rx, dom in _A22_EVENT:
+                    if rx.search(t) and (dom is None or e.get('domain') == dom):
+                        e['sic_class_audit3_from'] = sic; e['sic_class'] = 'EVENT'; e['context_only'] = False
+                        e.setdefault('audit3', []).append('A22 P3 событие из фона'); inc('A22_EVENT'); sic = 'EVENT'; break
+            # P2 срок видимости фона и комментариев
+            if sic in ('BACKGROUND', 'COMMENTARY'):
+                lim = 14 if src.startswith('WHO') else 3
+                if _age(e) > lim:
+                    _hide_mark(e, 'context_ttl', '%s %d сут' % (sic, _age(e))); e.setdefault('audit3', []).append('A22 P2 срок видимости'); inc('A22_TTL'); continue
+            if e.get('context_only'):
+                continue
+            # P1 очерки / аналитика / отчёты -> контекст
+            if _A22_CTX.search(t) or (_A3_FEATURE_SRC.search(src) and _A22_MODAL.search(t)) or _A22_REPORT_Q.search(t):
+                if _A22_REPORT_Q.search(t) and re.search(r'насили', t, re.I): _dom(e, 'social', 'A22_DOM')
+                _a3_ctx(e, 'A22 P1 очерк / аналитика / отчёт'); inc('A22_CTX'); continue
+            # P4 гео
+            for rx, c2, reg, la, lo, cru in _A22_GEO:
+                if rx.search(t):
+                    if _cc(e) != c2 or str(e.get('region') or '') != reg:
+                        _a19_geo(e, c2, reg, la, lo, cru, 'AUDIT22_GEO'); inc('A22_GEO')
+                    break
+            else:
+                if not _cc(e):
+                    for rx, c2, reg, la, lo, cru in _A22_GEO_EMPTY:
+                        if rx.search(t): _a19_geo(e, c2, reg, la, lo, cru, 'AUDIT22_GEO'); inc('A22_GEO'); break
+            if re.match(r'^Сейм\b', t) and src.startswith('LSM') and _cc(e) != 'LV':
+                _a19_geo(e, 'LV', 'Латвия', 56.95, 24.11, 'Латвия', 'AUDIT22_GEO'); inc('A22_GEO')
+            # P5 домены
+            for rx, to in _A22_DOM:
+                if rx.search(t): _dom(e, to, 'A22_DOM'); break
+            if e.get('domain') == 'technology' and _A22_CRYPTO.search(t) and not _A22_CRYPTO_CYBER.search(t):
+                _dom(e, 'economy', 'A22_DOM_CRYPTO')
+            # индексы
+            for rx, v, k in _A22_CAP:
+                if rx.search(t): _cap(e, v, k)
+            m = _A22_TOLL_UP.search(t)
+            if m:
+                n = int(m.group(1)); _floor(e, 72 if n >= 50 else 66 if n >= 20 else 0, 'A22_TOLL')
+            if _A22_ENERGY_MAX.search(t): _floor(e, 62, 'A22_ENERGY')
+        except Exception:
+            continue
+    live = lambda: [e for e in vis if e.get('feed_visible') is not False and not e.get('context_only')]
+    def _merge(g, h, why):
+        for ej in g:
+            if ej is h: continue
+            a, b = _d(h), _d(ej)
+            if a and b and abs((a - b).days) > 1: continue
+            ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'
+            ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit22', 'why': why, 'keep': h.get('id')})
+            ej['merged_into'] = h.get('id'); inc('A22_MERGE')
+            h.setdefault('also_reported_by', [])
+            if ej.get('source') and ej.get('source') not in h['also_reported_by']:
+                h['also_reported_by'].append(ej.get('source'))
+    try:
+        for rx in _A22_GROUPS:
+            g = [e for e in live() if rx.search(e.get('title') or '')]
+            if len(g) < 2: continue
+            g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('title') or '')))
+            _merge(g, g[0], 'одна история')
+        # P6 крипто: один актив и один уровень цены
+        bt = {}
+        for e in live():
+            m = _A22_BTC_LVL.search(e.get('title') or '')
+            if m: bt.setdefault(m.group(1), []).append(e)
+        for lvl, g in bt.items():
+            if len(g) < 2: continue
+            g.sort(key=lambda x: (0 if x.get('domain') == 'economy' else 1, -len(x.get('title') or '')))
+            h = g[0]; _dom(h, 'economy', 'A22_DOM_CRYPTO'); _merge(g, h, 'биткоин %s тыс' % lvl)
+    except Exception:
+        pass
+    print('  [FEED_AUDIT22_0412] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -35818,6 +35976,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit21_0312(enriched["events"])    # FEED_AUDIT21_0312: дубли, шум, домены, потолки, числа 03.12
+            except Exception:
+                pass
+            try:
+                _feed_audit22_0412(enriched["events"])    # FEED_AUDIT22_0412: P1-P8 аудита ленты 04.12
             except Exception:
                 pass
             try:
