@@ -1,18 +1,18 @@
 {
-  "generated": "2026-12-04T10:02:56Z",
+  "generated": "2026-12-04T10:17:15Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1050,
+    "PASS_FACT": 1051,
+    "DENY_BACKGROUND": 13,
     "UNMATCHED": 288,
-    "DENY_BACKGROUND": 12,
-    "DENY_COMMENTARY": 224,
+    "DENY_COMMENTARY": 223,
     "DENY_FEATURE": 3,
     "DENY_STATE_ONLY": 2
   },
   "kpi": {
-    "processes_total": 1579,
-    "matched": 1291,
+    "processes_total": 1580,
+    "matched": 1292,
     "unmatched": 288,
     "coverage_pct": 81.8,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
@@ -25,30 +25,30 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 328,
-      "sample": 993,
-      "agreement_pct": 83.5,
-      "decision_agreement_pct": 84.0,
-      "critical_errors": 159,
+      "processes": 334,
+      "sample": 988,
+      "agreement_pct": 83.0,
+      "decision_agreement_pct": 83.6,
+      "critical_errors": 162,
       "truth_ratio_pct": 99.6,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 140,
+        "FACT_EVENT→COMMENTARY": 142,
         "COMMENTARY→FACT_EVENT": 9,
-        "BACKGROUND→FACT_EVENT": 10,
-        "BACKGROUND→COMMENTARY": 5
+        "BACKGROUND→FACT_EVENT": 11,
+        "BACKGROUND→COMMENTARY": 6
       }
     },
     "historical": {
-      "processes": 1579,
-      "sample": 2671,
-      "agreement_pct": 86.8,
-      "decision_agreement_pct": 87.0,
-      "critical_errors": 346,
+      "processes": 1580,
+      "sample": 2658,
+      "agreement_pct": 86.6,
+      "decision_agreement_pct": 86.8,
+      "critical_errors": 350,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 300,
+        "FACT_EVENT→COMMENTARY": 303,
         "COMMENTARY→FACT_EVENT": 27,
-        "BACKGROUND→FACT_EVENT": 14,
-        "BACKGROUND→COMMENTARY": 5,
+        "BACKGROUND→FACT_EVENT": 15,
+        "BACKGROUND→COMMENTARY": 6,
         "FACT_EVENT→FEATURE": 2,
         "FACT_EVENT→BACKGROUND": 2,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
@@ -56,15 +56,15 @@
       }
     },
     "events_stream": {
-      "sample": 563,
-      "agreement_pct": 87.7,
-      "decision_agreement_pct": 88.3,
-      "critical_errors": 66,
+      "sample": 561,
+      "agreement_pct": 86.6,
+      "decision_agreement_pct": 87.7,
+      "critical_errors": 69,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 51,
-        "COMMENTARY→FACT_EVENT": 8,
-        "BACKGROUND→FACT_EVENT": 6,
-        "BACKGROUND→COMMENTARY": 2,
+        "FACT_EVENT→COMMENTARY": 54,
+        "COMMENTARY→FACT_EVENT": 7,
+        "BACKGROUND→COMMENTARY": 5,
+        "BACKGROUND→FACT_EVENT": 7,
         "FEATURE→COMMENTARY": 1,
         "FACT_EVENT→REPORT": 1
       }
@@ -77,10 +77,10 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2671,
+    "evidence_sic": 2658,
     "shadow_title_summary": 4
   },
-  "truth_ratio_pct": 99.9,
+  "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
       "pass": 195,
@@ -94,8 +94,8 @@
     },
     "economy": {
       "pass": 219,
-      "unmatched": 119,
-      "deny": 59
+      "unmatched": 121,
+      "deny": 58
     },
     "technology": {
       "pass": 122,
@@ -103,9 +103,9 @@
       "deny": 23
     },
     "social": {
-      "pass": 124,
-      "unmatched": 37,
-      "deny": 39
+      "pass": 125,
+      "deny": 40,
+      "unmatched": 35
     }
   },
   "deny_impact": [
@@ -144,7 +144,7 @@
       "title": "Эпидемиологический риск — ДР Конго",
       "domain": "social",
       "severity": 70,
-      "pressure": 52,
+      "pressure": 56,
       "first_seen": "2026-07-03",
       "evidence_count": 1,
       "evidence_classes": {
@@ -182,6 +182,21 @@
       },
       "status": "active",
       "causal_links": 2,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "soci-социальный-глобальн-947c",
+      "title": "Социальный процесс",
+      "domain": "social",
+      "severity": 64,
+      "pressure": 72,
+      "first_seen": "2026-06-26",
+      "evidence_count": 2,
+      "evidence_classes": {
+        "BACKGROUND": 2
+      },
+      "status": "active",
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -305,21 +320,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "geop-геополитич-йемен-80af",
-      "title": "Геополитический процесс — Йемен",
-      "domain": "geopolitics",
-      "severity": 60,
-      "pressure": 41,
-      "first_seen": "2026-08-12",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 0,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "soci-миграционн-швейцари-04f1",
       "title": "Социальный процесс — Швейцария",
       "domain": "social",
@@ -331,6 +331,21 @@
         "BACKGROUND": 1
       },
       "status": "fading",
+      "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "geop-геополитич-йемен-80af",
+      "title": "Геополитический процесс — Йемен",
+      "domain": "geopolitics",
+      "severity": 60,
+      "pressure": 41,
+      "first_seen": "2026-08-12",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "dormant",
       "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
@@ -391,7 +406,7 @@
         "COMMENTARY": 1
       },
       "status": "dormant",
-      "causal_links": 1,
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -620,21 +635,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "clim-пожарнаяак-сахалинс-db11",
-      "title": "Климатический сигнал — Сахалинская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 44,
-      "first_seen": "2026-09-18",
-      "evidence_count": 2,
-      "evidence_classes": {
-        "COMMENTARY": 2
-      },
-      "status": "active",
-      "causal_links": 0,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-климатичес-северный-52c4",
       "title": "Климатический сигнал — Северный Ледовитый океан",
       "domain": "climate",
@@ -695,6 +695,21 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
+      "signal_id": "clim-пожарнаяак-сахалинс-db11",
+      "title": "Климатический сигнал — Сахалинская область",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 42,
+      "first_seen": "2026-09-18",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "active",
+      "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
       "signal_id": "clim-климатичес-хакасия-7154",
       "title": "Климатический сигнал — Хакасия",
       "domain": "climate",
@@ -740,21 +755,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "clim-климатичес-калужска-c9c6",
-      "title": "Климатический сигнал — Калужская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 41,
-      "first_seen": "2026-07-05",
-      "evidence_count": 2,
-      "evidence_classes": {
-        "COMMENTARY": 2
-      },
-      "status": "active",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-наводнение-камчатск-e34c",
       "title": "Климатический сигнал — Камчатский край",
       "domain": "climate",
@@ -767,6 +767,21 @@
       },
       "status": "active",
       "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-климатичес-калужска-c9c6",
+      "title": "Климатический сигнал — Калужская область",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 41,
+      "first_seen": "2026-07-05",
+      "evidence_count": 2,
+      "evidence_classes": {
+        "COMMENTARY": 2
+      },
+      "status": "active",
+      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -993,27 +1008,26 @@
       "status": "active",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-климатичес-карачаев-ca73",
-      "title": "Климатический сигнал — Карачаево-Черкесия",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-10-16",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "active",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
   "severity_delta": [
     {
+      "signal_id": "soci-социальный-глобальн-947c",
+      "domain": "social",
+      "legacy": 64,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "soci-социальный-сша-5278",
+      "domain": "social",
+      "legacy": 70,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "soci-эпидемиоло-дрконго-fe53",
       "domain": "social",
       "legacy": 70,
       "shadow": null,
@@ -1037,13 +1051,6 @@
       "signal_id": "econ-экономичес-беларусь-3af9",
       "domain": "economy",
       "legacy": 52,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "soci-эпидемиоло-дрконго-fe53",
-      "domain": "social",
-      "legacy": 70,
       "shadow": null,
       "delta": null
     },
@@ -1097,13 +1104,6 @@
       "delta": null
     },
     {
-      "signal_id": "clim-пожарнаяак-сахалинс-db11",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "econ-финансовый-европа-7bbc",
       "domain": "economy",
       "legacy": 47,
@@ -1146,6 +1146,13 @@
       "delta": null
     },
     {
+      "signal_id": "clim-пожарнаяак-сахалинс-db11",
+      "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "clim-климатичес-хакасия-7154",
       "domain": "climate",
       "legacy": 56,
@@ -1167,14 +1174,14 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-калужска-c9c6",
+      "signal_id": "clim-наводнение-камчатск-e34c",
       "domain": "climate",
       "legacy": 56,
       "shadow": null,
       "delta": null
     },
     {
-      "signal_id": "clim-наводнение-камчатск-e34c",
+      "signal_id": "clim-климатичес-калужска-c9c6",
       "domain": "climate",
       "legacy": 56,
       "shadow": null,
@@ -1419,13 +1426,6 @@
       "delta": null
     },
     {
-      "signal_id": "econ-финансовый-великобр-508f",
-      "domain": "economy",
-      "legacy": 47,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "clim-вулканичес-гватемал-3d27",
       "domain": "climate",
       "legacy": 52,
@@ -1435,8 +1435,8 @@
   ],
   "deny_by_severity": {
     "0-30": 1,
-    "31-50": 127,
-    "51-70": 112,
+    "31-50": 126,
+    "51-70": 113,
     "71-90": 1,
     "91-100": 0
   }
