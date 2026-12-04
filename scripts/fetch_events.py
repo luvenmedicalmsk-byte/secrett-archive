@@ -32554,6 +32554,154 @@ def _feed_audit22_0412(events):
     print('  [FEED_AUDIT22_0412] %s' % stat)
     return stat
 
+# 04.12.2026 · FEED_AUDIT23_0412 (вечерний аудит ленты, решение Мии: Q1-Q8 как ТЗ, по этапам).
+# Этапы - отдельные флаги. Склейка сохраняет все источники и историю уточнений (merged_sources).
+# Киев (4 погибших, 22 / 27 раненых) автоматически НЕ склеивается.
+FEED_AUDIT23_DEDUP = True    # Q1, Q2: склейка одной истории с сохранением источников
+FEED_AUDIT23_GEO = True      # Q6: гео
+FEED_AUDIT23_DOMAIN = False  # Q7: домены
+FEED_AUDIT23_CONF = False    # Q3, Q4, Q5, Q8: контекст, достоверность, индексы
+# Q1/Q2: группы одной истории (событие + место + повод), +-1 сутки
+_A23_STORIES = [
+    ('sarov', re.compile(r'Саров|ядерн\w+\s+(?:центр|исследовательск)\w*[^.]{0,60}(?:взрыв|погиб|ЧП)|(?:взрыв|погиб)\w*[^.]{0,60}ядерн\w+\s+(?:центр|исследовательск)|промплощадк\w+\s+с\s+неядерн', re.I),
+     ('RU', 'Нижегородская область', 54.93, 43.32, 'Россия'), 'social'),
+    ('gaza_flood', re.compile(r'Газ[аеуы]\b[^.]{0,120}(?:наводнен|шторм|ливн)|(?:наводнен|шторм|ливн)\w*[^.]{0,120}\bГаз[аеуы]\b', re.I), None, None),
+    ('ua_children', re.compile(r'(?:[Дд]ет[иейям]\w*)[^.]{0,80}(?:мишен|опасност|жертв)|(?:мишен|опасност)\w*[^.]{0,60}[Дд]ет', re.I), None, None),
+    ('macron_burnham', re.compile(r'Макрон\w*\s+и\s+Бернэ?м|Бернэ?м\w*\s+и\s+Макрон|разговора\s+Макрона', re.I), None, None),
+]
+_A23_STORY_SRC = {'ua_children': re.compile(r'ReliefWeb|UN News|World Vision|UNICEF', re.I)}
+_A23_STORY_CC = {'ua_children': 'UA'}
+# Q6 гео
+_A23_GEO = [
+    (re.compile(r'Национальн\w+\s+банк\w*[^.]{0,60}(?:базов\w+\s+ставк)', re.I), lambda e: 'Vlast' in str(e.get('source') or '') or 'Zakon' in str(e.get('source') or '') or 'Tengri' in str(e.get('source') or ''),
+     ('KZ', 'Казахстан', 43.24, 76.89, 'Казахстан')),
+    (re.compile(r'Республик\w+\s+Конго', re.I), lambda e: 'Демократ' not in (e.get('title') or ''), ('CG', 'Республика Конго', -4.27, 15.28, 'Республика Конго')),
+    (re.compile(r'HydrogenPro', re.I), None, ('NO', 'Норвегия', 59.13, 9.65, 'Норвегия')),
+    (re.compile(r'Генштаба?\s+Польши|Генеральн\w+\s+штаб\w*\s+Польши', re.I), None, ('PL', 'Польша', 52.23, 21.01, 'Польша')),
+]
+_A23_GEO_GLOBAL = re.compile(r'[Нн]ефтян\w+\s+рынк|[Рр]ынк\w+\s+нефти', re.I)
+# Q7 домены
+_A23_DOM = [
+    (re.compile(r'делегаци\w+[^.]{0,40}(?:посредническ|миссией|переговор)|посредническ\w+\s+мисси', re.I), 'geopolitics'),
+    (re.compile(r'расистск\w+\s+(?:атак|нападен|убийств)|[Дд]епутат\w*\s+нашли\s+м[её]ртв|найден\w*\s+м[её]ртв', re.I), 'social'),
+    (re.compile(r'отсрочк\w+\s+по\s+налог|налогов\w+\s+(?:каникул|льгот)|страховым\s+взнос', re.I), 'economy'),
+    (re.compile(r'(?:блэкаут|без\s+света|обесточ)\w*[^.]{0,60}(?:удар|атак|БПЛА|дрон)|(?:удар|атак)\w*[^.]{0,60}(?:блэкаут|обесточ)', re.I), 'geopolitics'),
+]
+# Q3/Q4 аналитика, мнения, призывы -> контекст; курьёзы -> скрыть
+_A23_CTX = re.compile(r'сталкива\w+\s+с\s+растущ\w+\s+угроз|[Рр]ынки\s+разрываются|^[А-ЯЁA-Z][\w\s-]{0,40}(?:офицер|эксперт|аналитик|генерал):'
+                      r'|^С\s+уч[её]том\s+содержани|^ЕС:\s+Защитите|^Защитите\b|стал\w*\s+райским\s+(?:островком|уголком)'
+                      r'|определени\w+\s+грузов\w+\s+брокер|^Роспотребнадзор:\s+в\s+Республике', re.I)
+_A23_SCI_SRC = re.compile(r'^New Scientist', re.I)
+_A23_NOISE = re.compile(r'доставщик\w*[^.]{0,40}(?:мефедрон|наркотик)|(?:книг\w+|посылк\w+)\s+с\s+мефедрон', re.I)
+# Q5 достоверность
+_A23_UNVERIFIED = re.compile(r'(?:украинск|российск|западн)\w*\s+ресурс\w*\s+сообщают|по\s+данным\s+(?:источников|инсайдеров)|якобы|\bвбросил', re.I)
+_A23_GENERIC = re.compile(r'^Мощные\s+взрывы|нанесены\s+удары\s+по\s+энергообъектам\s+и\s+предприятиям', re.I)
+_A23_TG = re.compile(r'^Telegram/', re.I)
+# Q8 блэкаут города
+_A23_BLACKOUT = re.compile(r'полн\w+\s+блэкаут|город\w*\s+полностью\s+обесточ', re.I)
+
+def _feed_audit23_0412(events):
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _cap(e, v, k):
+        if (e.get('severity') or 0) > v:
+            e['severity_audit3_from'] = e.get('severity'); e['severity'] = v; inc(k)
+    def _floor(e, v, k):
+        if (e.get('severity') or 0) < v:
+            e['severity_audit3_from'] = e.get('severity'); e['severity'] = v; inc(k)
+    def _dom(e, to, k):
+        if e.get('domain') != to:
+            e['domain_audit3_from'] = e.get('domain'); e['domain'] = e['canon_domain'] = to; inc(k)
+    def _geo(e, g, k):
+        c2, reg, la, lo, cru = g
+        if _cc(e) != c2 or str(e.get('region') or '') != reg:
+            _a19_geo(e, c2, reg, la, lo, cru, 'AUDIT23_GEO'); inc(k)
+    vis = lambda: [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only')]
+    live = lambda: [e for e in vis() if not e.get('context_only')]
+    # Q3/Q4/Q5/Q8
+    if FEED_AUDIT23_CONF:
+        for e in live():
+            try:
+                t = e.get('title') or ''; src = str(e.get('source') or '')
+                if _A23_NOISE.search(t):
+                    _hide_mark(e, 'feed_fix_noise'); e.setdefault('audit3', []).append('A23 Q4 курьёз'); inc('A23_NOISE'); continue
+                if _A23_CTX.search(t) or (_A23_SCI_SRC.search(src) and _A22_MODAL.search(t)):
+                    if _A23_GEO_GLOBAL.search(t) and FEED_AUDIT23_GEO:
+                        e['country_code'] = e['primary_country'] = ''; e['region'] = 'Глобально'; inc('A23_GEO')
+                    _a3_ctx(e, 'A23 Q3/Q4 аналитика / мнение / призыв'); inc('A23_CTX'); continue
+                if _A23_UNVERIFIED.search(t):
+                    e['confidence_level'] = 'low'; e['confidence_note'] = 'не подтверждено: одно заявление без независимого источника'
+                    _cap(e, 48, 'A23_UNVERIFIED')
+                elif _A23_GENERIC.search(t) and _A23_TG.search(src):
+                    e['confidence_level'] = 'medium'; e['confidence_note'] = 'недостаточно деталей: обобщённая сводка без конкретных объектов'
+                    _cap(e, 70, 'A23_GENERIC')
+                if _A23_BLACKOUT.search(t): _floor(e, 70, 'A23_BLACKOUT')
+            except Exception:
+                continue
+    # Q6
+    if FEED_AUDIT23_GEO:
+        for e in live():
+            try:
+                t = e.get('title') or ''
+                for rx, cond, g in _A23_GEO:
+                    if rx.search(t) and (cond is None or cond(e)):
+                        _geo(e, g, 'A23_GEO'); break
+            except Exception:
+                continue
+    # Q7
+    if FEED_AUDIT23_DOMAIN:
+        for e in live():
+            try:
+                t = e.get('title') or ''
+                for rx, to in _A23_DOM:
+                    if rx.search(t): _dom(e, to, 'A23_DOM'); break
+            except Exception:
+                continue
+    # Q1/Q2: одна карточка, все источники и уточнения сохраняются
+    if FEED_AUDIT23_DEDUP:
+        try:
+            for key, rx, geo, dom in _A23_STORIES:
+                g = [e for e in live() if rx.search(e.get('title') or '')]
+                srx = _A23_STORY_SRC.get(key)
+                if srx: g = [e for e in g if srx.search(str(e.get('source') or ''))]
+                ccx = _A23_STORY_CC.get(key)
+                if ccx: g = [e for e in g if _cc(e) in (ccx, '')]
+                if len(g) < 2: continue
+                g.sort(key=lambda x: (-(x.get('severity') or 0), -len(x.get('title') or '')))
+                clusters = []
+                for e0 in g:
+                    for cl in clusters:
+                        a, b = _d(cl[0]), _d(e0)
+                        if not (a and b) or abs((a - b).days) <= 1: cl.append(e0); break
+                    else:
+                        clusters.append([e0])
+                for cl in clusters:
+                    h = cl[0]
+                    if geo and FEED_AUDIT23_GEO: _geo(h, geo, 'A23_GEO')
+                    if dom and FEED_AUDIT23_DOMAIN: _dom(h, dom, 'A23_DOM')
+                    if len(cl) < 2: continue
+                    ms = h.setdefault('merged_sources', [])
+                    if not any(m.get('id') == h.get('id') for m in ms):
+                        ms.append({'id': h.get('id'), 'source': h.get('source'), 'title': h.get('title'), 'date': h.get('date'), 'severity': h.get('severity'), 'url': h.get('url'), 'role': 'основная'})
+                    for ej in cl[1:]:
+                        ej['feed_visible'] = False; ej['hide_reason'] = 'dupe_story'; ej['merged_into'] = h.get('id')
+                        ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit23', 'why': key, 'keep': h.get('id')})
+                        ms.append({'id': ej.get('id'), 'source': ej.get('source'), 'title': ej.get('title'), 'date': ej.get('date'), 'severity': ej.get('severity'), 'url': ej.get('url'), 'role': 'уточнение'})
+                        h.setdefault('also_reported_by', [])
+                        if ej.get('source') and ej.get('source') not in h['also_reported_by']:
+                            h['also_reported_by'].append(ej.get('source'))
+                        inc('A23_MERGE')
+                    h['story_key'] = key
+        except Exception:
+            pass
+    print('  [FEED_AUDIT23_0412] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -35980,6 +36128,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit22_0412(enriched["events"])    # FEED_AUDIT22_0412: P1-P8 аудита ленты 04.12
+            except Exception:
+                pass
+            try:
+                _feed_audit23_0412(enriched["events"])    # FEED_AUDIT23_0412: Q1-Q8 вечернего аудита 04.12
             except Exception:
                 pass
             try:
