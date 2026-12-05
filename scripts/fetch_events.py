@@ -33334,6 +33334,220 @@ def _feed_audit26_0512(events):
     print('  [FEED_AUDIT26_0512] %s' % stat)
     return stat
 
+
+# 05.12.2026 · FEED_AUDIT27_0512 (аудит ленты 9; решение Мии «FEED_AUDIT27 - shadow, production не разрешён»).
+# Только операционная лента: склейка с сохранением источников и атрибуции, гео, домены, контекст, потолки.
+# Risk Engine, индексы и модели не меняются. Исходный уровень - в severity_audit3_from, заголовок - в source_title,
+# описание - в summary_audit_from (первое значение не перезаписывается). Повторный прогон не меняет результат.
+FEED_AUDIT27 = True
+_A27_REKO = re.compile(r'Реко\s+Дик|(?:шахт|рудник)\w*[^.]{0,80}(?:Пакистан|Белуджистан)|(?:Пакистан|Белуджистан)\w*[^.]{0,80}(?:шахт|рудник)|минной\s+атаки\s+в\s+Пакистане', re.I)
+_A27_EIGHT = re.compile(r'\b(?:8|восемь)\s+(?:погибш|заложник|гражданск|человек)|о\s+8\s+погибш', re.I)
+_A27_MINE_TR = re.compile(r'минной\s+атаки\s+в\s+Пакистане', re.I)
+_A27_CRYPTO_PANIC = re.compile(r'[Кк]риптор\w+[^.]{0,60}паник', re.I)
+_A27_LEDGER = re.compile(r'[Вв]злом\w*[^.]{0,60}ключ\w*[^.]{0,40}биткоин', re.I)
+_A27_USD_OLD = re.compile(r'[Дд]оллар\s+(?:подскочил|вырос|поднялся)\w*\s+выше\s+\d+\s+рубл', re.I)
+_A27_RUB_NEW = re.compile(r'^Рубль\s+(?:ослаб|укрепил)', re.I)
+_A27_RPN_WEEK = re.compile(r'^На\s+\d+-й\s+неделе[^.]{0,40}зарегистрирован', re.I)
+_A27_RPN_FLU = re.compile(r'[Зз]аболеваемост\w*\s+гриппом[^.]{0,80}Роспотребнадзор', re.I)
+_A27_FR_BLAST = re.compile(r'взрыв\w*\s+на\s+юге\s+Франции', re.I)
+_A27_ACCIDENT = re.compile(r'случайн|несчастн\w+\s+случа|бытов', re.I)
+_A27_CHOLERA = re.compile(r'холер', re.I)
+_A27_EC_IT = re.compile(r'ИТ-систем\w*\s+Еврокомисси|сбо\w+[^.]{0,40}Еврокомисси', re.I)
+_A27_WEATHER = re.compile(r'прогноз\s+погоды\s+на\s+(?:завтра|выходные|понедельник|вторник|среду|четверг|пятницу|субботу|воскресенье)', re.I)
+_A27_MACRON_BURNHAM = re.compile(r'Макрон\w*\s+и\s+Бернем', re.I)
+_A27_LOSS_EST = re.compile(r'\d[\d\s]*\s+российск\w+\s+солдат\s+(?:убит|погибл)', re.I)
+_A27_TAIZ = re.compile(r'Таиз|Тайз', re.I)
+_A27_HOUTHI_MEDIA = re.compile(r'СМИ\s+[Хх]уситов|связанн\w+\s+с\s+[Хх]уситами', re.I)
+_A27_OIL_REVIEW = re.compile(r'^Нефтяные\s+рынки\s+разрываются', re.I)
+_A27_UAV_OLD = re.compile(r'^Несколько\s+регионов\s+России\s+подверглись\s+атак', re.I)
+_A27_ZNPP_CF = re.compile(r'прекращени\w+\s+огня[^.]{0,80}Запорожск\w+\s+атомн|Запорожск\w+\s+(?:АЭС|атомн)[^.]{0,80}прекращени\w+\s+огня', re.I)
+_A27_SAROV = re.compile(r'Саров', re.I)
+_A27_SAROV_CAUSE = re.compile(r'[Сс]амоподрыв\w*\s+порохов', re.I)
+_A27_SCI_SRC = re.compile(r'Nature|Science|Lancet|PNAS', re.I)
+
+def _feed_audit27_0512(events):
+    stat = {}
+    if not FEED_AUDIT27:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    today = _dd.today()
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _age(e):
+        d = _d(e); return (today - d).days if d else None
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _log(e, why): 
+        a = e.setdefault('audit3', [])
+        if ('A27 ' + why) not in a: a.append('A27 ' + why)
+    def _cap(e, v, k, why):
+        s = e.get('severity') or 0
+        if s > v:
+            e.setdefault('severity_audit3_from', s); e['severity'] = v
+            _log(e, '%s: %s -> %s' % (why, s, v)); inc(k)
+    def _set_sev(e, v, k, why):
+        s = e.get('severity') or 0
+        if s != v:
+            e.setdefault('severity_audit3_from', s); e['severity'] = v
+            _log(e, '%s: %s -> %s' % (why, s, v)); inc(k)
+    def _dom(e, to, k):
+        if e.get('domain') != to:
+            e.setdefault('domain_audit3_from', e.get('domain')); e['domain'] = e['canon_domain'] = to; inc(k)
+    def _geo(e, c2, reg, la, lo, cru, k):
+        if _cc(e) != c2 or str(e.get('region') or '') != reg:
+            _a19_geo(e, c2, reg, la, lo, cru, 'AUDIT27_GEO'); inc(k)
+    def _hide(e, code, why, k):
+        if e.get('feed_visible') is not False or e.get('context_only'):
+            e['feed_visible'] = False; e['context_only'] = False; e['hide_reason'] = code
+            e.setdefault('hide_reasons', []).append({'code': code, 'src': 'audit27', 'why': why})
+            _log(e, why); inc(k)
+    def _ctx(e, why, k):
+        if not e.get('context_only'):
+            _a3_ctx(e, 'A27 ' + why); inc(k)
+    def _title(e, nt, k):
+        if (e.get('title') or '') != nt:
+            e.setdefault('source_title', e.get('title')); e['title'] = nt; inc(k)
+    def _summary(e, ns, k):
+        if (e.get('summary') or '') != ns:
+            e.setdefault('summary_audit_from', e.get('summary')); e['summary'] = ns; inc(k)
+    def _note(e, txt, k):
+        s = str(e.get('summary') or '')
+        if txt not in s:
+            e.setdefault('summary_audit_from', s)
+            e['summary'] = (s.rstrip() + ' ' + txt).strip(); inc(k)
+    live = lambda: [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    def _ms_add(h, x, role):
+        ms = h.setdefault('merged_sources', [])
+        if not any(m.get('id') == h.get('id') for m in ms):
+            ms.insert(0, {'id': h.get('id'), 'source': h.get('source'), 'title': h.get('source_title') or h.get('title'), 'date': h.get('date'), 'severity': h.get('severity'), 'url': h.get('url'), 'role': 'основная'})
+        if not any(m.get('id') == x.get('id') for m in ms):
+            ms.append({'id': x.get('id'), 'source': x.get('source'), 'title': x.get('title'), 'date': x.get('date'), 'severity': x.get('severity'), 'url': x.get('url'), 'role': role})
+            rb = h.setdefault('also_reported_by', [])
+            if x.get('source') and x.get('source') not in rb and x.get('source') != h.get('source'):
+                rb.append(x.get('source'))
+    def _merge(h, x, key, role):
+        if x is h: return
+        if x.get('merged_into') != h.get('id') or x.get('feed_visible') is not False:
+            x['feed_visible'] = False; x['context_only'] = False; x['hide_reason'] = 'dupe_story'; x['merged_into'] = h.get('id')
+            x.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit27', 'why': key, 'keep': h.get('id')})
+            inc('A27_MERGE')
+        _ms_add(h, x, role)
+        h['story_key'] = key
+
+    # A1: Реко Дик - 1 карточка, последняя версия с атрибуцией; ранние значения - только в истории
+    try:
+        g = [e for e in live() if _A27_REKO.search(e.get('title') or '') and _cc(e) in ('PK', '')]
+        if g:
+            g.sort(key=lambda x: -(x.get('severity') or 0)); h = g[0]; a = _d(h)
+            same = [x for x in events or [] if x is not h and _A27_REKO.search((x.get('source_title') or '') + ' ' + (x.get('title') or ''))
+                    and a and _d(x) and abs((a - _d(x)).days) <= 1]
+            for x in same:
+                if _A27_MINE_TR.search(x.get('title') or ''):
+                    _title(x, _A27_MINE_TR.sub('атаки на рудник в Пакистане', x.get('title')), 'A27_TITLE')   # mine = рудник
+                _merge(h, x, 'pk_reko_diq', 'уточнение')
+            eight = [x for x in same if _A27_EIGHT.search((x.get('source_title') or '') + ' ' + (x.get('title') or ''))]
+            gov = sorted({str(x.get('source')) for x in eight if 'Al-Monitor' not in str(x.get('source'))})
+            alm = [x for x in eight if 'Al-Monitor' in str(x.get('source'))]
+            if eight and gov:
+                _geo(h, 'PK', 'Белуджистан', 28.49, 65.10, 'Пакистан', 'A27_GEO')
+                _title(h, 'Атака на рудник Реко Дик (Пакистан): 8 погибших, нападавшие ликвидированы', 'A27_TITLE')
+                s = ('По заявлению правительства Пакистана (%s), нападавшие убили 8 человек; силы безопасности ликвидировали 7 нападавших, '
+                     'в перестрелке погиб 1 военнослужащий.' % ', '.join(gov))
+                if alm:
+                    s += ' По данным Al-Monitor со ссылкой на власти, среди погибших - 3 иностранных гражданина и 5 граждан Пакистана.'
+                s += (' Рудник Реко Дик (медь и золото) принадлежит канадской компании Barrick.'
+                      ' Ранние версии (5 погибших, около 20 заложников) сохранены в истории карточки.')
+                _summary(h, s, 'A27_SUMMARY')
+                h['fact_versions'] = [{'value': '5 погибших, около 20 в заложниках', 'status': 'ранняя версия', 'source': 'The Hindu (официальный представитель)'},
+                                      {'value': '8 погибших, нападавшие ликвидированы', 'status': 'последняя версия', 'source': ', '.join(gov)}]
+    except Exception:
+        pass
+    # A2 + D1: Bitcoin - 1 история; индекс страха - рыночный индикатор; расчёт Ledger - контекст, не выше 55
+    try:
+        hs = [e for e in live() if _A26_BTC_FALL.search(e.get('title') or '')]
+        if hs:
+            hs.sort(key=lambda x: -(x.get('severity') or 0)); h = hs[0]; a = _d(h)
+            for x in [e for e in live() if _A27_CRYPTO_PANIC.search(e.get('title') or '')]:
+                if a and _d(x) and abs((a - _d(x)).days) <= 1:
+                    _merge(h, x, 'btc_fall_liq', 'дополнительная деталь: индекс страха')
+                    _note(h, 'Индекс страха и жадности опустился до 2 из 100 (рыночный индикатор настроений, Economics RU).', 'A27_NOTE')
+    except Exception:
+        pass
+    for e in live():
+        try:
+            t = e.get('title') or ''; src = str(e.get('source') or ''); ag = _age(e)
+            if _A27_LEDGER.search(t):
+                e['confidence_note'] = 'оценка стоимости потенциального взлома, не событие и не свидетельство состоявшегося взлома'
+                _cap(e, 55, 'A27_CAP', 'оценка, не событие'); _ctx(e, 'оценка стоимости взлома (Ledger), не событие', 'A27_CTX'); continue
+            # A3: устаревшая версия курса при наличии свежей карточки Банка России
+            if _A27_USD_OLD.search(t) and ag is not None and ag >= 2:
+                if any(_A27_RUB_NEW.search(x.get('title') or '') and _d(x) and _d(e) and _d(x) > _d(e) for x in live()):
+                    _hide(e, 'outdated_version', 'устаревшая версия курса (есть свежая карточка Банка России)', 'A27_HIDE'); continue
+            # A4: разные показатели Роспотребнадзора (неделя 48: ОРВИ+грипп+COVID; позже: рост гриппа) - не склеивать, старую скрыть
+            if _A27_RPN_WEEK.search(t):
+                if any(_A27_RPN_FLU.search(x.get('title') or '') and _d(x) and _d(e) and _d(x) > _d(e) for x in live()):
+                    _hide(e, 'outdated_version', 'устаревшая сводка Роспотребнадзора (есть более свежая карточка)', 'A27_HIDE'); continue
+            # B1: случайный взрыв - не удар
+            if _A27_FR_BLAST.search(t) and _A27_ACCIDENT.search(str(e.get('summary') or '')):
+                _dom(e, 'social', 'A27_DOM'); _cap(e, 50, 'A27_CAP', 'случайный взрыв, не удар')
+                e['confidence_note'] = 'по данным источника (Anadolu), взрыв считается случайным'
+            # B2: вспышка болезни - социум; наводнения - фактор контекста
+            if _A27_CHOLERA.search(t) and e.get('domain') == 'climate': _dom(e, 'social', 'A27_DOM')
+            # B3: сбой ИТ-систем Еврокомиссии - Брюссель
+            if _A27_EC_IT.search(t): _geo(e, 'BE', 'Брюссель', 50.84, 4.38, 'Бельгия', 'A27_GEO')
+            # C1-C2: шум
+            if _A27_WEATHER.search(t): _hide(e, 'feed_fix_noise', 'обычный прогноз погоды', 'A27_HIDE'); continue
+            if _A27_MACRON_BURNHAM.search(t): _hide(e, 'feed_fix_noise', 'окно истекло, подлинность стенограммы не подтверждена', 'A27_HIDE'); continue
+            # D2: оценка стороны - тот же принцип, что A26 (контекст, не выше 55)
+            if _A27_LOSS_EST.search(t):
+                e['confidence_level'] = 'low'; e['confidence_note'] = 'оценка стороны (глава внешней разведки Великобритании), не подтверждённая статистика'
+                _cap(e, 55, 'A27_CAP', 'оценка стороны'); _ctx(e, 'оценка стороны', 'A27_CTX'); continue
+            # D3: заявление СМИ стороны конфликта, число жертв неизвестно
+            if _A27_TAIZ.search(t) and _A27_HOUTHI_MEDIA.search(t + ' ' + str(e.get('summary') or '')):
+                _set_sev(e, 61, 'A27_SEV', 'заявление СМИ стороны конфликта')
+                e['confidence_level'] = 'medium'; e['confidence_note'] = 'сообщение агентства Саба, связанного с хуситами; число жертв не установлено'
+                s = str(e.get('summary') or '')
+                if 'про정부' in s: _summary(e, s.replace('про정부', 'проправительственным'), 'A27_SUMMARY')
+            # D4: обзор рынка, не событие
+            if _A27_OIL_REVIEW.search(t): _cap(e, 60, 'A27_CAP', 'обзор рынка')
+            # D5: старая обобщённая карточка ударов БПЛА
+            if _A27_UAV_OLD.search(t) and ag is not None and ag >= 2: _ctx(e, 'обобщённая карточка старше 48 часов', 'A27_CTX'); continue
+            # E2: Саров - официальная причина как заявление ведомства
+            if _A27_SAROV.search(t):
+                cause = [x for x in events or [] if x is not e and _A27_SAROV_CAUSE.search((x.get('title') or '') + ' ' + str(x.get('summary') or '')[:300])
+                         and _d(x) and _d(e) and abs((_d(x) - _d(e)).days) <= 1]
+                if cause:
+                    _note(e, 'По официальным данным, произошёл самоподрыв порохового заряда на площадке с неядерным производством (заявление ведомства, независимой проверки причины нет).', 'A27_NOTE')
+                    for x in cause: _ms_add(e, x, 'официальная версия причины')
+                    e['event_class'] = 'промышленная авария'
+            # G1: научная публикация без содержательного описания - временно в контекст
+            if _A27_SCI_SRC.search(src):
+                s = str(e.get('summary') or '').strip()
+                if not s or s == t.strip():
+                    _ctx(e, 'публикация без описания из первоисточника', 'A27_CTX'); continue
+        except Exception:
+            continue
+    # E1: ЗАЭС - локальное прекращение огня - новое развитие, отдельная карточка
+    for e in events or []:
+        try:
+            if not _A27_ZNPP_CF.search(e.get('title') or ''): continue
+            if e.get('feed_visible') is False or e.get('context_only'):
+                _a3_show(e, 'A27 в ленту: ЗАЭС, локальное прекращение огня')
+                e['hide_reasons'] = [x for x in (e.get('hide_reasons') or []) if not (isinstance(x, dict) and x.get('code') in ('losses_merge',))]
+                inc('A27_SHOW')
+            if e.get('merged_into'): e['merged_into_was'] = e.pop('merged_into')
+            _dom(e, 'geopolitics', 'A27_DOM'); _geo(e, 'UA', 'Запорожская АЭС', 47.51, 34.59, 'Украина', 'A27_GEO')
+            _set_sev(e, 66, 'A27_SEV', 'решение Мии: новое развитие, 66')
+            s = str(e.get('summary') or '')
+            if 'МАГАТЭ' in s and not s.startswith('Прекращение огня'):
+                _summary(e, 'Прекращение огня для восстановления внешнего электроснабжения - по сообщению Anadolu Agency. ' + s, 'A27_SUMMARY')
+            e['story_link'] = 'ЗАЭС: внешнее электроснабжение'
+        except Exception:
+            continue
+    print('  [FEED_AUDIT27_0512] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -36778,6 +36992,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit26_0512(enriched["events"])    # FEED_AUDIT26_0512: аудит 8, 05.12 (shadow-одобрение Мии)
+            except Exception:
+                pass
+            try:
+                _feed_audit27_0512(enriched["events"])    # FEED_AUDIT27_0512: аудит 9, 05.12 (shadow-одобрение Мии)
             except Exception:
                 pass
             try:
