@@ -8,7 +8,7 @@ import json, re, math, hashlib, sys
 # print(file=sys.stderr) — причём и в try, и в обработчике except, поэтому ошибка
 # уходила наверх, а process_links оставались пустыми (0 из 370).
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 # ══════════════════════════════════════════════════════════════════════════════
 # Signal Engine v1.2 — семантическая модель процесса
@@ -3608,6 +3608,35 @@ def enrich_v16(signals, memory, now):
 def _norm(v, cap): return max(0.0, min(1.0, (v or 0)/cap))
 
 # Module 4: Velocity — скорость изменения по истории
+# VEL_WINDOW_0512 (05.12.2026, решение Мии, S4): скорость - за окно 24 ч (значение сутки назад -> текущее),
+# а не по двум последним изменениям. История пишется только при изменении индекса, поэтому прежний расчёт
+# держал скачок 78 -> 67 за 18 минут как «-36 в час» часами. Откат: False.
+VEL_WINDOW_0512 = True
+_VEL_WINDOW_H = 24.0
+def _hist_at(hist, t_iso):
+    # значение ряда на момент t: последняя точка не позже t; если все точки позже - первая
+    best = None
+    for h in hist:
+        if str(h.get('t', ''))[:19] <= t_iso[:19]: best = h
+        else: break
+    return best if best is not None else hist[0]
+def _series_vel_window(hist, per_hours=1.0, now_iso=None):
+    if not hist or len(hist) < 2: return 0.0
+    now_iso = now_iso or datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+    t0 = (datetime.strptime(now_iso[:19], '%Y-%m-%dT%H:%M:%S') - timedelta(hours=_VEL_WINDOW_H)).strftime('%Y-%m-%dT%H:%M:%S')
+    b = _hist_at(hist, t0); cur = hist[-1]
+    dt = _hours(b.get('t', ''), now_iso)
+    if dt <= 0: return 0.0
+    dt = max(dt, _VEL_WINDOW_H)        # рост за окно, а не за минуты между двумя прогонами
+    return round(((cur.get('v', 0) or 0) - (b.get('v', 0) or 0)) / (dt / per_hours), 3)
+def _series_accel_window(hist, now_iso=None):
+    if not hist or len(hist) < 3: return 0.0
+    now_iso = now_iso or datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')
+    n = datetime.strptime(now_iso[:19], '%Y-%m-%dT%H:%M:%S')
+    v0 = hist[-1].get('v', 0) or 0
+    v1 = _hist_at(hist, (n - timedelta(hours=_VEL_WINDOW_H)).strftime('%Y-%m-%dT%H:%M:%S')).get('v', 0) or 0
+    v2 = _hist_at(hist, (n - timedelta(hours=2 * _VEL_WINDOW_H)).strftime('%Y-%m-%dT%H:%M:%S')).get('v', 0) or 0
+    return round((v0 - v1) - (v1 - v2), 2)
 def _series_vel(hist, per_hours=1.0):
     if not hist or len(hist)<2: return 0.0
     a,b=hist[-2],hist[-1]; dt=_hours(a.get('t',''),b.get('t',''))
@@ -3787,10 +3816,16 @@ def _global_health(signals, prev_global=None):
 def enrich_v15(signals, prev_global=None):
     watch=[]
     for s in signals:
-        sv=_series_vel(s.get('severity_history',[]))
-        pv=_series_vel(s.get('priority_history',[]), per_hours=24)   # /day
-        ev=_series_vel(s.get('evidence_history',[]), per_hours=24)   # /day
-        acc=_series_accel(s.get('severity_history',[]))
+        if VEL_WINDOW_0512:
+            sv=_series_vel_window(s.get('severity_history',[]))
+            pv=_series_vel_window(s.get('priority_history',[]), per_hours=24)   # /day
+            ev=_series_vel_window(s.get('evidence_history',[]), per_hours=24)   # /day
+            acc=_series_accel_window(s.get('severity_history',[]))
+        else:
+            sv=_series_vel(s.get('severity_history',[]))
+            pv=_series_vel(s.get('priority_history',[]), per_hours=24)   # /day
+            ev=_series_vel(s.get('evidence_history',[]), per_hours=24)   # /day
+            acc=_series_accel(s.get('severity_history',[]))
         s['velocity']={'severity_per_h':sv,'priority_per_day':pv,'evidence_per_day':ev,'category':_vel_category(sv)}
         s['acceleration']=acc
         s['pressure']=_pressure(s, sv)
