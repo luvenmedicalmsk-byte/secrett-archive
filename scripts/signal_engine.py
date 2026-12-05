@@ -4717,6 +4717,15 @@ def _process_audit_0512(evolved, events):
                 _drop(p, lambda x, m: m is not None and _cc(m) and _cc(m) != iso and not (iso == 'RU' and _cc(m) == 'RU'), 'P5')
             except Exception:
                 continue
+    # 05.12 (Мия): процесс, который аудит перевёл в «затухает», получает и стадию «Ослабление»
+    for p in evolved:
+        try:
+            if p.get('status') == 'fading' and (p.get('status_reason_2711') or p.get('status_reason_0512')) \
+               and p.get('lifecycle_stage') in ('Развитие', 'Обнаружение', 'Пик', 'Наблюдение'):
+                p['lifecycle_stage_before_0512'] = p.get('lifecycle_stage'); p['lifecycle_stage'] = 'Ослабление'
+                st['stage'] = st.get('stage', 0) + 1
+        except Exception:
+            continue
     # S3 (05.12): вероятности сценариев пересчитываются после всех аудитов - по итоговому статусу;
     # у спящих и архивных процессов основным сценарием всегда остаётся затухание; макро - по живым участникам.
     if PROCESS_FORECAST_0512:
