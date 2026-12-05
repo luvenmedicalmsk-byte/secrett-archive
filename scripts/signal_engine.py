@@ -839,6 +839,27 @@ IDENTITY_V2_SHADOW = True         # считать v2-ключ и писать �
 # расширения приёмки на ПОЛНЫЙ путь previous -> выход evolve_signals.
 IDENTITY_V2_APPLY = True   # 27.11.2026 (Мия): включено после IDV2_FIX_2711; откат: False
 MACRO_SEV_LIVE_2711 = True   # 27.11.2026 (Мия): индекс макро по живым участникам; откат: False
+# MACRO_EU_MIL_0512 (05.12.2026, решение Мии, вариант 2): «Военный конфликт - Европа» собирается только
+# из военных инцидентов на территории европейских стран, кроме России и Украины (их ведёт «Россия - Украина»).
+# Дипломатические реакции, поставки оружия, заявления и чужие сюжеты (стрельба, теракты, погода) не входят.
+# Откат: False.
+MACRO_EU_MIL_0512 = True
+_EU_MIL_INCIDENT = re.compile(r'беспилотник|\bдрон|БПЛА|ракет|сбит|сбил|перехват|обломк|воздушн\w+\s+пространств|нарушени\w+\s+границ|артиллер|обстрел|удар\w*\s+по', re.I)
+_EU_MIL_NOT = re.compile(r'вызва\w+\s+в\s+МИД|посол|посольств|поставк|передаст|передач|предложени|предупрежда|заявил|призвал|обвин|осужда|санкци|транш|кредит', re.I)
+def _eu_mil_member_ok(m):
+    try:
+        if m.get('status') not in ('active', 'fading'): return False
+        pp = str(m.get('process_place') or '')
+        if pp in ('Европа', 'Россия', 'Украина', 'Глобально', ''): return False
+        cc = set(m.get('countries') or [])
+        if cc & {'RU', 'UA'}: return False
+        for ev in (m.get('evidence') or []):
+            t = (ev.get('title') or '') if isinstance(ev, dict) else str(ev)
+            if _EU_MIL_INCIDENT.search(t) and not _EU_MIL_NOT.search(t):
+                return True
+        return False
+    except Exception:
+        return False
 
 # ═══ Н2 · ТИП В ЯДРЕ ИДЕНТИЧНОСТИ (29.09.2026) ═══
 # Критерий continuity переходит со старого identity_key на identity_key_v2t,
@@ -2002,6 +2023,8 @@ def _reconstruct_macro(signals, now):
                 [('country',k,v) for k,v in groups.items()]
     for _lvl, (ptype, area), members in _all_groups:
         _prot_eu_lvl = PROC_PROTEST_EU_MACRO and ptype=='Протесты и беспорядки' and _lvl=='region' and area=='Европа'
+        if MACRO_EU_MIL_0512 and _lvl=='region' and area=='Европа' and ptype=='Военные удары':
+            members=[m for m in members if _eu_mil_member_ok(m)]
         if len(members) < (2 if _prot_eu_lvl else 3): continue
         # не дублируем: процесс уже покрыт трансграничным макро — не строим страновой
         _mids={id(m) for m in members}
