@@ -32559,8 +32559,8 @@ def _feed_audit22_0412(events):
 # Киев (4 погибших, 22 / 27 раненых) автоматически НЕ склеивается.
 FEED_AUDIT23_DEDUP = True    # Q1, Q2: склейка одной истории с сохранением источников
 FEED_AUDIT23_GEO = True      # Q6: гео
-FEED_AUDIT23_DOMAIN = False  # Q7: домены
-FEED_AUDIT23_CONF = False    # Q3, Q4, Q5, Q8: контекст, достоверность, индексы
+FEED_AUDIT23_DOMAIN = True   # Q7: домены (05.12 shadow)
+FEED_AUDIT23_CONF = True     # Q3, Q4, Q5, Q8: контекст, достоверность, индексы (05.12 shadow, без OilPrice)
 # Q1/Q2: группы одной истории (событие + место + повод), +-1 сутки
 _A23_STORIES = [
     ('sarov', re.compile(r'Саров|ядерн\w+\s+(?:центр|исследовательск)\w*[^.]{0,60}(?:взрыв|погиб|ЧП)|(?:взрыв|погиб)\w*[^.]{0,60}ядерн\w+\s+(?:центр|исследовательск)|промплощадк\w+\s+с\s+неядерн', re.I),
@@ -32583,7 +32583,8 @@ _A23_GEO_GLOBAL = re.compile(r'[Нн]ефтян\w+\s+рынк|[Рр]ынк\w+\s+
 # Q7 домены
 _A23_DOM = [
     (re.compile(r'делегаци\w+[^.]{0,40}(?:посредническ|миссией|переговор)|посредническ\w+\s+мисси', re.I), 'geopolitics'),
-    (re.compile(r'расистск\w+\s+(?:атак|нападен|убийств)|[Дд]епутат\w*\s+нашли\s+м[её]ртв|найден\w*\s+м[её]ртв', re.I), 'social'),
+    # 05.12 shadow: гибель от стихии (дожди, наводнения, шторм) остаётся в климате
+    (re.compile(r'^(?!.*(?:дожд|наводнен|ливн|шторм|атмосферн|снегопад|ураган|паводк|циклон|тайфун|жар[аы]\b))(?:.*?)(?:расистск\w+\s+(?:атак|нападен|убийств)|[Дд]епутат\w*\s+нашли\s+м[её]ртв|найден\w*\s+м[её]ртв)', re.I), 'social'),
     (re.compile(r'отсрочк\w+\s+по\s+налог|налогов\w+\s+(?:каникул|льгот)|страховым\s+взнос', re.I), 'economy'),
     (re.compile(r'(?:блэкаут|без\s+света|обесточ)\w*[^.]{0,60}(?:удар|атак|БПЛА|дрон)|(?:удар|атак)\w*[^.]{0,60}(?:блэкаут|обесточ)', re.I), 'geopolitics'),
 ]
@@ -32842,6 +32843,200 @@ def _feed_audit24_0512(events):
         except Exception:
             continue
     print('  [FEED_AUDIT24_0512] %s' % stat)
+    return stat
+
+# 05.12.2026 · FEED_AUDIT25_0512 (решение Мии «FEED_AUDIT25 · APPROVE FOR SHADOW», аудит 7).
+# Склейка с сохранением всех источников, достоверность, контекст, гео (включая конвенцию RU для Крыма,
+# Севастополя, Херсонской области), домены, потолки. Risk Engine не меняется.
+FEED_AUDIT25 = True
+_A25_HORMUZ = ('Ормузский пролив', 26.57, 56.25)
+_A25_US = ('US', 'США', 38.90, -77.04, 'США')
+_A25_STORIES = [
+    # Q1: одна атака на Киев баллистическими ракетами; голова - карточка с последствиями, индекс 78
+    ('kyiv_ballistic', re.compile(r'Киев\w*[^.]{0,80}баллистическ|баллистическ\w+[^.]{0,80}Киев', re.I), 1),
+    # Q2: F-16 у Ормузского пролива; версия Ирана - заявление стороны
+    ('f16_hormuz', re.compile(r'F-16', re.I), 2),
+]
+_A25_CASUALTY = re.compile(r'погиб|пострадал|ранен|жертв', re.I)
+_A25_IRAN_CLAIM = re.compile(r'[Ии]ранск\w+[^.]{0,60}(?:командовани|штаб)|ВС\s+Ирана|Хатам', re.I)
+_A25_KANEV = re.compile(r'Каневск\w*\s+ГЭС|ГЭС[^.]{0,30}Канев', re.I)
+_A25_DIRTY = re.compile(r'грязн\w+\s+бомб', re.I)
+_A25_UNNAMED = re.compile(r'ресурс\w*\s+сообщают|по\s+данным\s+(?:источников|инсайдеров)|по\s+сообщениям', re.I)
+_A25_GEO_US = re.compile(r'ЦРУ\s+и\s+ФБР|Кеннеди-младш|Countershift', re.I)
+_A25_CTX = re.compile(r'^Баффет:|Кеннеди-младш\w*\s+о\s|Countershift', re.I)
+_A25_STALE = re.compile(r'\b(\d{1,2})\s+(ноября|декабря)\b[^.]{0,60}(?:унес\w*\s+жизни|погиб)', re.I)
+_A25_TECHNO = re.compile(r'(?:пожар|взрыв|обрушени|авари)\w*[^.]{0,50}(?:тоннел|шахт|рудник|лаборатори|на\s+шоссе)|(?:тоннел|шахт|рудник)\w*[^.]{0,40}(?:пожар|взрыв|обрушени|авари)', re.I)
+_A25_STRIKE = re.compile(r'удар|атак|БПЛА|дрон|ракет|обстрел', re.I)
+_A25_EU_VISA = re.compile(r'согласовали\s+план\w*[^.]{0,80}виз', re.I)
+_A25_GENERIC_UAV = re.compile(r'^Несколько\s+регионов[^.]{0,40}(?:подверглись|атак)', re.I)
+_A25_RU_TERR = {'Севастополь': (44.62, 33.53), 'Херсонская область': (46.64, 32.62), 'Республика Крым': (44.95, 34.10), 'Крым': (44.95, 34.10)}
+
+# 05.12 решение Мии: потолок 70 снимается только при независимом подтверждении - источник из списка
+# независимых, факт удара или повреждения в тексте (заголовок + описание), без ссылки на исходный Telegram.
+_A25_INDEP_SRC = re.compile(r'Укрэнерго|Ukrenergo|Укргидроэнерго|Ukrhydroenergo|Reuters|Associated Press|\bAP\b|AFP|Bloomberg|BBC|Kyiv Independent|Укринформ|Ukrinform|Минэнерго Украины|ОВА|облгосадминистрац|Черкасск\w+\s+(?:ОВА|област\w+\s+(?:военн|администрац))', re.I)
+_A25_HIT = re.compile(r'удар|попадан|поврежд|атак|обстрел|разрушен|struck|hit|damag|attack', re.I)
+_A25_TG_REF = re.compile(r'Telegram|телеграм|novosti_efir|по\s+сообщениям\s+(?:в\s+)?(?:соцсет|канал)', re.I)
+def _a25_kanev_confirmed(x):
+    try:
+        if str(x.get('source') or '').startswith('Telegram/'): return False
+        if not _A25_INDEP_SRC.search(str(x.get('source') or '')): return False
+        txt = (x.get('title') or '') + ' ' + (x.get('summary') or '')[:800]
+        if not (_A25_KANEV.search(txt) or re.search(r'Kaniv', txt, re.I)): return False
+        if not _A25_HIT.search(txt): return False
+        if _A25_TG_REF.search(txt): return False
+        return True
+    except Exception:
+        return False
+
+def _feed_audit25_0512(events):
+    stat = {}
+    if not FEED_AUDIT25:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _sev(e, v, k, up=False):
+        s = e.get('severity') or 0
+        if (s < v) if up else (s > v):
+            e['severity_audit3_from'] = s; e['severity'] = v; inc(k)
+    def _dom(e, to, k):
+        if e.get('domain') != to:
+            e['domain_audit3_from'] = e.get('domain'); e['domain'] = e['canon_domain'] = to; inc(k)
+    def _geo(e, g, k):
+        c2, reg, la, lo, cru = g
+        if _cc(e) != c2:
+            _a19_geo(e, c2, reg, la, lo, cru, 'AUDIT25_GEO'); inc(k)
+    def _zone(e, z, k):
+        reg, la, lo = z
+        if str(e.get('region') or '') != reg or _cc(e):
+            e['country_code'] = e['primary_country'] = e['event_country'] = ''; e['region'] = reg; e['lat'], e['lng'] = la, lo; e['is_global'] = False
+            g = e.get('geo')
+            if isinstance(g, dict): g.update({'lat': la, 'lng': lo, 'region': reg, 'country': '', 'primary': ''})
+            inc(k)
+    live = lambda: [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    def _merge(cl, h, key):
+        ms = h.setdefault('merged_sources', [])
+        if not any(m.get('id') == h.get('id') for m in ms):
+            ms.append({'id': h.get('id'), 'source': h.get('source'), 'title': h.get('title'), 'date': h.get('date'), 'severity': h.get('severity'), 'url': h.get('url'), 'role': 'основная'})
+        for ej in cl:
+            if ej is h: continue
+            ej['feed_visible'] = False; ej['context_only'] = False; ej['hide_reason'] = 'dupe_story'; ej['merged_into'] = h.get('id')
+            ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit25', 'why': key, 'keep': h.get('id')})
+            role = 'заявление стороны' if _A25_IRAN_CLAIM.search(ej.get('title') or '') else 'уточнение'
+            ms.append({'id': ej.get('id'), 'source': ej.get('source'), 'title': ej.get('title'), 'date': ej.get('date'), 'severity': ej.get('severity'), 'url': ej.get('url'), 'role': role})
+            h.setdefault('also_reported_by', [])
+            if ej.get('source') and ej.get('source') not in h['also_reported_by']:
+                h['also_reported_by'].append(ej.get('source'))
+            inc('A25_MERGE')
+        h['story_key'] = key
+    # Q9: конвенция Atlas - Крым, Севастополь, Херсонская область -> RU (все записи: лента, карта, фильтры)
+    for e in events or []:
+        try:
+            reg = str(e.get('region') or '')
+            if reg in _A25_RU_TERR and _cc(e) != 'RU':
+                e['geo_convention'] = {'from': _cc(e), 'rule': 'ATLAS_RU_TERR_0512'}
+                e['country_code'] = e['primary_country'] = e['event_country'] = 'RU'; e['country_ru'] = 'Россия'; e['is_global'] = False
+                g = e.get('geo')
+                if isinstance(g, dict): g.update({'country': 'RU', 'primary': 'RU', 'country_ru': 'Россия'})
+                inc('A25_RU_TERR')
+        except Exception:
+            continue
+    # Q1/Q2: склейка
+    try:
+        for key, rx, win in _A25_STORIES:
+            g = [e for e in live() if rx.search(e.get('title') or '')]
+            if len(g) < 2: continue
+            if key == 'kyiv_ballistic':
+                g = sorted(g, key=lambda x: (0 if _A25_CASUALTY.search(x.get('title') or '') else 1, -int(str(x.get('date') or '0000-00-00').replace('-', '')[:8] or 0)))
+            else:
+                g.sort(key=lambda x: (1 if _A25_IRAN_CLAIM.search(x.get('title') or '') else 0, -(x.get('severity') or 0)))
+            h = g[0]; a = _d(h)
+            cl = [h] + [e for e in g[1:] if not (a and _d(e)) or abs((a - _d(e)).days) <= win]
+            if len(cl) < 2: continue
+            if key == 'kyiv_ballistic':
+                _sev(h, max(e.get('severity') or 0 for e in cl), 'A25_KYIV_SEV', up=True)
+            if key == 'f16_hormuz':
+                _zone(h, _A25_HORMUZ, 'A25_GEO')
+                h['confidence_level'] = 'medium'
+                h['confidence_note'] = 'сообщение о поражении самолёта не подтверждено независимо; версия Ирана - заявление стороны'
+            _merge(cl, h, key)
+    except Exception:
+        pass
+    # Q3: GPSJam - не больше 2 зон в оперативной ленте, остальные - контекст (карта и данные сохраняются)
+    try:
+        gj = [e for e in live() if 'GPSJam' in str(e.get('source') or '')]
+        def _n(e):
+            m = re.search(r'(\d+)\s+участк', e.get('title') or '')
+            return int(m.group(1)) if m else 0
+        gj.sort(key=lambda x: (-(x.get('severity') or 0), -_n(x)))
+        for e in gj[2:]:
+            _a3_ctx(e, 'A25 GPSJam: в ленте 2 крупнейшие зоны, остальные - контекст и карта')
+            e['map_visible'] = e.get('map_visible', True); inc('A25_GPS_CTX')
+    except Exception:
+        pass
+    # Q4-Q8, гео, домены, индексы
+    for e in live():
+        try:
+            t = e.get('title') or ''; src = str(e.get('source') or '')
+            # Q5: «грязная бомба» по неназванным источникам - как Калининград
+            if _A25_DIRTY.search(t) and _A25_UNNAMED.search(t):
+                e['confidence_level'] = 'low'; e['confidence_note'] = 'не подтверждено: заявление без названного источника'
+                _sev(e, 45, 'A25_CLAIM_CAP'); _a3_ctx(e, 'A25 заявление без источника, не подтверждено'); inc('A25_CLAIM_CTX'); continue
+            # Q4: Каневская ГЭС - потолок 70 до независимого подтверждения
+            if _A25_KANEV.search(t):
+                corr = [x for x in events or [] if x is not e and _a25_kanev_confirmed(x)]
+                if not corr:
+                    e['confidence_level'] = 'low'; e['confidence_note'] = 'нет независимого подтверждения удара или повреждения; повреждение дамбы не установлено'
+                    _sev(e, 70, 'A25_KANEV_CAP')
+            # Q7: контекст
+            if _A25_GEO_US.search(t): _geo(e, _A25_US, 'A25_GEO')
+            if _A25_CTX.search(t):
+                _a3_ctx(e, 'A25 очерк / цитата / обзор'); inc('A25_CTX'); continue
+            # Q8: пересказ последствий давнего события
+            m = _A25_STALE.search(t); dd = _dd.today()   # давность считается от дня прогона
+            if m and dd:
+                mon = 11 if m.group(2).lower().startswith('ноя') else 12
+                try:
+                    ev_d = _dd(dd.year if mon <= dd.month else dd.year - 1, mon, int(m.group(1)))
+                    if (dd - ev_d).days > 5:
+                        _hide_mark(e, 'stale_retell'); e.setdefault('audit3', []).append('A25 пересказ давнего события'); inc('A25_STALE'); continue
+                except Exception:
+                    pass
+            # домены: техногенная авария -> социум
+            if _A25_TECHNO.search(t) and not _A25_STRIKE.search(t) and e.get('domain') in ('climate', 'technology', 'economy'):
+                _dom(e, 'social', 'A25_DOM')
+            # индексы
+            if _A25_EU_VISA.search(t): _sev(e, 66, 'A25_CAP')
+            if _A25_GENERIC_UAV.search(t) and src.startswith('Telegram/'):
+                e['confidence_level'] = 'medium'; e['confidence_note'] = 'обобщённая сводка без конкретных объектов и последствий'
+                _sev(e, 70, 'A25_CAP')
+            # гео: Бейрут
+            if re.search(r'Бейрут', t) and _cc(e) == 'LB' and str(e.get('region') or '') != 'Бейрут':
+                _a19_geo(e, 'LB', 'Бейрут', 33.89, 35.50, 'Ливан', 'AUDIT25_GEO'); inc('A25_GEO')
+        except Exception:
+            continue
+    # Сверка источников: склеенная в прошлых прогонах карточка остаётся в merged_sources головы
+    # (голова пересобирается каждый прогон, а скрытый дубль - нет; без сверки источник терялся).
+    try:
+        ids = {x.get('id'): x for x in events or []}
+        for ej in events or []:
+            hid = ej.get('merged_into'); h = ids.get(hid) if hid else None
+            if h is None or h is ej: continue
+            ms = h.setdefault('merged_sources', [])
+            if not any(m.get('id') == h.get('id') for m in ms):
+                ms.insert(0, {'id': h.get('id'), 'source': h.get('source'), 'title': h.get('title'), 'date': h.get('date'), 'severity': h.get('severity'), 'url': h.get('url'), 'role': 'основная'})
+            if not any(m.get('id') == ej.get('id') for m in ms):
+                ms.append({'id': ej.get('id'), 'source': ej.get('source'), 'title': ej.get('title'), 'date': ej.get('date'), 'severity': ej.get('severity'), 'url': ej.get('url'), 'role': 'уточнение'})
+                h.setdefault('also_reported_by', [])
+                if ej.get('source') and ej.get('source') not in h['also_reported_by'] and ej.get('source') != h.get('source'):
+                    h['also_reported_by'].append(ej.get('source'))
+                inc('A25_SRC_RESTORE')
+    except Exception:
+        pass
+    print('  [FEED_AUDIT25_0512] %s' % stat)
     return stat
 
 def _ru_pin_2611(events):
@@ -36278,6 +36473,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit24_0512(enriched["events"])    # FEED_AUDIT24_0512: ночной аудит 05.12 + Калининград
+            except Exception:
+                pass
+            try:
+                _feed_audit25_0512(enriched["events"])    # FEED_AUDIT25_0512: аудит 7, 05.12 (shadow-одобрение Мии)
             except Exception:
                 pass
             try:
