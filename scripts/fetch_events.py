@@ -33039,6 +33039,215 @@ def _feed_audit25_0512(events):
     print('  [FEED_AUDIT25_0512] %s' % stat)
     return stat
 
+
+# 05.12.2026 · FEED_AUDIT26_0512 (аудит ленты 8; решение Мии «FEED_AUDIT26 - shadow, production не разрешён»).
+# Только операционная лента: склейка с сохранением всех источников, гео, домены, контекст, потолки,
+# нейтральный заголовок. Risk Engine, индексы и модели не меняются. Исходный уровень сохраняется
+# в severity_audit3_from (первое значение не перезаписывается), исходный заголовок - в source_title.
+FEED_AUDIT26 = True
+_A26_PK_MINE = re.compile(r'шахт\w*[^.]{0,80}(?:Пакистан|Белуджистан)|(?:Пакистан|Белуджистан)\w*[^.]{0,80}шахт', re.I)
+_A26_BTC_FALL = re.compile(r'[Бб]иткоин\w*\s+(?:обвалился|рухнул|упал)\w*\s+ниже\s+\$?4\d', re.I)
+_A26_BTC_LIQ = re.compile(r'[Кк]риптобирж\w*[^.]{0,60}ликвидир\w*|ликвидаци\w*[^.]{0,60}крипт', re.I)
+_A26_JURASSIC = re.compile(r'Юрск\w+\s+побереж', re.I)
+_A26_EU_STOCKS = re.compile(r'европейск\w+\s+акци', re.I)
+_A26_IRGC = re.compile(r'Корпус\w*\s+стражей|КСИР', re.I)
+_A26_CLAIM = re.compile(r'заявля\w*|заявил\w*|утвержда\w*', re.I)
+_A26_HORMUZ_BLAST = re.compile(r'Ормузск\w+\s+пролив\w*[^.]{0,60}(?:взрыв|танкер)|танкер\w*[^.]{0,60}Ормузск', re.I)
+_A26_PAPUA = re.compile(r'Папуа[^.]{0,80}независимост|независимост\w*[^.]{0,80}Папуа', re.I)
+_A26_BREST = re.compile(r'Брестск\w+\s+областн\w+\s+больниц', re.I)
+_A26_PROTOCOL = re.compile(r'направил\w*\s+видеообращени\w*\s+участник|поздравил\w*\s+участник\w*\s+церемони', re.I)
+_A26_LOSS_EST = re.compile(r'^\s*\d[\d\s]*\s+российск\w+\s+солдат\s+погибл', re.I)
+_A26_LONE_DEATH = re.compile(r'[Дд]епутат\w*\s+наш\w+\s+м[её]ртв', re.I)
+_A26_NEPAL = re.compile(r'Непал\w*[^.]{0,160}пропавш\w*[^.]{0,80}наводнени', re.I)
+_A26_GAZA_HUM = re.compile(r'Наводнени\w+\s+в\s+Газе[^.]{0,80}(?:холод|болезн)', re.I)
+_A26_DE_POWER = re.compile(r'Германи\w*[^.]{0,60}повышени\w+\s+счет\w*\s+за\s+электроэнерги', re.I)
+_A26_IRAN_MINES = re.compile(r'Иран\s+утвержда\w*[^.]{0,60}мин', re.I)
+_A26_OCC = re.compile(r'\s*оккупированн\w+\s+(?=(?:Севастопол|Крым|Херсон))', re.I)
+_A26_WHO = re.compile(r'WHO|ВОЗ', re.I)
+
+# D3: исключения из потолка 85 для карточек старше 48 часов.
+# Продолжающееся событие (перебой связи или энергоснабжения, авария, идущая операция) - потолок не применяется.
+# Новое подтверждённое развитие - связанная карточка за последние 48 часов (merged_sources) с иным числом
+# погибших или пострадавших, чем у головы. Повторная публикация с тем же числом развитием не считается.
+# Поля status / count_24h / last_update не используются: это счётчики серии региона, а не самого инцидента.
+_A26_ONGOING = re.compile(r'блэкаут|отключени\w*\s+(?:электр|света|связи|интернет)|ограничени\w*\s+электроснабжени|перебо\w*|падени\w*\s+интернет|продолжа\w*\s+(?:операци|бои|наступлени|эвакуаци|тушени)|операци\w*\s+(?:сил\s+безопасности\s+)?продолжа|не\s+удаётся\s+(?:потушить|локализовать)|утечк\w*\s+продолжа', re.I)
+_A26_TOLL = re.compile(r'(?:погиб\w*|жертв\w*|пострадавш\w*|ранен\w*|убит\w*)[^.\d]{0,40}?(\d+)', re.I)
+def _a26_n(t):
+    n = _a6_n(t or '')
+    if n is not None: return n
+    m = _A26_TOLL.search(t or '')
+    return int(m.group(1)) if m else None
+def _a26_d3_exempt(e, events, today):
+    from datetime import date as _dd
+    t = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:300]
+    if _A26_ONGOING.search(t) or 'IODA' in str(e.get('source') or ''):
+        return 'продолжающееся событие'
+    hn = _a26_n(e.get('title') or '')
+    for m in e.get('merged_sources') or []:
+        if m.get('id') == e.get('id'): continue
+        try: md = _dd.fromisoformat(str(m.get('date'))[:10])
+        except Exception: continue
+        if (today - md).days <= 1:
+            mn = _a26_n(m.get('title') or '')
+            if mn is not None and mn != hn:
+                return 'новое подтверждённое развитие: %s' % (m.get('title') or '')[:60]
+    return None
+
+def _feed_audit26_0512(events):
+    stat = {}
+    if not FEED_AUDIT26:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    today = _dd.today()
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _age(e):
+        d = _d(e); return (today - d).days if d else None
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _cap(e, v, k, why):
+        s = e.get('severity') or 0
+        if s > v:
+            e.setdefault('severity_audit3_from', s); e['severity'] = v
+            e.setdefault('audit3', []).append('A26 %s: %s -> %s' % (why, s, v)); inc(k)
+    def _set_sev(e, v, k, why):
+        s = e.get('severity') or 0
+        if s != v:
+            e.setdefault('severity_audit3_from', s); e['severity'] = v
+            e.setdefault('audit3', []).append('A26 %s: %s -> %s' % (why, s, v)); inc(k)
+    def _dom(e, to, k):
+        if e.get('domain') != to:
+            e.setdefault('domain_audit3_from', e.get('domain')); e['domain'] = e['canon_domain'] = to; inc(k)
+    def _geo(e, c2, reg, la, lo, cru, k):
+        if _cc(e) != c2 or str(e.get('region') or '') != reg:
+            _a19_geo(e, c2, reg, la, lo, cru, 'AUDIT26_GEO'); inc(k)
+    def _zone(e, reg, la, lo, k):
+        if str(e.get('region') or '') != reg or _cc(e):
+            e['country_code'] = e['primary_country'] = e['event_country'] = ''; e['region'] = reg; e['lat'], e['lng'] = la, lo; e['is_global'] = False
+            g = e.get('geo')
+            if isinstance(g, dict): g.update({'lat': la, 'lng': lo, 'region': reg, 'country': '', 'primary': ''})
+            inc(k)
+    def _hide(e, code, why, k):
+        if e.get('feed_visible') is not False:
+            e['feed_visible'] = False; e['context_only'] = False; e['hide_reason'] = code
+            e.setdefault('hide_reasons', []).append({'code': code, 'src': 'audit26', 'why': why})
+            e.setdefault('audit3', []).append('A26 ' + why); inc(k)
+    live = lambda: [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    def _ms_add(h, x, role):
+        ms = h.setdefault('merged_sources', [])
+        if not any(m.get('id') == h.get('id') for m in ms):
+            ms.insert(0, {'id': h.get('id'), 'source': h.get('source'), 'title': h.get('title'), 'date': h.get('date'), 'severity': h.get('severity'), 'url': h.get('url'), 'role': 'основная'})
+        if not any(m.get('id') == x.get('id') for m in ms):
+            ms.append({'id': x.get('id'), 'source': x.get('source'), 'title': x.get('title'), 'date': x.get('date'), 'severity': x.get('severity'), 'url': x.get('url'), 'role': role})
+            h.setdefault('also_reported_by', [])
+            if x.get('source') and x.get('source') not in h['also_reported_by'] and x.get('source') != h.get('source'):
+                h['also_reported_by'].append(x.get('source'))
+    def _merge(h, others, key, role):
+        for x in others:
+            if x is h: continue
+            x['feed_visible'] = False; x['context_only'] = False; x['hide_reason'] = 'dupe_story'; x['merged_into'] = h.get('id')
+            x.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit26', 'why': key, 'keep': h.get('id')})
+            _ms_add(h, x, role); inc('A26_MERGE')
+        h['story_key'] = key
+    def _note(e, txt, k):
+        s = str(e.get('summary') or '')
+        if txt not in s:
+            e['summary'] = (s.rstrip() + ' ' + txt).strip(); inc(k)
+
+    # A1: нападение на шахту в Пакистане - 1 карточка; заложники - по официальному заявлению
+    try:
+        g = [e for e in live() if _A26_PK_MINE.search(e.get('title') or '') and (_cc(e) in ('PK', '') )]
+        if len(g) >= 2:
+            g.sort(key=lambda x: -(x.get('severity') or 0)); h = g[0]; a = _d(h)
+            cl = [x for x in g[1:] if a and _d(x) and abs((a - _d(x)).days) <= 1]
+            if cl:
+                _geo(h, 'PK', 'Белуджистан', 28.49, 65.10, 'Пакистан', 'A26_GEO')
+                _merge(h, cl, 'pk_mine', 'уточнение')
+                _note(h, 'По официальному заявлению, около 20 человек остаются в заложниках; их число и гражданство официально не раскрыты (Sky News сообщает об иностранцах).', 'A26_NOTE')
+    except Exception:
+        pass
+    # A2: падение Bitcoin и ликвидации - 1 история; ликвидации - деталь, не доказательство причины
+    try:
+        hs = [e for e in live() if _A26_BTC_FALL.search(e.get('title') or '')]
+        ls = [e for e in live() if _A26_BTC_LIQ.search(e.get('title') or '')]
+        if hs and ls:
+            hs.sort(key=lambda x: (-(x.get('severity') or 0), str(x.get('date') or '')), reverse=False); h = hs[0]; a = _d(h)
+            cl = [x for x in ls if x is not h and a and _d(x) and abs((a - _d(x)).days) <= 1]
+            if cl:
+                _merge(h, cl, 'btc_fall_liq', 'дополнительная деталь: ликвидации')
+                _note(h, 'Ликвидации по рынку криптовалют - почти 4 млрд долларов за сутки (CoinGlass) - сопровождали падение и не являются доказательством его причины.', 'A26_NOTE')
+    except Exception:
+        pass
+    # A3: 520 (Собянин, к Московскому региону за 15 часов) и 99 (Минобороны, по регионам) - разные выборки: не склеиваются
+    for e in live():
+        try:
+            t = e.get('title') or ''; src = str(e.get('source') or '')
+            # B1-B6: гео и домены
+            if _A26_JURASSIC.search(t): _geo(e, 'GB', 'Дорсет', 50.62, -2.45, 'Великобритания', 'A26_GEO')
+            if _A26_EU_STOCKS.search(t) and _cc(e) == 'IR': _zone(e, 'Европа', 50.11, 8.68, 'A26_GEO')
+            if _A26_IRGC.search(t) and _A26_CLAIM.search(t) and not _cc(e):
+                if e.get('region') and e.get('lat') is not None:
+                    _geo(e, 'IR', str(e.get('region')), e.get('lat'), e.get('lng'), 'Иран', 'A26_GEO')   # место события сохраняется
+                else:
+                    _geo(e, 'IR', 'Иран', 35.69, 51.39, 'Иран', 'A26_GEO')
+                e['confidence_level'] = 'medium'; e['confidence_note'] = 'заявление стороны (КСИР), независимого подтверждения нет'
+            if _A26_HORMUZ_BLAST.search(t):
+                _dom(e, 'geopolitics', 'A26_DOM'); _geo(e, 'IR', 'Ормузский пролив', 26.57, 56.25, 'Иран', 'A26_GEO')
+            if _A26_PAPUA.search(t): _dom(e, 'geopolitics', 'A26_DOM')
+            if _A26_BREST.search(t):
+                _dom(e, 'social', 'A26_DOM'); _geo(e, 'BY', 'Брест', 52.10, 23.69, 'Беларусь', 'A26_GEO'); _cap(e, 45, 'A26_CAP', 'локальное происшествие')
+            # C1-C4: шум и форматы
+            if _A26_PROTOCOL.search(t): _hide(e, 'feed_fix_noise', 'протокольная новость', 'A26_HIDE'); continue
+            if _A26_LONE_DEATH.search(t): _hide(e, 'feed_fix_noise', 'единичное происшествие', 'A26_HIDE'); continue
+            if _A26_LOSS_EST.search(t):
+                e['confidence_level'] = 'low'; e['confidence_note'] = 'оценочная цифра из аналитической статьи, не установленная статистика'
+                _cap(e, 55, 'A26_CAP', 'оценочная статья'); _a3_ctx(e, 'A26 оценочная статья'); inc('A26_CTX'); continue
+            if _A26_NEPAL.search(t): _cap(e, 60, 'A26_CAP', 'подтверждение последствий давнего события')
+            # D2: гуманитарные последствия без нового события
+            if _A26_GAZA_HUM.search(t): _cap(e, 72, 'A26_CAP', 'гуманитарные последствия')
+            # G2: нейтральный заголовок; исходный - в source_title
+            if _A26_OCC.search(t):
+                e.setdefault('source_title', t)
+                nt = _A26_OCC.sub(' ', t).strip(); e['title'] = nt[:1].upper() + nt[1:]; inc('A26_TITLE')
+            # G1: эпидемиологические сигналы - после 14 дней без нового развития в контекст
+            ag = _age(e)
+            if _A26_WHO.search(src) and ag is not None and ag > 14:
+                _a3_ctx(e, 'A26 эпидемиологический сигнал старше 14 дней без нового развития'); inc('A26_WHO_CTX'); continue
+            # D3: устаревание - после 48 часов не выше 85 (история и источники сохраняются)
+            if ag is not None and ag >= 2 and (e.get('severity') or 0) > 85:
+                why = _a26_d3_exempt(e, events, today)
+                if why:
+                    e['age_cap_exempt'] = why; inc('A26_AGE_EXEMPT')
+                else:
+                    _cap(e, 85, 'A26_AGE_CAP', 'старше 48 часов')
+        except Exception:
+            continue
+    # E1: Германия - рост счетов за электроэнергию (Bloomberg) в ленту
+    for e in events or []:
+        try:
+            if _A26_DE_POWER.search(e.get('title') or '') and not e.get('merged_into'):
+                if e.get('feed_visible') is False or e.get('context_only'):
+                    _a3_show(e, 'A26 в ленту: Германия, электроэнергия'); inc('A26_SHOW')
+                _dom(e, 'economy', 'A26_DOM'); _geo(e, 'DE', 'Германия', 52.52, 13.40, 'Германия', 'A26_GEO')
+                _set_sev(e, 58, 'A26_SEV', 'решение Мии: в ленту, 58')
+                e['source_note'] = 'сообщение Bloomberg; прогноз Atlas по Германии - отдельная оценка, не независимое подтверждение'
+        except Exception:
+            continue
+    # E3: версия Ирана о минах - в описание объединённой карточки Ормуза как заявление стороны
+    try:
+        for h in events or []:
+            ms = h.get('merged_sources') or []
+            if h.get('feed_visible') is False: continue
+            if any(_A26_IRAN_MINES.search(str(m.get('title') or '')) for m in ms):
+                _note(h, 'Иран утверждает, что 3 танкера подорвались на минах (заявление стороны, OilPrice); независимого подтверждения причины взрывов нет.', 'A26_NOTE')
+                for m in ms:
+                    if _A26_IRAN_MINES.search(str(m.get('title') or '')): m['role'] = 'заявление стороны'
+    except Exception:
+        pass
+    print('  [FEED_AUDIT26_0512] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -36477,6 +36686,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit25_0512(enriched["events"])    # FEED_AUDIT25_0512: аудит 7, 05.12 (shadow-одобрение Мии)
+            except Exception:
+                pass
+            try:
+                _feed_audit26_0512(enriched["events"])    # FEED_AUDIT26_0512: аудит 8, 05.12 (shadow-одобрение Мии)
             except Exception:
                 pass
             try:
