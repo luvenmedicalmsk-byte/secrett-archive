@@ -4720,7 +4720,7 @@ def _process_audit_0512(evolved, events):
     # 05.12 (Мия): процесс, который аудит перевёл в «затухает», получает и стадию «Ослабление»
     for p in evolved:
         try:
-            if p.get('status') == 'fading' and (p.get('status_reason_2711') or p.get('status_reason_0512')) \
+            if p.get('status') == 'fading' and (p.get('status_reason_2711') or p.get('status_reason_0512') or (p.get('audit_2711_dropped') and int(p.get('evidence_count') or 0) == 0)) \
                and p.get('lifecycle_stage') in ('Развитие', 'Обнаружение', 'Пик', 'Наблюдение'):
                 p['lifecycle_stage_before_0512'] = p.get('lifecycle_stage'); p['lifecycle_stage'] = 'Ослабление'
                 st['stage'] = st.get('stage', 0) + 1
