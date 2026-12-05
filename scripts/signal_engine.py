@@ -690,12 +690,12 @@ _SPY_ENT = _re.compile(r'pegasus|\bnso\b|nso\s+group|predator\b|intellexa|parago
                        r'mercenary\s+spyware|commercial\s+(?:iphone\s+|android\s+)?spyware|spyware|stalkerware|'
                        r'шпионск\w*\s+(?:по\b|программ|софт)|коммерческ\w+\s+шпион|программ\w*[- ]шпион|'
                        r'surveillance\s+(?:system|tool|technolog|vendor|firm|platform)|систем\w*\s+слежк|'
-                       r'(?:malware|вредонос\w*)[^.]{0,60}(?:civil\s+society|activists?|journalists?|dissidents?|political\s+prisoners|opposition|гражданск\w+\s+обществ|активист|журналист|оппозици|политзаключ)', _re.I)
+                       r'(?:malware|вредонос\w*)[^.]{0,60}(?:civil\s+society|activists?|journalists?|dissidents?|political\s+prisoners|opposition|гражданск\w+\s+обществ|активист|журналист|оппозици|политзаключ|политическ\w+\s+заключ|правозащит)', _re.I)
 _SPY_STOP = _re.compile(r'\bwarns?\b|interview|podcast|testimony|prize|award|webinar|how\s+to\s+(?:remove|check|protect)|'
                         r'\bpredator\s+(?:drone|film|movie|game)|predatory\s+(?:lend|pric)|предупрежда\w*\s+о|интервью|подкаст|премия|\burges?\b|призыва\w*', _re.I)
 def _is_spy(e):
     b = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:300]
-    return bool(_SPY_ENT.search(b)) and not _SPY_STOP.search(b)
+    return bool(_SPY_ENT.search(b)) and not _SPY_STOP.search(e.get('title') or '')   # мнение - по заголовку
 def _is_spy_cluster(evs):
     if not evs:
         return False

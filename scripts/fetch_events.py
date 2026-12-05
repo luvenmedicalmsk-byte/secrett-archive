@@ -5538,8 +5538,8 @@ _SPY_ENT = re.compile(r'pegasus|\bnso\b|nso\s+group|predator\b|intellexa|paragon
                       r'mercenary\s+spyware|commercial\s+(?:iphone\s+|android\s+)?spyware|spyware|stalkerware|'
                       r'шпионск\w*\s+(?:по\b|программ|софт)|коммерческ\w+\s+шпион|программ\w*[- ]шпион|'
                       r'surveillance\s+(?:system|tool|technolog|vendor|firm|platform)|систем\w*\s+слежк|'
-                      r'(?:malware|вредонос\w*)[^.]{0,60}(?:civil\s+society|activists?|journalists?|dissidents?|political\s+prisoners|opposition|гражданск\w+\s+обществ|активист|журналист|оппозици|политзаключ)', re.I)
-_SPY_ACT = re.compile(r'заражен|заразил|infect|target|слежк|следил|surveil|eavesdrop|прослуш|взлом|hack|access|доступ|'
+                      r'(?:malware|вредонос\w*)[^.]{0,60}(?:civil\s+society|activists?|journalists?|dissidents?|political\s+prisoners|opposition|гражданск\w+\s+обществ|активист|журналист|оппозици|политзаключ|политическ\w+\s+заключ|правозащит)', re.I)
+_SPY_ACT = re.compile(r'заражен|заразил|infect|target|нацел|слежк|следил|surveil|eavesdrop|прослуш|взлом|hack|access|доступ|'
                       r'обнаруж|found|detect|confirm|подтверд|used|использ|deploy|campaign|кампани|attack|атак|undetected|'
                       r'App\s+Store|zero-click|exploit|эксплойт|sanction|санкц|ban\b|запрет|lawsuit|\bиск\b|court|\bсуд\w*|charg|обвин|'
                       r'arrest|задерж|purchas|закуп|contract|контракт|leak|утечк|steal', re.I)
@@ -5549,11 +5549,13 @@ _SPY_STOP = re.compile(r'\bwarns?\b|interview|podcast|testimony|delivers\s+testi
 _SPY_STRONG = re.compile(r'confirm|подтверд|infect|заражен|заразил|prime\s+minister|премьер|government|правительств|prosecutor|прокурат|minister|министр|парламент|parliament', re.I)
 
 
-def _is_spyware(blob):
-    """Коммерческое шпионское ПО / целевая слежка: сущность плюс действие, без мнений и рекламы."""
+def _is_spyware(blob, title=None):
+    """Коммерческое шпионское ПО / целевая слежка: сущность плюс действие, без мнений и рекламы.
+    SPYWARE_TITLE_STOP_0512: признаки мнения (интервью, «предупреждает», «призывает») проверяются по ЗАГОЛОВКУ,
+    если он передан: в описании новости эти слова встречаются и у настоящих событий (заявление Туска отсеялось так)."""
     if not SPYWARE_INGEST_0512 or not blob:
         return False
-    if _SPY_STOP.search(blob):
+    if _SPY_STOP.search(title if title is not None else blob):
         return False
     return bool(_SPY_ENT.search(blob) and _SPY_ACT.search(blob))
 
@@ -8098,7 +8100,7 @@ def _systemic_class(title, desc=''):
         return any(w in t for w in ws)
     # SPYWARE_INGEST_0512: коммерческое шпионское ПО и целевая слежка
     _spy_blob = (title or '') + ' ' + (desc or '')[:600]
-    if _is_spyware(_spy_blob):
+    if _is_spyware(_spy_blob, title or ''):
         return ('technology', 64 if _SPY_STRONG.search(_spy_blob) else 58, 'spyware')
     # --- ядерные / радиационные аварии ---
     nuc_obj = ['аэс','атомной электрост','атомная электрост','атомной станц','ядерн реактор',
@@ -10068,7 +10070,7 @@ def process_events(raw_items):
             balanced.append(ev)
             continue
         # SPYWARE_INGEST_0512: коммерческое шпионское ПО - вне квоты домена, домен технологии
-        if _is_spyware(((ev.get('title') or '') + ' ' + (ev.get('summary') or ev.get('desc') or '')[:600])):
+        if _is_spyware(((ev.get('title') or '') + ' ' + (ev.get('summary') or ev.get('desc') or '')[:600]), ev.get('title') or ''):
             if d != 'technology':
                 ev['domain'] = 'technology'; ev['canon_domain'] = 'technology'; d = 'technology'
             _trace(ev.get('_obs_tid'),'BUILT',domain=d, severity=ev.get('severity'),
@@ -35485,6 +35487,8 @@ def _sic_shadow_pass(events):
             e['sic_class'] = 'EVENT'   # CLIM_PULSE_2511: измерение ERA5, а не комментарий
         elif e['sic_class'] == 'COMMENTARY' and _OFFMKT_2511(e):
             e['sic_class'] = 'EVENT'   # OFFICIAL_MARKET_2511: официальное лицо о текущем состоянии критичного рынка
+        elif e['sic_class'] != 'EVENT' and _is_spyware((e.get('title') or '') + ' ' + (e.get('summary') or '')[:600], e.get('title') or ''):
+            e['sic_class'] = 'EVENT'   # SPYWARE_INGEST_0512: заражение, кампания, доступ к данным - событие, а не комментарий
         # ADR-039A shadow: production-поле sic_class НЕ меняется
         _sc, _reason, _match = _report_shadow_eval(e)
         if SIC_SOURCE_AXIS_SHADOW:
