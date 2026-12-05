@@ -5526,6 +5526,38 @@ def _is_crypto_theft(blob):
     return bool(_CI31_STATE.search(blob) and _CI31_HACK.search(blob))
 
 
+# 05.12.2026 · SPYWARE_INGEST_0512 (запрос Мии: процесс «Коммерческое шпионское ПО»).
+# Материалы о коммерческом шпионском ПО и целевой слежке (Pegasus/NSO, Predator/Intellexa, Paragon,
+# NoviSpy, вредоносные программы против гражданского общества и журналистов) отсеивались фильтром
+# «нет маркеров» и квотой домена: The Record 5 сырых → 0, CyberScoop 10 → 1 (заявление Туска о доступе
+# NSO к данным не дошло). Такие записи - системный класс «spyware»: домен технологии, пол уровня
+# 58 (64 - подтверждённое заражение или государственный уровень), вне квоты домена.
+# Мнения, интервью, призывы, премии - не событие (_SPY_STOP). Откат: SPYWARE_INGEST_0512 = False.
+SPYWARE_INGEST_0512 = True
+_SPY_ENT = re.compile(r'pegasus|\bnso\b|nso\s+group|predator\b|intellexa|paragon|graphite\b|novispy|candiru|finfisher|finspy|hermit\b|'
+                      r'mercenary\s+spyware|commercial\s+(?:iphone\s+|android\s+)?spyware|spyware|stalkerware|'
+                      r'шпионск\w*\s+(?:по\b|программ|софт)|коммерческ\w+\s+шпион|программ\w*[- ]шпион|'
+                      r'surveillance\s+(?:system|tool|technolog|vendor|firm|platform)|систем\w*\s+слежк|'
+                      r'(?:malware|вредонос\w*)[^.]{0,60}(?:civil\s+society|activists?|journalists?|dissidents?|political\s+prisoners|opposition|гражданск\w+\s+обществ|активист|журналист|оппозици|политзаключ)', re.I)
+_SPY_ACT = re.compile(r'заражен|заразил|infect|target|слежк|следил|surveil|eavesdrop|прослуш|взлом|hack|access|доступ|'
+                      r'обнаруж|found|detect|confirm|подтверд|used|использ|deploy|campaign|кампани|attack|атак|undetected|'
+                      r'App\s+Store|zero-click|exploit|эксплойт|sanction|санкц|ban\b|запрет|lawsuit|\bиск\b|court|\bсуд\w*|charg|обвин|'
+                      r'arrest|задерж|purchas|закуп|contract|контракт|leak|утечк|steal', re.I)
+_SPY_STOP = re.compile(r'\bwarns?\b|interview|podcast|testimony|delivers\s+testimony|prize|award|webinar|how\s+to\s+(?:remove|check|protect)|'
+                       r'deal\s+of|discount|review:|\bpredator\s+(?:drone|film|movie|game)|predatory\s+(?:lend|pric)|'
+                       r'предупрежда\w*\s+о|интервью|подкаст|премия|\burges?\b|призыва\w*', re.I)
+_SPY_STRONG = re.compile(r'confirm|подтверд|infect|заражен|заразил|prime\s+minister|премьер|government|правительств|prosecutor|прокурат|minister|министр|парламент|parliament', re.I)
+
+
+def _is_spyware(blob):
+    """Коммерческое шпионское ПО / целевая слежка: сущность плюс действие, без мнений и рекламы."""
+    if not SPYWARE_INGEST_0512 or not blob:
+        return False
+    if _SPY_STOP.search(blob):
+        return False
+    return bool(_SPY_ENT.search(blob) and _SPY_ACT.search(blob))
+
+
 def _is_digital_failure(blob):
     """Сбой цифровой инфраструктуры: объект плюс состояние."""
     b = str(blob or '').lower()
@@ -8064,6 +8096,10 @@ def _systemic_class(title, desc=''):
     t = ((title or '') + ' ' + (desc or '')).lower()
     def hit(ws):
         return any(w in t for w in ws)
+    # SPYWARE_INGEST_0512: коммерческое шпионское ПО и целевая слежка
+    _spy_blob = (title or '') + ' ' + (desc or '')[:600]
+    if _is_spyware(_spy_blob):
+        return ('technology', 64 if _SPY_STRONG.search(_spy_blob) else 58, 'spyware')
     # --- ядерные / радиационные аварии ---
     nuc_obj = ['аэс','атомной электрост','атомная электрост','атомной станц','ядерн реактор',
                'ядерн объект','реактор','nuclear plant','nuclear reactor','radioactiv']
@@ -10029,6 +10065,14 @@ def process_events(raw_items):
         if ((ev.get('meta') or {}).get('kind') in _OFFICIAL_SIGNAL_KINDS and (ev.get('meta') or {}).get('verified')):
             _trace(ev.get('_obs_tid'),'BUILT',domain=d, severity=ev.get('severity'),
                    canon_type=ev.get('canon_type'), source=ev.get('source'))
+            balanced.append(ev)
+            continue
+        # SPYWARE_INGEST_0512: коммерческое шпионское ПО - вне квоты домена, домен технологии
+        if _is_spyware(((ev.get('title') or '') + ' ' + (ev.get('summary') or ev.get('desc') or '')[:600])):
+            if d != 'technology':
+                ev['domain'] = 'technology'; ev['canon_domain'] = 'technology'; d = 'technology'
+            _trace(ev.get('_obs_tid'),'BUILT',domain=d, severity=ev.get('severity'),
+                   canon_type=ev.get('canon_type'), source=ev.get('source'), layer='spyware_ingest')
             balanced.append(ev)
             continue
         # CRYPTO_INGEST_3110: кражи криптовалюты и киберактивность КНДР - вне квоты домена,
@@ -21995,6 +22039,9 @@ def fetch_tech_rss():
         ('https://www.darkreading.com/rss.xml', 'Dark Reading', 'technology'),
         ('https://www.helpnetsecurity.com/feed/', 'Help Net Security', 'technology'),
         ('https://industrialcyber.co/feed/', 'Industrial Cyber', 'technology'),
+        # SPYWARE_INGEST_0512: первоисточники по коммерческому шпионскому ПО и целевой слежке
+        ('https://citizenlab.ca/feed/', 'Citizen Lab', 'technology'),
+        ('https://www.accessnow.org/feed/', 'Access Now', 'technology'),
         # AI и технологии
         ('https://www.technologyreview.com/feed/', 'MIT Technology Review', 'technology'),
         ('https://www.technologyreview.com/rss/feed/', 'MIT Technology Review', 'technology'),

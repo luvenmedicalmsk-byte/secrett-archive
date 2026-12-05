@@ -221,7 +221,7 @@ _TYPE_DOMAIN={
  'Оборонное производство':'geopolitics','Геополитический процесс':'geopolitics',
  'Отключение интернета':'technology','Уязвимость ПО':'technology','Киберугроза':'technology','Фишинговая кампания':'technology',
  'Авиационный инцидент':'technology','Технологический сигнал':'technology',
- 'Эпидемиологический риск':'social','Миграционная политика':'social','Протесты и беспорядки':'social','Подавление GPS':'geopolitics','Криптоинфраструктура':'technology','Криминальный оборот':'social','Социальный процесс':'social',
+ 'Эпидемиологический риск':'social','Миграционная политика':'social','Протесты и беспорядки':'social','Подавление GPS':'geopolitics','Криптоинфраструктура':'technology','Коммерческое шпионское ПО':'technology','Криминальный оборот':'social','Социальный процесс':'social',
  # ТИПЫ КАНОНА, КОТОРЫХ В РЕЕСТРЕ НЕ БЫЛО (29.09.2026).
  # _process_type берёт тип из canon_type, и словарь канона шире этого
  # реестра. Тип вне реестра означает, что домен процесса решается
@@ -617,6 +617,8 @@ def _type_get(d, t):
         return None
     if t == _CRYPTO_TYPE_NAME and not PROC_CRYPTO_TYPE:
         return None
+    if t == _SPY_TYPE_NAME and not PROC_SPYWARE_TYPE:
+        return None
     return d.get(t)
 _GPS_RX = _re.compile(r'(?:подавлени\w*\s+(?:gps|gnss|спутников\w*\s+навигац)|помех\w*\s+спутников\w*\s+навигац|'
                       r'глушени\w*\s+(?:gps|gnss)|gps[-\s]?(?:помех|глушен|спуфинг)|gnss[-\s]?(?:помех|глушен))'
@@ -652,6 +654,26 @@ def _is_crypto(e):
     if not _CRY_ENT.search(t):
         return False
     return bool(_CRY_INC.search(t) or _CRY_INC.search((e.get('summary') or '')[:300]))
+# PROC_SPYWARE_TYPE (05.12.2026, запрос Мии): события о коммерческом шпионском ПО и целевой слежке
+# (Pegasus/NSO, Predator/Intellexa, Paragon, NoviSpy, вредоносные программы против гражданского общества)
+# собираются в процесс «Коммерческое шпионское ПО — <страна>», при нескольких странах - системный.
+# Правило совпадает с SPYWARE_INGEST_0512 в fetch_events. Откат - False.
+PROC_SPYWARE_TYPE = True
+_SPY_TYPE_NAME = 'Коммерческое шпионское ПО'
+_SPY_ENT = _re.compile(r'pegasus|\bnso\b|nso\s+group|predator\b|intellexa|paragon|graphite\b|novispy|candiru|finfisher|finspy|hermit\b|'
+                       r'mercenary\s+spyware|commercial\s+(?:iphone\s+|android\s+)?spyware|spyware|stalkerware|'
+                       r'шпионск\w*\s+(?:по\b|программ|софт)|коммерческ\w+\s+шпион|программ\w*[- ]шпион|'
+                       r'surveillance\s+(?:system|tool|technolog|vendor|firm|platform)|систем\w*\s+слежк|'
+                       r'(?:malware|вредонос\w*)[^.]{0,60}(?:civil\s+society|activists?|journalists?|dissidents?|political\s+prisoners|opposition|гражданск\w+\s+обществ|активист|журналист|оппозици|политзаключ)', _re.I)
+_SPY_STOP = _re.compile(r'\bwarns?\b|interview|podcast|testimony|prize|award|webinar|how\s+to\s+(?:remove|check|protect)|'
+                        r'\bpredator\s+(?:drone|film|movie|game)|predatory\s+(?:lend|pric)|предупрежда\w*\s+о|интервью|подкаст|премия|\burges?\b|призыва\w*', _re.I)
+def _is_spy(e):
+    b = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:300]
+    return bool(_SPY_ENT.search(b)) and not _SPY_STOP.search(b)
+def _is_spy_cluster(evs):
+    if not evs:
+        return False
+    return 2 * sum(1 for e in evs if _is_spy(e)) > len(evs)
 def _is_crypto_cluster(evs):
     if not evs:
         return False
@@ -678,6 +700,8 @@ def _process_type(evs, domain):
     устойчив к смешанным кластерам. Заголовки весомее summary."""
     if PROC_CRYPTO_TYPE and _is_crypto_cluster(evs):
         return _CRYPTO_TYPE_NAME
+    if PROC_SPYWARE_TYPE and _is_spy_cluster(evs):
+        return _SPY_TYPE_NAME
     if PROC_PROTEST_TYPE and _is_protest_cluster(evs):
         return 'Протесты и беспорядки'
     # A2 CANARY: для включённых доменов тип берётся из canon_type (не legacy scoring).
@@ -1290,7 +1314,7 @@ _TYPE_TEMPO={
  'Тепловая волна':'fast','Пожарная активность':'fast','Наводнение':'fast','Похолодание':'fast',
  'Уязвимость ПО':'fast','Фишинговая кампания':'fast','Киберугроза':'fast','Технологический сигнал':'fast',
  'Топливный рынок':'medium','Валютный рынок':'medium','Розничная торговля':'medium','Экономический сигнал':'medium',
- 'Эпидемиологический риск':'medium','Миграционная политика':'medium','Протесты и беспорядки':'medium','Подавление GPS':'medium','Криптоинфраструктура':'medium','Криминальный оборот':'medium','Социальный процесс':'medium',
+ 'Эпидемиологический риск':'medium','Миграционная политика':'medium','Протесты и беспорядки':'medium','Подавление GPS':'medium','Криптоинфраструктура':'medium','Коммерческое шпионское ПО':'medium','Криминальный оборот':'medium','Социальный процесс':'medium',
  'Климатическая политика':'slow','Водный дефицит':'slow','Санкционное давление':'slow','Военные удары':'slow',
  'Инфляция':'slow','Геополитический процесс':'slow','Визовые ограничения':'slow','Оборонное производство':'slow',
 }
