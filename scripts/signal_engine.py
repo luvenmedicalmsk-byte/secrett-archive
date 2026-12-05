@@ -1450,8 +1450,27 @@ def _evolve_one(cur, prev, now):
         tl.append({'t':now,'event':ev,'detail':detail})
         audit.append({'t':now,'change':ev,'reason':detail,'rule':rule,'fields':fields or []})
     if was_dormant and changed: log('реактивация','новое свидетельство','reactivation',['status','phase'])
-    if dsev>=8: log('усиление процесса','тяжесть выросла','delta_severity',['severity'])
-    elif dsev<=-8: log('ослабление процесса','тяжесть снизилась','delta_severity',['severity'])
+    if not TL_PERSIST_0512:
+        if dsev>=8: log('усиление процесса','тяжесть выросла','delta_severity',['severity'])
+        elif dsev<=-8: log('ослабление процесса','тяжесть снизилась','delta_severity',['severity'])
+    else:
+        # TL_PERSIST_0512 (Мия 05.12): «усиление» / «ослабление» пишется в хронику, только если новый уровень
+        # удержался и в следующем прогоне; прыжок туда и обратно (мигание индекса) в хронику не попадает.
+        _pend = prev.get('tl_pending') if isinstance(prev.get('tl_pending'), dict) else None
+        _sv = cur.get('severity') or 0
+        if _pend:
+            _b = _pend.get('base') or 0
+            if _pend.get('dir') == 'up' and _sv >= _b + 8:
+                tl.append({'t':_pend.get('t',now),'event':'усиление процесса','detail':'тяжесть выросла и удерживается'})
+                audit.append({'t':now,'change':'усиление процесса','reason':'подтверждено следующим прогоном','rule':'delta_severity_persist','fields':['severity']})
+            elif _pend.get('dir') == 'down' and _sv <= _b - 8:
+                tl.append({'t':_pend.get('t',now),'event':'ослабление процесса','detail':'тяжесть снизилась и удерживается'})
+                audit.append({'t':now,'change':'ослабление процесса','reason':'подтверждено следующим прогоном','rule':'delta_severity_persist','fields':['severity']})
+            tl.sort(key=lambda x: str(x.get('t','')))
+        _prev_sv = prev.get('severity') or 0
+        if dsev>=8: cur['tl_pending']={'dir':'up','t':now,'base':_prev_sv}
+        elif dsev<=-8: cur['tl_pending']={'dir':'down','t':now,'base':_prev_sv}
+        else: cur['tl_pending']=None
     if new_sources: log('новое подтверждение',', '.join(_srcname(x) for x in new_sources[:3]),'new_source',['confidence'])
     if new_countries: log('новая страна',', '.join(new_countries[:3]),'new_country',['countries'])
     if conf!=prev.get('confidence'): log('уровень доверия обновлён','','confidence_evolution',['confidence'])
@@ -3612,6 +3631,7 @@ def _norm(v, cap): return max(0.0, min(1.0, (v or 0)/cap))
 # а не по двум последним изменениям. История пишется только при изменении индекса, поэтому прежний расчёт
 # держал скачок 78 -> 67 за 18 минут как «-36 в час» часами. Откат: False.
 VEL_WINDOW_0512 = True
+TL_PERSIST_0512 = True   # хроника: усиление/ослабление только при удержании уровня 2 прогона; откат: False
 _VEL_WINDOW_H = 24.0
 def _hist_at(hist, t_iso):
     # значение ряда на момент t: последняя точка не позже t; если все точки позже - первая
