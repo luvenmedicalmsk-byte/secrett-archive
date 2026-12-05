@@ -41,6 +41,7 @@ CONTRACT_VERSION = "free-v2"
 # системе, связанные процессы, прогноз следующего шага, активность.
 # Каскад, сценарии и экспериментальная аналитика в бесплатный слой не входят.
 CRITICAL_PRESSURE = 90
+FREE_NEST_0512 = True   # вложенные процессы у закрытых карточек (только id из бесплатного файла); откат: False
 # 22.11.2026 (Мия): из платных критичных подробности открыты только у этих типов.
 # Остальные критичные платные процессы - только карточка (поля списка), флаг preview_only;
 # хроника, свидетельства, объяснение, связи и т.п. в бесплатный файл не попадают.
@@ -96,6 +97,12 @@ def _free_process(s, free_ids):
         out = _pick(s, LOCKED_FIELDS)
         out["access_tier"] = "free"
         out["preview_only"] = True
+        # 05.12.2026 (Мия): для группировки как в платной версии - только идентификаторы вложенных
+        # процессов, которые уже есть в бесплатном файле, и их число. Без свидетельств и аналитики.
+        inc = s.get("included_processes")
+        if FREE_NEST_0512 and isinstance(inc, list):
+            out["included_processes"] = [p for p in inc if p in free_ids]
+            out["included_count"] = len(inc)
         return out
     out = _pick(s, FREE_FIELDS)
     if isinstance(s.get("evidence"), list):
