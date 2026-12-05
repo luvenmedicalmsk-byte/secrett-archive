@@ -844,6 +844,8 @@ MACRO_SEV_LIVE_2711 = True   # 27.11.2026 (Мия): индекс макро по
 # Дипломатические реакции, поставки оружия, заявления и чужие сюжеты (стрельба, теракты, погода) не входят.
 # Откат: False.
 MACRO_EU_MIL_0512 = True
+CONFLICT_PARTY_PLACE_0512 = True   # процесс на территории стороны конфликта входит в конфликт; откат: False
+_CONFLICT_PARTY_PLACES = {'Россия — Украина': ('Россия', 'Украина')}
 _EU_MIL_INCIDENT = re.compile(r'беспилотник|\bдрон|БПЛА|ракет|сбит|сбил|перехват|обломк|воздушн\w+\s+пространств|нарушени\w+\s+границ|артиллер|обстрел|удар\w*\s+по', re.I)
 _EU_MIL_NOT = re.compile(r'вызва\w+\s+в\s+МИД|посол|посольств|поставк|передаст|передач|предложени|предупрежда|заявил|призвал|обвин|осужда|санкци|транш|кредит', re.I)
 def _eu_mil_member_ok(m):
@@ -2002,6 +2004,11 @@ def _reconstruct_macro(signals, now):
     def _assign_conflict_cluster(s):
         _cc=set(s.get('countries') or []); _pp=(s.get('process_place') or '')
         _m=[disp for disp,pair,places in _CONFLICT_CLUSTERS if pair<=_cc and _pp in places]
+        # 05.12 (Мия): удары на территории самой стороны конфликта (место - Россия или Украина) относятся к
+        # конфликту и без второй стороны в списке стран: после разделения дублей у «Военные удары - Россия»
+        # остался только RU, и «Россия - Украина» перестал собираться.
+        if not _m and CONFLICT_PARTY_PLACE_0512:
+            _m=[disp for disp,pair,places in _CONFLICT_CLUSTERS if _pp in places and _pp in _CONFLICT_PARTY_PLACES.get(disp, ()) and (_cc & pair)]
         return _m[0] if len(_m)==1 else None   # ровно 1 → кластер; иначе None (fallback)
     # группируем по (process_type, страна) И по (process_type, макрорегион) — два уровня.
     groups=defaultdict(list)          # страновой уровень (Россия → регионы)
@@ -3686,7 +3693,9 @@ def _pressure(sig, sev_vel):
     sev=sig.get('severity',0); persist=sig.get('persistence',0)
     conn=len(sig.get('connectivity',[])); ew=sig.get('evidence_weight',0)
     dsev=max(0,(sig.get('delta',{}) or {}).get('severity',0))
-    p=(0.40*sev + 0.15*_norm(persist,10)*100 + 0.15*_norm(abs(sev_vel),3)*100
+    # 05.12 (Мия): при суточном окне скорости полный вклад - от 12 пунктов за сутки (0,5 в час), как «растёт быстро»
+    _vn = (12/24) if VEL_WINDOW_0512 else 3
+    p=(0.40*sev + 0.15*_norm(persist,10)*100 + 0.15*_norm(abs(sev_vel),_vn)*100
        + 0.12*_norm(conn,3)*100 + 0.10*_norm(ew,5)*100 + 0.08*_norm(dsev,20)*100)
     return int(max(0,min(100,round(p))))
 
