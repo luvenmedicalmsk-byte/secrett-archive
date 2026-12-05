@@ -4457,6 +4457,230 @@ _PA29_REG = {
 }
 _PA29_SEA_EU = ('Средиземное море', 'Балтийское море', 'Северное море', 'Адриатическое море', 'Эгейское море')
 
+# 05.12.2026 · PROCESS_AUDIT_0512 (аудит процессов 05.12, решение Мии: «Да и подавляй все» - P1-P5 через shadow).
+# Каждый пункт - отдельный флаг. Работает после остальных аудитов процессов; identity (signal_id) не меняется.
+PROCESS_AUDIT_0512_P1 = True   # контекст, шум, неподтверждённое и мусор не идут в свидетельства процессов
+PROCESS_AUDIT_0512_P2 = True   # тип процесса по сути свидетельств
+PROCESS_AUDIT_0512_P3 = True   # макрорегионы - только страны региона
+PROCESS_AUDIT_0512_P4 = True   # дубли: Россия/Украина, страна/континент, общий тип поверх конкретного
+PROCESS_AUDIT_0512_P5 = True   # место процесса по большинству свидетельств
+PROCESS_AUDIT_0512_P6 = True   # крипто: падения криптовалют - в «Криптоинфраструктуру», неподтверждённое - вон, место в названии
+_PA6_CRYPTO = re.compile(r'[Бб]иткоин|Bitcoin|\bBTC\b|Ethereum|\bэфир\w*\b|криптовалют|Toncoin|стейблкоин', re.I)
+_PA6_FALL = re.compile(r'обвал|упал|рухнул|снизил|опустил|падени|ликвидац|распродаж', re.I)
+_PA6_UNVER = re.compile(r'Хантер\s+Бист|Hunter\s+Beast', re.I)
+_PA5_EU = {'AL','AD','AT','BA','BE','BG','BY','CH','CY','CZ','DE','DK','EE','ES','FI','FR','GB','GR','HR','HU','IE','IS','IT',
+           'LI','LT','LU','LV','MC','MD','ME','MK','MT','NL','NO','PL','PT','RO','RS','SE','SI','SK','SM','UA','VA','XK','EU','RU'}
+_PA5_ME = {'AE','BH','EG','IL','IQ','IR','JO','KW','LB','OM','PS','QA','SA','SY','TR','YE'}
+_PA5_REGION = {'Европа': _PA5_EU, 'Ближний Восток': _PA5_ME}
+_PA5_CONT = {'Северная Америка': {'US','CA','MX'}, 'Европа': _PA5_EU, 'Ближний Восток': _PA5_ME}
+_PA5_JUNK = re.compile(r'интервью\s+подкаст|^Вы\s+бы\s+заметили|построят\s+под\s+Москвой|СИЗО|оштрафовали|поддерживает\s+обзор', re.I)
+_PA5_WEATHER = re.compile(r'^(?:Угроза\s+)?(?:Метел|Заморозк|Ветер|Сильн\w+\s+ветр|Сильный\s+ветер|Дожд|Сильный\s+дождь|Сильные\s+осадки|Снег|Гололёд|Гроз|Ливень|Зимн\w+\s+шторм|Обледенени|Weather)', re.I)
+_PA5_FIRE_MAN = re.compile(r'пожар\w*[^.]{0,40}(?:тоннел|шоссе|здани|дом[еау]?\b|торгов|общежити|больниц|завод|НПЗ)|(?:тоннел|шоссе|здани)\w*[^.]{0,30}пожар', re.I)
+_PA5_PROTEST = re.compile(r'марш|протест|митинг|демонстрац|забастов', re.I)
+_PA5_FX = re.compile(r'курс|рубл|доллар|валют|юан|евро\b|ИИС|вклад|биржев', re.I)
+_PA5_STRIKE = re.compile(r'после\s+удар|БПЛА|дрон|беспилотник|атак|ракет|обстрел', re.I)
+_PA5_NOT_STRIKE = re.compile(r'[Рр]ынк\w*\s+разрываются|киберг|хакер|CyberAv3ngers|нефтян\w+\s+рынк', re.I)
+
+def _process_audit_0512(evolved, events):
+    import re as _re
+    from collections import Counter as _C
+    st = {'P1': 0, 'P2': 0, 'P3': 0, 'P4': 0, 'P5': 0, 'faded': 0}
+    def _n(t): return _re.sub(r'\s+', ' ', (t or '').strip().lower())[:90]
+    by_t, by_id = {}, {}
+    for e in events or []:
+        _k = _n(e.get('title'))
+        if _k not in by_t or (by_t[_k].get('feed_visible') is False and e.get('feed_visible') is not False): by_t[_k] = e
+        if e.get('id'): by_id[e['id']] = e
+    def _ev(x): return by_t.get(_n(x.get('title'))) if isinstance(x, dict) else None
+    def _cc(m): return str(m.get('primary_country') or m.get('country_code') or '') if m is not None else ''
+    def _drop(p, pred, key):
+        evs = p.get('evidence') or []
+        keep = [x for x in evs if not pred(x, _ev(x))]
+        d = len(evs) - len(keep)
+        if d:
+            p['evidence'] = keep
+            p['evidence_count'] = max(0, int(p.get('evidence_count') or len(evs)) - d)
+            p.setdefault('audit_0512', []).append('%s -%d' % (key, d)); st[key] += 1
+            if not keep or p['evidence_count'] == 0:
+                p['status'] = 'fading'; p['status_reason_0512'] = 'нет свидетельств после аудита 05.12 (%s)' % key; st['faded'] += 1
+        return d
+    def _retype(p, typ, dom=None):
+        t = p.get('title') or ''
+        if ' — ' in t:
+            p['title_before_0512'] = t; p['process_type_before_0512'] = p.get('process_type')
+            p['title'] = typ + ' — ' + t.split(' — ', 1)[1]; p['process_type'] = typ
+            if dom: p['primary_domain'] = dom; p['domains'] = [dom] + [x for x in (p.get('domains') or []) if x != dom]
+            st['P2'] += 1
+            # если такой процесс уже есть - свидетельства переходят к нему, второй процесс затухает
+            for q in evolved:
+                if q is p or q.get('status') != 'active' or q.get('is_macro') or q.get('title') != p['title']: continue
+                have = {_n(x.get('title')) for x in (q.get('evidence') or []) if isinstance(x, dict)}
+                add = [x for x in (p.get('evidence') or []) if isinstance(x, dict) and _n(x.get('title')) not in have]
+                q['evidence'] = (q.get('evidence') or []) + add
+                q['evidence_count'] = int(q.get('evidence_count') or 0) + len(add)
+                p['status'] = 'fading'; p['status_reason_0512'] = 'объединён с «%s»' % q.get('title'); st['faded'] += 1
+                break
+    act = lambda: [p for p in evolved if p.get('status') == 'active']
+    # P1
+    if PROCESS_AUDIT_0512_P1:
+        def _bad(x, m):
+            t = x.get('title') if isinstance(x, dict) else ''
+            if _PA5_JUNK.search(t or ''): return True
+            if m is None: return False
+            if m.get('context_only') or m.get('confidence_level') == 'low': return True
+            hr = str(m.get('hide_reason') or '')
+            if hr in ('context_gate', 'hygiene', 'feed_fix_noise', 'feature_format', 'petty_scale', 'unverified', 'opinion_format', 'stale_retell', 'реклама/PR') or hr.startswith('sh_'): return True
+            if hr == 'dupe_story':
+                h = by_id.get(m.get('merged_into'))
+                if h is not None and (h.get('context_only') or h.get('confidence_level') == 'low'): return True
+            return False
+        for p in act():
+            try: _drop(p, _bad, 'P1')
+            except Exception: continue
+    # P3
+    if PROCESS_AUDIT_0512_P3:
+        for p in act():
+            try:
+                reg = _PA5_REGION.get(str(p.get('process_place') or ''))
+                if not reg or not p.get('is_macro'): continue
+                cs = p.get('countries') or []
+                ncs = [c for c in cs if c in reg]
+                if ncs != cs: p['countries_before_0512'] = cs; p['countries'] = ncs; st['P3'] += 1
+                _drop(p, lambda x, m: m is not None and _cc(m) and _cc(m) not in reg, 'P3')
+            except Exception:
+                continue
+    # P4
+    if PROCESS_AUDIT_0512_P4:
+        try:
+            A = act()
+            # удары по Украине - не в «Военные удары - Россия», удары по России - не в «Военные удары - Украина»
+            for p in A:
+                t = p.get('title') or ''
+                if t == 'Военные удары — Россия':
+                    _drop(p, lambda x, m: m is not None and _cc(m) == 'UA', 'P4')
+                elif t == 'Военные удары — Украина':
+                    _drop(p, lambda x, m: m is not None and _cc(m) == 'RU', 'P4')
+            # страна и континент: общее свидетельство остаётся только в страновом процессе
+            A = act()
+            for p in A:
+                cont = _PA5_CONT.get(str(p.get('process_place') or ''))
+                if not cont or p.get('is_macro'): continue
+                typ = p.get('process_type')
+                sib = [q for q in A if q is not p and q.get('process_type') == typ and not q.get('is_macro') and _PLACE2CC_PA.get(str(q.get('process_place') or '')) in cont]
+                shared = {_n(x.get('title')) for q in sib for x in (q.get('evidence') or []) if isinstance(x, dict)}
+                if shared: _drop(p, lambda x, m: _n(x.get('title')) in shared, 'P4')
+            # общий «Климатический сигнал» поверх конкретного типа на тех же свидетельствах
+            A = act()
+            for p in A:
+                if p.get('process_type') != 'Климатический сигнал' or p.get('is_macro'): continue
+                mine = {_n(x.get('title')) for x in (p.get('evidence') or []) if isinstance(x, dict)}
+                if not mine: continue
+                for q in A:
+                    if q is p or q.get('is_macro') or q.get('process_type') == 'Климатический сигнал': continue
+                    if q.get('process_place') != p.get('process_place'): continue
+                    theirs = {_n(x.get('title')) for x in (q.get('evidence') or []) if isinstance(x, dict)}
+                    if mine <= theirs:
+                        p['status'] = 'fading'; p['status_reason_0512'] = 'дубль процесса «%s»' % q.get('title'); st['P4'] += 1; st['faded'] += 1; break
+        except Exception:
+            pass
+    # P2
+    if PROCESS_AUDIT_0512_P2:
+        for p in act():
+            try:
+                typ = p.get('process_type') or ''; evs = p.get('evidence') or []
+                tt = [(x.get('title') or '') for x in evs if isinstance(x, dict)]
+                if not tt or p.get('is_macro'): 
+                    pass
+                elif typ in ('Водный дефицит', 'Тепловая волна') and all(_PA5_WEATHER.search(t) and not _re.search(r'[Жж]ара|засух|маловод', t) for t in tt):
+                    _retype(p, 'Шторм', 'climate')
+                elif typ == 'Пожарная активность' and all(_PA5_FIRE_MAN.search(t) for t in tt):
+                    _retype(p, 'Промышленная авария', 'social')
+                if typ == 'Санкционное давление':
+                    _drop(p, lambda x, m: bool(_PA5_PROTEST.search(x.get('title') or '')) and not _re.search(r'санкци', x.get('title') or '', _re.I), 'P2')
+                elif typ == 'Валютный рынок':
+                    _drop(p, lambda x, m: not _PA5_FX.search(x.get('title') or ''), 'P2')
+                elif typ == 'Промышленная авария':
+                    _drop(p, lambda x, m: bool(_PA5_STRIKE.search(x.get('title') or '')), 'P2')
+                elif typ == 'Военные удары':
+                    _drop(p, lambda x, m: bool(_PA5_NOT_STRIKE.search(x.get('title') or '')), 'P2')
+            except Exception:
+                continue
+    # P5
+    if PROCESS_AUDIT_0512_P5:
+        for p in act():
+            try:
+                t = p.get('title') or ''
+                if p.get('is_macro') or ' — ' not in t: continue
+                place = t.split(' — ', 1)[1]
+                if place in _PLACE2CC_PA or place in ('Глобально', 'Европа', 'Ближний Восток', 'Азия', 'Африка'): continue
+                ms = [_ev(x) for x in (p.get('evidence') or [])]
+                regs = _C(str(m.get('region') or '') for m in ms if m is not None)
+                regs.pop('', None)
+                tot = sum(regs.values())
+                if not tot: continue
+                cc0 = _C(_cc(m) for m in ms if m is not None).most_common(1)
+                r0, n0 = regs.most_common(1)[0]
+                if place not in regs and n0 / tot >= 0.6 and cc0 and _PLACE2CC_PA.get(place, cc0[0][0]) == cc0[0][0]:
+                    new = r0
+                elif regs.get(place, 0) / tot < 0.5 and len(regs) >= 3 and cc0 and cc0[0][0] in _CC2PLACE_PA:
+                    new = _CC2PLACE_PA[cc0[0][0]]   # процесс по многим регионам страны - место = страна
+                else:
+                    continue
+                if new and new != place:
+                    p['title_before_0512'] = t; p['title'] = t.split(' — ', 1)[0] + ' — ' + new; p['process_place'] = new; st['P5'] += 1
+                    for q in evolved:
+                        if q is p or q.get('status') != 'active' or q.get('is_macro') or q.get('title') != p['title']: continue
+                        have = {_n(x.get('title')) for x in (q.get('evidence') or []) if isinstance(x, dict)}
+                        add = [x for x in (p.get('evidence') or []) if isinstance(x, dict) and _n(x.get('title')) not in have]
+                        q['evidence'] = (q.get('evidence') or []) + add
+                        q['evidence_count'] = int(q.get('evidence_count') or 0) + len(add)
+                        p['status'] = 'fading'; p['status_reason_0512'] = 'объединён с «%s»' % q.get('title'); st['faded'] += 1
+                        break
+            except Exception:
+                continue
+    # P6: крипто-процесс
+    if PROCESS_AUDIT_0512_P6:
+        try:
+            cr = [p for p in act() if p.get('process_type') == 'Криптоинфраструктура' and not p.get('is_macro')]
+            if cr:
+                c = max(cr, key=lambda x: int(x.get('evidence_count') or 0))
+                if ' — ' not in (c.get('title') or '') and str(c.get('process_place') or '') == 'Глобально':
+                    c['title_before_0512'] = c.get('title'); c['title'] = (c.get('title') or 'Криптоинфраструктура') + ' — Глобально'; st['P6'] = st.get('P6', 0) + 1
+                _drop(c, lambda x, m: bool(_PA6_UNVER.search(x.get('title') or '')) and not _re.search(r'подтверд', x.get('title') or '', _re.I), 'P6')
+                have = {_n(x.get('title')) for x in (c.get('evidence') or []) if isinstance(x, dict)}
+                moved = []
+                for p in [q for q in evolved if q.get('status') in ('active', 'fading')]:   # источник может уже затухать
+                    if p is c or p.get('is_macro') or p.get('process_type') == 'Криптоинфраструктура': continue
+                    hit = [x for x in (p.get('evidence') or []) if isinstance(x, dict) and _PA6_CRYPTO.search(x.get('title') or '') and _PA6_FALL.search(x.get('title') or '')]
+                    if not hit: continue
+                    hn = {_n(x.get('title')) for x in hit}
+                    _drop(p, lambda x, m: _n(x.get('title')) in hn, 'P6')
+                    for x in hit:
+                        if _n(x.get('title')) not in have:
+                            moved.append(x); have.add(_n(x.get('title')))
+                if moved:
+                    c['evidence'] = sorted((c.get('evidence') or []) + moved, key=lambda x: str(x.get('date') or ''), reverse=True)
+                    c['evidence_count'] = int(c.get('evidence_count') or 0) + len(moved)
+                    ls = max(str(x.get('date') or '') for x in moved)
+                    if ls > str(c.get('last_seen') or '')[:10]: c['last_seen_0512'] = ls
+                    c.setdefault('audit_0512', []).append('P6 +%d' % len(moved)); st['P6'] = st.get('P6', 0) + 1
+        except Exception:
+            pass
+    # P5b: в страновом процессе - только события этой страны (кроме военных и санкционных: там участвуют несколько стран)
+    if PROCESS_AUDIT_0512_P5:
+        for p in act():
+            try:
+                iso = str(p.get('process_place_iso') or _PLACE2CC_PA.get(str(p.get('process_place') or ''), '') or '')
+                if p.get('is_macro') or len(iso) != 2 or p.get('process_type') in ('Военные удары', 'Санкционное давление'): continue
+                _drop(p, lambda x, m: m is not None and _cc(m) and _cc(m) != iso and not (iso == 'RU' and _cc(m) == 'RU'), 'P5')
+            except Exception:
+                continue
+    print('  [PROCESS_AUDIT_0512] %s' % st, file=sys.stderr)
+    return st
+_CC2PLACE_PA = {'RU':'Россия','US':'США','UA':'Украина','KZ':'Казахстан','CN':'Китай','CA':'Канада'}
+_PLACE2CC_PA = {'Россия':'RU','США':'US','Украина':'UA','Канада':'CA','Мексика':'MX','Китай':'CN','Германия':'DE','Франция':'FR',
+                'Великобритания':'GB','Польша':'PL','Испания':'ES','Италия':'IT','Иран':'IR','Израиль':'IL','Турция':'TR'}
+
 def _process_audit_2911(evolved, events):
     """Аудит процессов 29.11.2026.
     1  активный процесс без свидетельств - затухает;
@@ -5075,6 +5299,10 @@ def write_signals_json(events, path):
             _process_audit_2911(evolved, events)
         except Exception as _pae3:
             print(f'  [PROCESS_AUDIT_2911] skip: {_pae3}', file=sys.stderr)
+    try:
+        _process_audit_0512(evolved, events)
+    except Exception as _pae4:
+        print(f'  [PROCESS_AUDIT_0512] skip: {_pae4}', file=sys.stderr)
     out={'updated':now,'count':len(evolved),'schema':'process-signal-v1.6',
          'global_health':global_health,'patterns_detected':patterns,'report':report,'signals':evolved}
     if _ss_stats is not None:
