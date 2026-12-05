@@ -1775,7 +1775,8 @@ def _enrich_macro(macro, members, now):
     # ── VELOCITY/TREND/DELTA: агрегатная динамика ──
     _vs=[m.get('velocity',{}).get('severity_per_h',0) for m in _nsrc if isinstance(m.get('velocity'),dict)]
     _vmax=max(_vs, default=0)
-    macro['velocity']={'severity_per_h':_vmax,'category':('усиливается' if _vmax>0.5 else ('затухает' if _vmax<-0.5 else 'стабильно'))}
+    # 05.12 (Мия): один словарь подписей скорости для всех процессов
+    macro['velocity']={'severity_per_h':_vmax,'category':_vel_category(_vmax)}
     macro['trend']=('rising' if _vmax>0.5 else ('de-escalating' if _vmax<-0.5 else 'stable'))
     macro['delta']={'severity':0,'priority':0,'new_sources':[],'new_countries':[],'new_connections':[]}
     macro['acceleration']=0
@@ -1836,11 +1837,11 @@ def _compute_macro_velocity(macros, now):
         vel = round((pcur - p0) / dt, 3)
         delta_p = ph[-1].get('v', 0) - ph[-2].get('v', 0)
         if vel > 0.5:
-            trend, cat = 'Rapid Growth', 'усиливается'
+            trend, cat = 'Rapid Growth', 'растёт быстро'
         elif vel > 0.15:
-            trend, cat = 'Growth', 'усиливается'
+            trend, cat = 'Growth', 'растёт медленно'
         elif vel >= -0.15:
-            trend, cat = 'Stable', 'стабильно'
+            trend, cat = 'Stable', 'стабилен'
         elif vel >= -0.5:
             trend, cat = 'Weakening', 'затухает'
         else:
@@ -3631,6 +3632,7 @@ def _norm(v, cap): return max(0.0, min(1.0, (v or 0)/cap))
 # а не по двум последним изменениям. История пишется только при изменении индекса, поэтому прежний расчёт
 # держал скачок 78 -> 67 за 18 минут как «-36 в час» часами. Откат: False.
 VEL_WINDOW_0512 = True
+TL_CLEAN_0512 = True     # чистка старых пар мигания в хронике; откат: False
 TL_PERSIST_0512 = True   # хроника: усиление/ослабление только при удержании уровня 2 прогона; откат: False
 _VEL_WINDOW_H = 24.0
 def _hist_at(hist, t_iso):
@@ -4746,6 +4748,27 @@ def _process_audit_0512(evolved, events):
                 st['stage'] = st.get('stage', 0) + 1
         except Exception:
             continue
+    # TL_CLEAN_0512 (Мия 05.12): из хроники убираются старые пары «усиление» / «ослабление» с интервалом меньше 2 ч -
+    # это мигание индекса, а не изменение процесса. Записи нового правила (с «удерживается») не трогаются.
+    if TL_CLEAN_0512:
+        _SEV_EV = ('усиление процесса', 'ослабление процесса')
+        for p in evolved:
+            try:
+                for _pass in range(20):          # до устойчивого состояния: повторный прогон ничего не меняет
+                    tl = p.get('timeline') or []
+                    idx = [i for i, x in enumerate(tl) if isinstance(x, dict) and x.get('event') in _SEV_EV and 'удерживается' not in str(x.get('detail') or '')]
+                    drop = set(); k = 0
+                    while k < len(idx) - 1:
+                        a, b = tl[idx[k]], tl[idx[k + 1]]
+                        if a.get('event') != b.get('event') and _hours(str(a.get('t', '')), str(b.get('t', ''))) < 2:
+                            drop.add(idx[k]); drop.add(idx[k + 1]); k += 2
+                        else:
+                            k += 1
+                    if not drop: break
+                    p['timeline'] = [x for i, x in enumerate(tl) if i not in drop]
+                    st['tl_clean'] = st.get('tl_clean', 0) + len(drop)
+            except Exception:
+                continue
     # S3 (05.12): вероятности сценариев пересчитываются после всех аудитов - по итоговому статусу;
     # у спящих и архивных процессов основным сценарием всегда остаётся затухание; макро - по живым участникам.
     if PROCESS_FORECAST_0512:
