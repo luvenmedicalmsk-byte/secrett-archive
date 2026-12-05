@@ -33245,6 +33245,43 @@ def _feed_audit26_0512(events):
                     if _A26_IRAN_MINES.search(str(m.get('title') or '')): m['role'] = 'заявление стороны'
     except Exception:
         pass
+    # Висячие склейки: дубль ссылается на голову, которой больше нет в данных (например, после прошлых аудитов).
+    # Голова той же истории (страна, регион, домен, дата в пределах 3 дней) есть в ленте - ссылка переносится на неё
+    # с сохранением источника; нет - ссылка снимается, карточка остаётся скрытой (видимость не меняется).
+    # Заодно - повторы одного источника в merged_sources (одна запись на id, первая сохраняется).
+    try:
+        ids = {x.get('id'): x for x in events or []}
+        for x in events or []:
+            hid = x.get('merged_into')
+            if not hid or hid in ids: continue
+            a = _d(x); cand = []
+            for h in live():
+                if h is x or h.get('merged_into'): continue
+                if _cc(h) != _cc(x) or str(h.get('region') or '') != str(x.get('region') or '') or h.get('domain') != x.get('domain'): continue
+                b = _d(h)
+                if a and b and abs((a - b).days) <= 3: cand.append(h)
+            if cand:
+                cand.sort(key=lambda h: -(h.get('severity') or 0)); h = cand[0]
+                x['merged_into'] = h.get('id')
+                x.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit26', 'why': 'перенос висячей склейки', 'keep': h.get('id'), 'was': hid})
+                _ms_add(h, x, 'уточнение'); inc('A26_ORPHAN_RELINK')
+            else:
+                x['merged_into'] = None; x['merged_orphan_was'] = hid
+                x.setdefault('hide_reasons', []).append({'code': 'orphan_merge_cleared', 'src': 'audit26', 'was': hid})
+                inc('A26_ORPHAN_CLEAR')
+        for h in events or []:
+            ms = h.get('merged_sources')
+            if not isinstance(ms, list) or len(ms) < 2: continue
+            seen = set(); out = []
+            for m in ms:
+                k = m.get('id') if isinstance(m, dict) else None
+                if k is not None and k in seen: continue
+                if k is not None: seen.add(k)
+                out.append(m)
+            if len(out) != len(ms):
+                h['merged_sources'] = out; inc('A26_MS_DEDUP')
+    except Exception:
+        pass
     print('  [FEED_AUDIT26_0512] %s' % stat)
     return stat
 
