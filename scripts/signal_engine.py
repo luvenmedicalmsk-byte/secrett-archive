@@ -3643,6 +3643,12 @@ def _series_vel(hist, per_hours=1.0):
     if dt<=0: return 0.0
     return round((b.get('v',0)-a.get('v',0))/(dt/per_hours),3)
 def _vel_category(vph):
+    if VEL_WINDOW_0512:
+        # 05.12 (Мия): пороги под суточное окно - быстро от 12 пунктов за сутки, медленно от 4, затухает от -5
+        if vph>=12/24: return 'растёт быстро'
+        if vph>=4/24: return 'растёт медленно'
+        if vph<=-5/24: return 'затухает'
+        return 'стабилен'
     if vph>=1.5: return 'растёт быстро'
     if vph>0.15: return 'растёт медленно'
     if vph<=-0.4: return 'затухает'
