@@ -4464,6 +4464,7 @@ PROCESS_AUDIT_0512_P2 = True   # тип процесса по сути свид�
 PROCESS_AUDIT_0512_P3 = True   # макрорегионы - только страны региона
 PROCESS_AUDIT_0512_P4 = True   # дубли: Россия/Украина, страна/континент, общий тип поверх конкретного
 PROCESS_AUDIT_0512_P5 = True   # место процесса по большинству свидетельств
+PROCESS_FORECAST_0512 = True   # S3: вероятности сценариев после всех аудитов, по итоговому статусу
 PROCESS_AUDIT_0512_P6 = True   # крипто: падения криптовалют - в «Криптоинфраструктуру», неподтверждённое - вон, место в названии
 _PA6_CRYPTO = re.compile(r'[Бб]иткоин|Bitcoin|\bBTC\b|Ethereum|\bэфир\w*\b|криптовалют|Toncoin|стейблкоин', re.I)
 _PA6_FALL = re.compile(r'обвал|упал|рухнул|снизил|опустил|падени|ликвидац|распродаж', re.I)
@@ -4675,6 +4676,37 @@ def _process_audit_0512(evolved, events):
                 _drop(p, lambda x, m: m is not None and _cc(m) and _cc(m) != iso and not (iso == 'RU' and _cc(m) == 'RU'), 'P5')
             except Exception:
                 continue
+    # S3 (05.12): вероятности сценариев пересчитываются после всех аудитов - по итоговому статусу;
+    # у спящих и архивных процессов основным сценарием всегда остаётся затухание; макро - по живым участникам.
+    if PROCESS_FORECAST_0512:
+        try:
+            for p in evolved:
+                if p.get('is_macro'): continue
+                v = p.get('velocity') or {}
+                f = _forecast(p, float(v.get('severity_per_h') or 0), float(p.get('acceleration') or 0))
+                if p.get('status') in ('dormant', 'archived') and max(f, key=f.get) != 'decay':
+                    e_, s_, d_ = f['escalation'], f['stabilization'], f['decay']
+                    d_ = max(e_, s_) + 0.05
+                    t_ = e_ + s_ + d_
+                    f = {'escalation': round(e_ / t_, 2), 'stabilization': round(s_ / t_, 2), 'decay': round(d_ / t_, 2)}
+                if p.get('status') == 'fading' and max(f, key=f.get) == 'escalation':
+                    e_, s_, d_ = f['escalation'], f['stabilization'], f['decay']
+                    e_ = max(s_, d_) - 0.02
+                    t_ = e_ + s_ + d_
+                    f = {'escalation': round(e_ / t_, 2), 'stabilization': round(s_ / t_, 2), 'decay': round(d_ / t_, 2)}
+                if f != p.get('forecast'): p['forecast'] = f; st['S3'] = st.get('S3', 0) + 1
+            by_id = {p.get('signal_id'): p for p in evolved}
+            for m in evolved:
+                if not m.get('is_macro'): continue
+                mem = [by_id.get(i) for i in (m.get('included_processes') or [])]
+                fs = [x.get('forecast') for x in mem if x is not None and x.get('status') in ('active', 'fading') and isinstance(x.get('forecast'), dict)]
+                if not fs: continue
+                e_ = sum(f.get('escalation', 0) for f in fs) / len(fs); s_ = sum(f.get('stabilization', 0) for f in fs) / len(fs); d_ = sum(f.get('decay', 0) for f in fs) / len(fs)
+                t_ = (e_ + s_ + d_) or 1
+                f = {'escalation': round(e_ / t_, 2), 'stabilization': round(s_ / t_, 2), 'decay': round(d_ / t_, 2)}
+                if f != m.get('forecast'): m['forecast'] = f; st['S3'] = st.get('S3', 0) + 1
+        except Exception:
+            pass
     print('  [PROCESS_AUDIT_0512] %s' % st, file=sys.stderr)
     return st
 _CC2PLACE_PA = {'RU':'Россия','US':'США','UA':'Украина','KZ':'Казахстан','CN':'Китай','CA':'Канада'}
