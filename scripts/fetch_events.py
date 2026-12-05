@@ -32588,7 +32588,8 @@ _A23_DOM = [
     (re.compile(r'(?:блэкаут|без\s+света|обесточ)\w*[^.]{0,60}(?:удар|атак|БПЛА|дрон)|(?:удар|атак)\w*[^.]{0,60}(?:блэкаут|обесточ)', re.I), 'geopolitics'),
 ]
 # Q3/Q4 аналитика, мнения, призывы -> контекст; курьёзы -> скрыть
-_A23_CTX = re.compile(r'сталкива\w+\s+с\s+растущ\w+\s+угроз|[Рр]ынки\s+разрываются|^[А-ЯЁA-Z][\w\s-]{0,40}(?:офицер|эксперт|аналитик|генерал):'
+# 05.12.2026 решение Мии: OilPrice не закрывать - правила «растущей угрозы» и «рынки разрываются» убраны.
+_A23_CTX = re.compile(r'^[А-ЯЁA-Z][\w\s-]{0,40}(?:офицер|эксперт|аналитик|генерал):'
                       r'|^С\s+уч[её]том\s+содержани|^ЕС:\s+Защитите|^Защитите\b|стал\w*\s+райским\s+(?:островком|уголком)'
                       r'|определени\w+\s+грузов\w+\s+брокер|^Роспотребнадзор:\s+в\s+Республике', re.I)
 _A23_SCI_SRC = re.compile(r'^New Scientist', re.I)
@@ -32700,6 +32701,147 @@ def _feed_audit23_0412(events):
         except Exception:
             pass
     print('  [FEED_AUDIT23_0412] %s' % stat)
+    return stat
+
+# 05.12.2026 · FEED_AUDIT24_0512 (ночной аудит ленты 05.12 + решение Мии по Калининграду).
+# Только склейка, контекст, гео, домены и потолки. Склейка сохраняет все источники (merged_sources).
+FEED_AUDIT24 = True
+_A24_STORIES = [
+    # (ключ, regex по заголовку, окно в сутках, гео головы или None, только Ормуз)
+    ('sarov', re.compile(r'Саров|исследовательск\w+\s+объект\w*[^.]{0,40}ядерн\w+[^.]{0,60}(?:взрыв|погиб)|(?:взрыв|погиб)\w*[^.]{0,60}исследовательск\w+\s+объект\w*[^.]{0,40}ядерн', re.I), 3,
+     ('RU', 'Нижегородская область', 54.93, 43.32, 'Россия')),
+    ('hormuz_tanker', re.compile(r'(?=.*Ормуз)(?:.*танкер\w*[^.]{0,60}(?:взрыв|взорвал|подорвал)|.*(?:взрыв|взорвал|подорвал)\w*[^.]{0,60}танкер)', re.I), 1, None),
+    ('macron_burnham', re.compile(r'Макрон\w*\s+и\s+Берн[еэ]м|Берн[еэ]м\w*\s+и\s+Макрон|разговора\s+Макрона', re.I), 3, None),
+    ('kaliningrad_claim', re.compile(r'(?:блокад|изоляци|захват|отторжени|аннекси)\w*\s+Калининград', re.I), 3,
+     ('RU', 'Калининградская область', 54.71, 20.51, 'Россия')),
+]
+_A24_CLAIM_KEYS = {'kaliningrad_claim'}
+_A24_BTC = re.compile(r'[Бб]иткоин\w*[^.]{0,40}(?:упал|обвалил|рухнул|снизил|опустил)\w*[^.]{0,30}\$?\s?\d', re.I)
+_A24_NOISE = re.compile(r'посты\s+помощи|идентифицировал\w*\s+пешеход|акцентировал\w*\s+внимание|чем\s+дышал', re.I)
+_A24_CTX = re.compile(r'^Республиканцы\s+критикуют|^Генеральн\w+\s+директор[^:]{0,100}:\s*«|^Совет\s+безопасности:|должны\s+пересмотреть\s+подход'
+                      r'|^«[^»]{5,200}»\s*[–—-]\s*[^.]{0,100}(?:описывает|рассказывает|вспоминает)', re.I)
+_A24_GEO = [
+    (re.compile(r'Делимобил', re.I), ('RU', 'Москва', 55.75, 37.62, 'Россия')),
+    (re.compile(r'Сан-Антонио', re.I), ('US', 'Сан-Антонио', 29.42, -98.49, 'США')),
+    (re.compile(r'ЕС\s+объявляет\s+о\s+новых\s+санкциях\s+против\s+России|санкци\w+\s+против\s+России', re.I), ('RU', 'Россия', 55.75, 37.62, 'Россия')),
+]
+_A24_GLOBAL = re.compile(r'^Toncoin', re.I)
+_A24_DOM = [
+    (re.compile(r'выделил\w*\s+Украине\s+[\d,.]+\s+млрд|транш', re.I), 'economy'),
+    (re.compile(r'послаблени\w+[^.]{0,60}(?:законодательств|бизнес)', re.I), 'economy'),
+    (re.compile(r'Сотрудник\w*\s+ICE\s+застрелил', re.I), 'social'),
+]
+_A24_CAP = [
+    (re.compile(r'неудач\w+\s+в\s+попытке\s+продать', re.I), 55),
+    (re.compile(r'корреспондент\w*[^.]{0,60}предъявили\s+обвинение', re.I), 50),
+    (re.compile(r'выделил\w*\s+Украине\s+[\d,.]+\s+млрд', re.I), 50),
+]
+_A24_FLOOR = [(re.compile(r'захватил\w*\s+заложник', re.I), 65)]
+
+def _feed_audit24_0512(events):
+    stat = {}
+    if not FEED_AUDIT24:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _sev(e, v, k, up=False):
+        s = e.get('severity') or 0
+        if (s < v) if up else (s > v):
+            e['severity_audit3_from'] = s; e['severity'] = v; inc(k)
+    def _dom(e, to, k):
+        if e.get('domain') != to:
+            e['domain_audit3_from'] = e.get('domain'); e['domain'] = e['canon_domain'] = to; inc(k)
+    def _geo(e, g, k):
+        c2, reg, la, lo, cru = g
+        if _cc(e) != c2 or str(e.get('region') or '') != reg:
+            _a19_geo(e, c2, reg, la, lo, cru, 'AUDIT24_GEO'); inc(k)
+    allv = lambda: [e for e in events or [] if not e.get('alerts_only') and (e.get('feed_visible') is not False or e.get('context_only'))]
+    live = lambda: [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    def _merge(cl, h, key):
+        ms = h.setdefault('merged_sources', [])
+        if not any(m.get('id') == h.get('id') for m in ms):
+            ms.append({'id': h.get('id'), 'source': h.get('source'), 'title': h.get('title'), 'date': h.get('date'), 'severity': h.get('severity'), 'url': h.get('url'), 'role': 'основная'})
+        for ej in cl:
+            if ej is h: continue
+            ej['feed_visible'] = False; ej['context_only'] = False; ej['hide_reason'] = 'dupe_story'; ej['merged_into'] = h.get('id')
+            ej.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit24', 'why': key, 'keep': h.get('id')})
+            ms.append({'id': ej.get('id'), 'source': ej.get('source'), 'title': ej.get('title'), 'date': ej.get('date'), 'severity': ej.get('severity'), 'url': ej.get('url'), 'role': 'уточнение'})
+            h.setdefault('also_reported_by', [])
+            if ej.get('source') and ej.get('source') not in h['also_reported_by']:
+                h['also_reported_by'].append(ej.get('source'))
+            inc('A24_MERGE')
+        h['story_key'] = key
+    # 1. Склейка историй
+    try:
+        for key, rx, win, geo in _A24_STORIES:
+            pool = allv() if key in _A24_CLAIM_KEYS else live()
+            if key == 'sarov':
+                pool = [e for e in pool if _cc(e) in ('RU', '')]
+            g = [e for e in pool if rx.search(e.get('title') or '')]
+            if key in _A24_CLAIM_KEYS:
+                g += [e for e in events or [] if e.get('hide_reason') == 'unverified' and rx.search(e.get('title') or '') and e not in g]
+            if not g: continue
+            g.sort(key=lambda x: (1 if x.get('context_only') else 0, 0 if x.get('merged_sources') else 1, -(x.get('severity') or 0), -len(x.get('title') or '')))
+            clusters = []
+            for e0 in g:
+                for cl in clusters:
+                    a, b = _d(cl[0]), _d(e0)
+                    if not (a and b) or abs((a - b).days) <= win: cl.append(e0); break
+                else:
+                    clusters.append([e0])
+            for cl in clusters:
+                h = cl[0]
+                if geo: _geo(h, geo, 'A24_GEO')
+                if key == 'sarov': _dom(h, 'social', 'A24_DOM')
+                if len(cl) > 1: _merge(cl, h, key)
+                if key in _A24_CLAIM_KEYS:
+                    # решение Мии 05.12: заявление стороны без названного источника - только контекст, потолок 45
+                    e = h
+                    e['confidence_level'] = 'low'
+                    e['confidence_note'] = 'заявление стороны конфликта, независимого подтверждения нет'
+                    _sev(e, 45, 'A24_CLAIM_CAP')
+                    if e.get('feed_visible') is not False or not e.get('context_only'):
+                        _a3_ctx(e, 'A24 заявление стороны, не подтверждено'); inc('A24_CLAIM_CTX')
+                    e['story_key'] = key
+    except Exception:
+        pass
+    # 2. Биткоин: один последний уровень цены за 3 суток
+    try:
+        b = [e for e in live() if _A24_BTC.search(e.get('title') or '')]
+        if len(b) > 1:
+            b.sort(key=lambda x: (str(x.get('date') or ''), str(x.get('last_update') or '')), reverse=True)
+            h = b[0]; a = _d(h)
+            cl = [h] + [e for e in b[1:] if not (a and _d(e)) or abs((a - _d(e)).days) <= 3]
+            if len(cl) > 1: _merge(cl, h, 'btc_price')
+    except Exception:
+        pass
+    # 3. Шум, контекст, гео, домены, индексы
+    for e in live():
+        try:
+            t = e.get('title') or ''
+            if _A24_NOISE.search(t) or _A23_NOISE.search(t):   # 05.12 решение Мии: курьер с мефедроном - удалить
+                _hide_mark(e, 'feed_fix_noise'); e.setdefault('audit3', []).append('A24 шум'); inc('A24_NOISE'); continue
+            if _A24_CTX.search(t):
+                _a3_ctx(e, 'A24 мнение / заседание / личная история'); inc('A24_CTX'); continue
+            for rx, g in _A24_GEO:
+                if rx.search(t):
+                    if _cc(e) != g[0]: _geo(e, g, 'A24_GEO')   # уже верная страна - регион не трогаем
+                    break
+            if _A24_GLOBAL.search(t) and not _cc(e) and e.get('region') != 'Глобально':
+                e['region'] = 'Глобально'; e['is_global'] = True; inc('A24_GEO')
+            for rx, to in _A24_DOM:
+                if rx.search(t): _dom(e, to, 'A24_DOM'); break
+            for rx, v in _A24_CAP:
+                if rx.search(t): _sev(e, v, 'A24_CAP'); break
+            for rx, v in _A24_FLOOR:
+                if rx.search(t): _sev(e, v, 'A24_FLOOR', up=True); break
+        except Exception:
+            continue
+    print('  [FEED_AUDIT24_0512] %s' % stat)
     return stat
 
 def _ru_pin_2611(events):
@@ -36132,6 +36274,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit23_0412(enriched["events"])    # FEED_AUDIT23_0412: Q1-Q8 вечернего аудита 04.12
+            except Exception:
+                pass
+            try:
+                _feed_audit24_0512(enriched["events"])    # FEED_AUDIT24_0512: ночной аудит 05.12 + Калининград
             except Exception:
                 pass
             try:
