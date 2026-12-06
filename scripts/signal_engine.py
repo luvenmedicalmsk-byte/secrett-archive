@@ -777,6 +777,12 @@ def _process_type(evs, domain):
             _PL_STAT['canon_drop'] += 1
             t = _process_type_base([dict(e, canon_type=None, canon_domain=None) for e in evs], domain)
             if t == 'Военные удары': t = _DOM_DEFAULT.get(domain, 'Сигнал')
+        # FIX2-R (06.12): «Покушение» - тоже по содержанию (покушение на человека, подрыв автомобиля, теракт),
+        # а не по канону или слову «подрыв» внутри «самоподрыв»: нужно большинство таких свидетельств. Иначе - тип по домену.
+        if t == 'Покушение' and evs and sum(1 for e in evs if _pl_assass_basis(e)[0]) * 2 < len(evs):
+            _PL_STAT['assass_drop'] = _PL_STAT.get('assass_drop', 0) + 1
+            t = _process_type_base([dict(e, canon_type=None, canon_domain=None) for e in evs], domain)
+            if t in ('Покушение', 'Военные удары'): t = _DOM_DEFAULT.get(domain, 'Сигнал')
         if t == 'Пожарная активность' and evs and sum(1 for e in evs if _PL_FIRE_MAN.search(e.get('title') or '')) * 2 >= len(evs):
             _PL_STAT['fire_man'] += 1; t = 'Техногенная авария'
     except Exception:
@@ -1089,13 +1095,21 @@ _PL_STRIKE_CONTENT = re.compile(
     r'(?:нан[её]с\w*|наносит|нанесли)\s+(?:\w+\s+){0,2}удар|удар\w*\s+(?:\w+\s+){0,3}по\s|авиаудар|ракетн\w*\s+удар|обстрел'
     r'|(?:атак\w*|нал[её]т\w*)\s+(?:\w+\s+){0,2}(?:БПЛА|беспилотник|дрон|ракет)|(?:ракетн|дронов|беспилотн)\w*[- ]?\w*\s+атак'
     r'|(?:БПЛА|беспилотник\w*|дрон\w*|ракет\w*)\s+(?:\w+\s+){0,2}(?:атакова|удари|порази|попал|сбит|уничтож)'
-    r'|(?:сбил\w*|уничтожил\w*|перехватил\w*)\s+(?:\w+\s+){0,2}\d*\s*(?:БПЛА|беспилотник|дрон|ракет)|\bПВО\b|атакова\w*|отраж\w+\s+атак'
+    r'|(?:сбил\w*|уничтожил\w*|перехватил\w*)\s+(?:\w+\s+){0,2}\d*\s*(?:БПЛА|беспилотник|дрон|ракет)|\bПВО\b|атаковал\w*\s+(?:\w+\s+){0,2}(?:город|Киев|Харьков|Одесс|порт|суд|танкер|объект|позици|баз|колонн|сел|район|област|НПЗ|завод|аэродром)|отраж\w+\s+атак'
     r'|(?:российск|украинск|ночн|массированн|израильск)\w*\s+(?:\w+\s+)?(?:атак|удар)|бомбардировк|артиллер|штурм|боев\w+\s+действ'
     r'|баллистическ\w+\s+ракет|боевик|террорист\w*\s+атак|вооружённ\w+\s+нападени|нападени\w*\s+на\s+(?:лагерь|колонн|пост|базу|шахт|рудник)'
     r'|\bсбит\w*|удар(?:ы|ов|ами)\b|ракетн\w+\s+опасност|нападени\w*\s+(?:милиции|боевиков|повстанцев|джихадист|вооружённ)'
     r'|атак\w*\s+(?:\w+\s+){0,3}на\s+(?:рудник|шахт|лагер|позици|объект|инфраструктур|судоходств|Крым|город|сел|колонн|баз|аэродром|порт|НПЗ|танкер|суд)', re.I)
-_PL_NOT_STRIKE = re.compile(r'планиру\w*|разреш\w*\s+(?:частным|наносить)|законопроект|намерен\w*|вызва\w*\s+(?:в\s+МИД|посла)|посла\s+России|дипмисси|бегемот|самоподрыв|послаблени|отсрочк|налог\w*|выделил\w*\s+[^.]{0,30}(?:млрд|млн)', re.I)
+_PL_NOT_STRIKE = re.compile(r'мог\w*\s+(?:\w+\s+){0,2}(?:достичь|достать|нанести|ударить)|переплыл|проплыл|планиру\w*|разреш\w*\s+(?:частным|наносить)|законопроект|намерен\w*|вызва\w*\s+(?:в\s+МИД|посла)|посла\s+России|дипмисси|бегемот|самоподрыв|послаблени|отсрочк|налог\w*|выделил\w*\s+[^.]{0,30}(?:млрд|млн)', re.I)
 _PL_BASIS = {}
+_PL_ASSASS = re.compile(r'покушени\w*|покушал\w*|(?<!само)подрыв\w*\s+(?:\w+\s+){0,2}(?:автомобил|машин|внедорожник)|взрыв\w*\s+(?:\w+\s+){0,2}(?:автомобил|машин)|заминирова\w*|теракт\w*|застрел\w*|убийств\w*\s+(?:\w+\s+){0,3}(?:военн|офицер|генерал|чиновник|политик|депутат|журналист)', re.I)
+def _pl_assass_basis(e):
+    t = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:200]
+    n = _PL_NOT_STRIKE.search(e.get('title') or '')
+    if n: return False, 'исключено: «%s» - не покушение' % n.group(0)
+    m = _PL_ASSASS.search(t)
+    if m: return True, 'содержание: «%s»' % m.group(0).strip()
+    return False, 'исключено: нет описания покушения в заголовке и начале описания'
 def _pl_strike_basis(e):
     t = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:200]
     n = _PL_NOT_STRIKE.search(e.get('title') or '')
@@ -1113,6 +1127,7 @@ def _pl_revalidate(evolved, events):
     for p in evolved:
         if p.get('process_type') != 'Военные удары' and 'Военный конфликт' not in str(p.get('title') or ''):
             continue
+        _basis = _pl_strike_basis
         if p.get('status') != 'active':   # история спящих и архивных процессов не трогается
             continue
         ev = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
@@ -1120,12 +1135,12 @@ def _pl_revalidate(evolved, events):
         th = Counter()
         for x in ev:
             e = _bt.get((x.get('title') or '').strip())
-            if e and _pl_strike_basis(e)[0] and _pl_theater(e): th[_pl_theater(e)] += 1
+            if e and _basis(e)[0] and _pl_theater(e): th[_pl_theater(e)] += 1
         dth = th.most_common(1)[0][0] if th else None
         keep, drop = [], []
         for x in ev:
             e = _bt.get((x.get('title') or '').strip()) or {'title': x.get('title'), 'summary': x.get('summary') or ''}
-            ok_, why_ = _pl_strike_basis(e)
+            ok_, why_ = _basis(e)
             if ok_ and dth and _pl_theater(e) and _pl_theater(e) != dth and (not p.get('is_macro') or 'Россия — Украина' in str(p.get('title') or '')):
                 ok_, why_ = False, 'исключено: другой театр конфликта (%s, процесс - %s)' % (_pl_theater(e), dth)
             if ok_:
@@ -1142,7 +1157,7 @@ def _pl_revalidate(evolved, events):
                 e = _bt.get((x.get('title') or '').strip())
                 c = str((e or {}).get('primary_country') or (e or {}).get('country_code') or '').upper()
                 if c: _kc.add(c)
-            if _kc and not p.get('is_macro'): p['countries'] = sorted(_kc)
+            if _kc and (not p.get('is_macro') or 'Россия — Украина' in str(p.get('title') or '')): p['countries'] = sorted(_kc)
             _PL_STAT['revalidated_drop'] = _PL_STAT.get('revalidated_drop', 0) + len(drop)
             if not keep:
                 p['status'] = 'fading'; p['status_reason_0612'] = 'нет свидетельств после проверки связей 06.12'
