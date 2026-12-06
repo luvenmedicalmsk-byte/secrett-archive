@@ -33703,6 +33703,121 @@ def _feed_audit28_0612(events):
     print('  [FEED_AUDIT28_0612] %s' % stat)
     return stat
 
+# 06.12.2026 · FEED_AUDIT29_0612 (аудит ленты и процессов 06.12, раздел B; решение Мии «Давай ленту убери ошибки»).
+# Только лента: шум, контекст, потолки, гео, домены, склейка. Исходные записи не удаляются; исходный уровень -
+# severity_audit3_from, исходный домен - domain_audit3_from. Повторный прогон не меняет результат. Откат: FEED_AUDIT29 = False.
+FEED_AUDIT29 = True
+_A29_SPORT = re.compile(r'поединк\w*\s+на\s+голых\s+кулаках|Манчестер\s+Сити|Премьер-лиг', re.I)
+_A29_ODD = re.compile(r'обнаружили\s+рыб\w*,?\s+возраст', re.I)
+_A29_STMT = re.compile(r'ИИ\s+может\s+выйти\s+из-под\s+контроля|Россия\s+и\s+Беларусь\s+призвали\s+страны\s+НАТО|не\s+намерена\s+блокировать\s+Калининград|Симоньян\w*\s+сообщила\s+о\s+блокировке', re.I)
+_A29_ESSAY = re.compile(r'Живописный\s+город\s+в\s+Калифорнии|система\s+мониторинга\s+загрязнения\s+в\s+Австралии', re.I)
+_A29_BETS = re.compile(r'Polymarket|платформ\w*\s+прогнозов', re.I)
+_A29_WATCH = re.compile(r'под\s+наблюдением\s+торнадо', re.I)
+_A29_AHMEDABAD = re.compile(r'Ахмедабад', re.I)
+_A29_JAVA_MARKET = re.compile(r'обрушени\w*\s+здания\s+рынка', re.I)
+_A29_COLLAPSE_FEW = re.compile(r'^(?:1\s+человек|Один\s+человек|Два\s+человека|2\s+человека)\s+погиб', re.I)
+_A29_HASAN = re.compile(r'Нидал\w*\s+Хасан|Форт[аеу]?[- ]Худ', re.I)
+_A29_TUNNEL26 = re.compile(r'тоннел[^.]{0,60}26|26[^.]{0,60}тоннел', re.I)
+_A29_BEIRUT_CLASH = re.compile(r'Бейрут\w*\s+начались\s+столкновени', re.I)
+_A29_SILOAM = re.compile(r'Силам-Спрингс', re.I)
+_A29_NVIDIA_RU = re.compile(r'Российские\s+компании[^.]{0,60}компоненты\s+Nvidia', re.I)
+_A29_IRAN_WINTER = re.compile(r'Иран\s+готовится\s+к\s+зиме', re.I)
+_A29_GPN_LIMITS = re.compile(r'Газпром\s+нефти\W{0,3}\s+по\s+всей\s+стране\s+ввод\w*\s+лимиты', re.I)
+_A29_JUNK = re.compile(r'елка\s+Осло|ёлка\s+Осло|The\s+Digital\s+Banker|Предзаказ\s+книги|SSH\s+по\s+умолчанию|самцов\s+аллигатор', re.I)
+_A29_PLATEAU80 = re.compile(r'жертв\s+атаки\s+в\s+Плато', re.I)
+_A29_PLATEAU = re.compile(r'центральная\s+Нигерия|штат\w*\s+Плато', re.I)
+
+def _feed_audit29_0612(events):
+    stat = {}
+    if not FEED_AUDIT29:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    today = _dd.today()
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _age(e):
+        d = _d(e); return (today - d).days if d else None
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _log(e, why):
+        a = e.setdefault('audit3', [])
+        if ('A29 ' + why) not in a: a.append('A29 ' + why)
+    def _cap(e, v, k, why):
+        s = e.get('severity') or 0
+        if s > v:
+            e.setdefault('severity_audit3_from', s); e['severity'] = v; _log(e, '%s: %s -> %s' % (why, s, v)); inc(k)
+    def _set_sev(e, v, k, why):
+        s = e.get('severity') or 0
+        if s != v:
+            e.setdefault('severity_audit3_from', s); e['severity'] = v; _log(e, '%s: %s -> %s' % (why, s, v)); inc(k)
+    def _dom(e, to, k):
+        if e.get('domain') != to:
+            e.setdefault('domain_audit3_from', e.get('domain')); e['domain'] = e['canon_domain'] = to; inc(k)
+        e['domain_lock'] = e.get('domain_lock') or 'A29_DOM'
+    def _hide(e, code, why, k):
+        if e.get('feed_visible') is not False or e.get('context_only'):
+            e['feed_visible'] = False; e['context_only'] = False; e['hide_reason'] = code
+            e.setdefault('hide_reasons', []).append({'code': code, 'src': 'audit29', 'why': why}); _log(e, why); inc(k)
+    def _ctx(e, why, k):
+        if not e.get('context_only'):
+            _a3_ctx(e, 'A29 ' + why); inc(k)
+    live = lambda: [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    # 1. Вся лента (включая контекст): мусор - скрыть; казнь по делу 2009 года - потолок 50 и в контексте
+    for e in events or []:
+        try:
+            if e.get('alerts_only'): continue
+            t = e.get('title') or ''
+            if _A29_JUNK.search(t): _hide(e, 'feed_fix_noise', 'не сигнал (культура, реклама, награды, учебный текст)', 'A29_HIDE'); continue
+            if _A29_HASAN.search(t): _dom(e, 'social', 'A29_DOM'); _cap(e, 50, 'A29_CAP', 'исполнение приговора, не геополитический сигнал')
+            if _A29_GPN_LIMITS.search(t) and e.get('context_only') and (_age(e) or 0) <= 7:
+                _a3_show(e, 'A29 в ленту: лимиты на бензин по всей сети АЗС - событие, не комментарий')
+                _dom(e, 'economy', 'A29_DOM'); _set_sev(e, 60, 'A29_SEV', 'ограничение продаж топлива по всей стране'); inc('A29_SHOW')
+        except Exception:
+            continue
+    # 2. Склейка: штат Плато (Нигерия) - ранняя оценка жертв в карточку с уточнённым числом
+    try:
+        h = next((e for e in live() if _A29_PLATEAU80.search(e.get('title') or '') and _cc(e) == 'NG'), None)
+        if h:
+            for x in live():
+                if x is h or _cc(x) != 'NG': continue
+                if _A29_PLATEAU.search((x.get('title') or '') + ' ' + str(x.get('summary') or '')[:300]) and _d(x) and _d(h) and abs((_d(h) - _d(x)).days) <= 2:
+                    x['feed_visible'] = False; x['context_only'] = False; x['hide_reason'] = 'dupe_story'; x['merged_into'] = h.get('id')
+                    x.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit29', 'why': 'ng_plateau', 'keep': h.get('id')}); inc('A29_MERGE')
+                    ms = h.setdefault('merged_sources', [])
+                    if not any(m.get('id') == h.get('id') for m in ms):
+                        ms.insert(0, {'id': h.get('id'), 'source': h.get('source'), 'title': h.get('title'), 'date': h.get('date'), 'severity': h.get('severity'), 'url': h.get('url'), 'role': 'основная'})
+                    if not any(m.get('id') == x.get('id') for m in ms):
+                        ms.append({'id': x.get('id'), 'source': x.get('source'), 'title': x.get('title'), 'date': x.get('date'), 'severity': x.get('severity'), 'url': x.get('url'), 'role': 'ранняя оценка'})
+                    h['story_key'] = 'ng_plateau'
+    except Exception:
+        pass
+    # 3. Оперативная лента
+    for e in live():
+        try:
+            t = e.get('title') or ''; ag = _age(e)
+            if _A29_SPORT.search(t): _hide(e, 'feed_fix_noise', 'спорт', 'A29_HIDE'); continue
+            if _A29_ODD.search(t): _hide(e, 'feed_fix_noise', 'курьёз', 'A29_HIDE'); continue
+            if _A29_BETS.search(t): _cap(e, 50, 'A29_CAP', 'рынок ставок, не событие'); _ctx(e, 'рынок ставок, не событие', 'A29_CTX'); continue
+            if _A29_STMT.search(t): _ctx(e, 'заявление, не событие', 'A29_CTX'); continue
+            if _A29_ESSAY.search(t): _ctx(e, 'очерк, не событие', 'A29_CTX'); continue
+            if str(e.get('sic_class') or '') == 'BACKGROUND' and ag is not None and ag >= 7:
+                _ctx(e, 'справка старше 7 дней', 'A29_CTX'); continue
+            if _A29_WATCH.search(t): _cap(e, 65, 'A29_CAP', 'предупреждение (watch), не событие с ущербом')
+            if _A29_AHMEDABAD.search(t):
+                _dom(e, 'social', 'A29_DOM'); _a19_geo(e, 'IN', 'Ахмедабад', 23.03, 72.58, 'Индия', 'AUDIT29_GEO')
+            if (_A29_AHMEDABAD.search(t) or _A29_JAVA_MARKET.search(t)) and _A29_COLLAPSE_FEW.search(t):
+                _dom(e, 'social', 'A29_DOM'); _set_sev(e, 55, 'A29_SEV', 'обрушение, 1-2 погибших')
+            if _A29_TUNNEL26.search(t) and _cc(e) == 'CN': _set_sev(e, 76, 'A29_SEV', '26 погибших')
+            if _A29_BEIRUT_CLASH.search(t): _dom(e, 'geopolitics', 'A29_DOM'); _set_sev(e, 70, 'A29_SEV', 'столкновения армии и Хезболлы')
+            if _A29_SILOAM.search(t) and _cc(e) != 'US': _a19_geo(e, 'US', 'Арканзас', 36.19, -94.54, 'США', 'AUDIT29_GEO')
+            if _A29_NVIDIA_RU.search(t) and _cc(e) != 'RU': _a19_geo(e, 'RU', 'Россия', 55.75, 37.62, 'Россия', 'AUDIT29_GEO'); _dom(e, 'economy', 'A29_DOM')
+            if _A29_IRAN_WINTER.search(t): _dom(e, 'economy', 'A29_DOM')
+        except Exception:
+            continue
+    print('  [FEED_AUDIT29_0612] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -37155,6 +37270,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit28_0612(enriched["events"])    # FEED_AUDIT28_0612: аудит 10, 06.12 (shadow-одобрение Мии)
+            except Exception:
+                pass
+            try:
+                _feed_audit29_0612(enriched["events"])    # FEED_AUDIT29_0612: аудит ленты и процессов 06.12, раздел B (решение Мии)
             except Exception:
                 pass
             try:
