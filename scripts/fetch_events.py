@@ -33601,6 +33601,7 @@ def _feed_audit28_0612(events):
     def _dom(e, to, k):
         if e.get('domain') != to:
             e.setdefault('domain_audit3_from', e.get('domain')); e['domain'] = e['canon_domain'] = to; inc(k)
+        e['domain_lock'] = e.get('domain_lock') or 'A28_DOM'
     def _hide(e, code, why, k):
         if e.get('feed_visible') is not False or e.get('context_only'):
             e['feed_visible'] = False; e['context_only'] = False; e['hide_reason'] = code
@@ -33656,7 +33657,8 @@ def _feed_audit28_0612(events):
                 e['confidence_note'] = 'план, о котором сообщила The Telegraph (в пересказе Telegram); решение правительством не принято'
                 _note(e, 'Это план, о котором сообщила The Telegraph; решение правительством Великобритании не принято.', 'A28_NOTE')
             # B2: столкновения в Бейруте - геополитика
-            if _A28_BEIRUT.search(t) and _A28_CLASH.search(t) and e.get('domain') == 'social': _dom(e, 'geopolitics', 'A28_DOM')
+            if _A28_BEIRUT.search(t) and _A28_CLASH.search(t):
+                _dom(e, 'geopolitics', 'A28_DOM'); e['domain_lock'] = 'A28_DOM'   # иначе позднее W17/audit_events возвращают социум
             # B3: JetBrains - нейтральный заголовок
             if _A28_JETBRAINS.search(t): _title(e, _A28_JETBRAINS.sub('IT-компания JetBrains', t), 'A28_TITLE')
             # C1-C2: бытовые происшествия
@@ -33687,6 +33689,15 @@ def _feed_audit28_0612(events):
             if _A28_SPACE_WPN.search(t):
                 _dom(e, 'technology', 'A28_DOM'); _set_sev(e, 58, 'A28_SEV', 'заявление командующего ВС США')
                 e['confidence_note'] = 'заявление командующего ВС США; независимого подтверждения нет'
+        except Exception:
+            continue
+    # E (IODA_MERITNT_0612): события IODA, перенесённые из прошлых прогонов (meta.retained) и длиннее 48 ч, - остатки артефакта merit-nt:
+    # парсер их больше не создаёт, поэтому в операционной ленте не показываются; история сохраняется.
+    for e in events or []:
+        try:
+            m = e.get('meta') or {}
+            if e.get('source') == 'IODA' and m.get('retained') and (m.get('duration_h') or 0) > 48:
+                _hide(e, 'ioda_merit_artifact', 'IODA: длительное событие не подтверждено текущими данными (артефакт merit-nt)', 'A28_IODA')
         except Exception:
             continue
     print('  [FEED_AUDIT28_0612] %s' % stat)
