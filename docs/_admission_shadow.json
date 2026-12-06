@@ -1,24 +1,24 @@
 {
-  "generated": "2026-12-05T23:47:37Z",
+  "generated": "2026-12-06T00:06:16Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1029,
+    "PASS_FACT": 1028,
+    "UNMATCHED": 318,
     "DENY_COMMENTARY": 214,
-    "UNMATCHED": 320,
-    "DENY_BACKGROUND": 16,
+    "DENY_BACKGROUND": 18,
     "DENY_FEATURE": 3,
     "DENY_STATE_ONLY": 2
   },
   "kpi": {
-    "processes_total": 1584,
-    "matched": 1264,
-    "unmatched": 320,
-    "coverage_pct": 79.8,
+    "processes_total": 1583,
+    "matched": 1265,
+    "unmatched": 318,
+    "coverage_pct": 79.9,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 81.4,
-    "admission_deny_rate": 18.6,
-    "processes_without_fact": 235,
+    "admission_pass_rate": 81.3,
+    "admission_deny_rate": 18.7,
+    "processes_without_fact": 237,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
@@ -26,30 +26,30 @@
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
       "processes": 312,
-      "sample": 918,
-      "agreement_pct": 84.4,
-      "decision_agreement_pct": 85.1,
+      "sample": 912,
+      "agreement_pct": 84.3,
+      "decision_agreement_pct": 85.0,
       "critical_errors": 137,
       "truth_ratio_pct": 99.6,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 111,
+        "BACKGROUND→FACT_EVENT": 19,
+        "FACT_EVENT→COMMENTARY": 107,
         "COMMENTARY→FACT_EVENT": 10,
         "BACKGROUND→COMMENTARY": 6,
-        "BACKGROUND→FACT_EVENT": 15,
         "FACT_EVENT→REPORT": 1
       }
     },
     "historical": {
-      "processes": 1584,
-      "sample": 2538,
-      "agreement_pct": 86.8,
-      "decision_agreement_pct": 87.2,
-      "critical_errors": 325,
+      "processes": 1583,
+      "sample": 2535,
+      "agreement_pct": 86.7,
+      "decision_agreement_pct": 87.1,
+      "critical_errors": 326,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 275,
+        "BACKGROUND→FACT_EVENT": 23,
+        "FACT_EVENT→COMMENTARY": 271,
         "COMMENTARY→FACT_EVENT": 27,
-        "BACKGROUND→COMMENTARY": 9,
-        "BACKGROUND→FACT_EVENT": 18,
+        "BACKGROUND→COMMENTARY": 11,
         "FACT_EVENT→REPORT": 1,
         "FACT_EVENT→BACKGROUND": 2,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
@@ -58,15 +58,15 @@
       }
     },
     "events_stream": {
-      "sample": 552,
-      "agreement_pct": 85.7,
-      "decision_agreement_pct": 87.0,
-      "critical_errors": 72,
+      "sample": 524,
+      "agreement_pct": 83.2,
+      "decision_agreement_pct": 85.1,
+      "critical_errors": 78,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 56,
-        "BACKGROUND→FACT_EVENT": 9,
-        "BACKGROUND→COMMENTARY": 7,
-        "FACT_EVENT→REPORT": 1,
+        "FACT_EVENT→COMMENTARY": 54,
+        "BACKGROUND→FACT_EVENT": 16,
+        "BACKGROUND→COMMENTARY": 10,
+        "FACT_EVENT→REPORT": 2,
         "COMMENTARY→FACT_EVENT": 6
       }
     },
@@ -78,35 +78,35 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2538,
+    "evidence_sic": 2535,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 192,
-      "deny": 42,
-      "unmatched": 48
+      "pass": 195,
+      "unmatched": 45,
+      "deny": 42
     },
     "climate": {
-      "pass": 379,
-      "unmatched": 63,
+      "pass": 378,
+      "unmatched": 64,
       "deny": 82
     },
-    "social": {
-      "pass": 123,
-      "unmatched": 41,
-      "deny": 38
-    },
     "economy": {
-      "pass": 214,
+      "pass": 212,
       "unmatched": 136,
-      "deny": 51
+      "deny": 53
     },
     "technology": {
       "pass": 121,
-      "unmatched": 32,
+      "unmatched": 31,
       "deny": 22
+    },
+    "social": {
+      "pass": 122,
+      "unmatched": 42,
+      "deny": 38
     }
   },
   "deny_impact": [
@@ -171,21 +171,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "geop-геополитич-европа-00ed",
-      "title": "Геополитический процесс — Европа",
-      "domain": "geopolitics",
-      "severity": 68,
-      "pressure": 69,
-      "first_seen": "2026-08-02",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "active",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-сейсмическ-сша-e40a",
       "title": "Сейсмическая активность — США",
       "domain": "climate",
@@ -201,21 +186,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "soci-криминальн-казахста-f127",
-      "title": "Криминальный инцидент — Казахстан",
-      "domain": "social",
-      "severity": 65,
-      "pressure": 43,
-      "first_seen": "2026-11-11",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 3,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "econ-финансовый-москва-831c",
       "title": "Финансовый рынок — Москва",
       "domain": "economy",
@@ -227,6 +197,21 @@
         "COMMENTARY": 1
       },
       "status": "fading",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-инфляция-россия-927a",
+      "title": "Инфляция — Россия",
+      "domain": "economy",
+      "severity": 63,
+      "pressure": 54,
+      "first_seen": "2026-08-12",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
@@ -318,6 +303,21 @@
       },
       "status": "archived",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "soci-социальный-россия-75a9",
+      "title": "Социальный процесс — Россия",
+      "domain": "social",
+      "severity": 60,
+      "pressure": 40,
+      "first_seen": "2026-06-22",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1016,7 +1016,14 @@
     {
       "signal_id": "geop-геополитич-европа-00ed",
       "domain": "geopolitics",
-      "legacy": 68,
+      "legacy": 54,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-инфляция-россия-927a",
+      "domain": "economy",
+      "legacy": 63,
       "shadow": null,
       "delta": null
     },
@@ -1038,20 +1045,6 @@
       "signal_id": "clim-климатичес-крым-b325",
       "domain": "climate",
       "legacy": 59,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "clim-пожарнаяак-алматы-444e",
-      "domain": "climate",
-      "legacy": 53,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "soci-криминальн-казахста-f127",
-      "domain": "social",
-      "legacy": 65,
       "shadow": null,
       "delta": null
     },
@@ -1126,9 +1119,23 @@
       "delta": null
     },
     {
+      "signal_id": "soci-социальный-россия-75a9",
+      "domain": "social",
+      "legacy": 60,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "econ-рыноктруда-глобальн-58dd",
       "domain": "economy",
       "legacy": 50,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-финансовый-казахста-592e",
+      "domain": "economy",
+      "legacy": 45,
       "shadow": null,
       "delta": null
     },
@@ -1143,6 +1150,13 @@
       "signal_id": "clim-климатичес-приморск-4c0d",
       "domain": "climate",
       "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-пожарнаяак-алматы-444e",
+      "domain": "climate",
+      "legacy": 53,
       "shadow": null,
       "delta": null
     },
@@ -1418,26 +1432,12 @@
       "legacy": 56,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "clim-климатичес-австрали-1fcc",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "soci-эпидемиоло-узбекист-518a",
-      "domain": "social",
-      "legacy": 45,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
-    "31-50": 120,
-    "51-70": 113,
+    "31-50": 121,
+    "51-70": 114,
     "71-90": 1,
     "91-100": 0
   }
