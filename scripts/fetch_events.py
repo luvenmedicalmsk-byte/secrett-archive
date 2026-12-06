@@ -23226,6 +23226,9 @@ def fetch_ioda():
         score = ev.get('score') or 0
         dur = ev.get('duration') or 0
         if dur < 3600: continue                      # < 1 ч -- транзиентный всплеск, шум
+        # IODA_MERITNT_0612 (FEED_AUDIT28 E): длинные открытые события только по телескопу merit-nt (22-23.11 - одновременно в 7+ странах) -
+        # артефакт источника, а не страновое падение; без подтверждения bgp/ping-slash24/gtr не берём.
+        if IODA_MERITNT_0612 and str(ev.get('datasource') or '') == 'merit-nt' and dur > 48 * 3600: continue
         # FEED_FIX_0112 P1 (Мия 01.12): окно, закончившееся больше 24 ч назад, - не текущее падение
         try:
             _end = int(ev.get('start') or 0) + int(dur)
@@ -29390,6 +29393,7 @@ FEED_FIX_PROD_2511 = {'A', 'C', 'E', 'F', 'G', 'H', 'I', 'J'}   # H добавл
 FEED_FIX_PROD_0112 = {'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14',
                       'P15', 'P16', 'P17', 'P18', 'P19', 'P20', 'P21', 'P22'}   # P21-P22: критические, 01.12   # P9-P14: аудит 2, 01.12; P15-P20: аудит 3, 01.12
 IODA_RECENT_0112 = True
+IODA_MERITNT_0612 = True   # FEED_AUDIT28 E (06.12.2026): см. fetch_ioda
 FF_D_REPORT_2511 = False   # 26.11 (Мия): отчёт D выключен, склейка - STORY_MERGE_2611   # G добавлено 25.11 (Мия): накопленные потери 70-75
 _FF_CC_POINT = {'RU': ('Россия', 55.75, 37.62), 'UA': ('Украина', 50.45, 30.52), 'LY': ('Ливия', 32.12, 20.07),
                 'BH': ('Бахрейн', 26.07, 50.55), 'PL': ('Польша', 52.23, 21.01), 'EE': ('Эстония', 59.44, 24.75)}
@@ -33548,6 +33552,146 @@ def _feed_audit27_0512(events):
     print('  [FEED_AUDIT27_0512] %s' % stat)
     return stat
 
+
+# 06.12.2026 · FEED_AUDIT28_0612 (аудит ленты 10; решение Мии «FEED_AUDIT28 - shadow A-D, IODA отдельно, production не разрешён»).
+# Только операционная лента: склейка с атрибуцией, гео, домены, контекст, потолки. Исходные записи не удаляются;
+# исходный уровень - severity_audit3_from, заголовок - source_title, описание - summary_audit_from. Повторный прогон не меняет результат.
+FEED_AUDIT28 = True
+_A28_TUNNEL = re.compile(r'тоннел', re.I)
+_A28_NEPAL_ESSAY = re.compile(r'Непал[^.]{0,80}(?:100\s+дней\s+спустя|спустя\s+100\s+дней)|(?:100\s+дней\s+спустя|спустя\s+100\s+дней)[^.]{0,80}Непал', re.I)
+_A28_UK_PRIVATE = re.compile(r'частным\s+компаниям\s+наносить\s+удары\s+по\s+российским', re.I)
+_A28_BEIRUT = re.compile(r'Бейрут', re.I)
+_A28_CLASH = re.compile(r'столкновени', re.I)
+_A28_JETBRAINS = re.compile(r'^Российская\s+IT-компания\s+JetBrains', re.I)
+_A28_HOUSEHOLD = re.compile(r'(?:спасател\w*|патрульн\w*|полицейск\w*)\s+(?:спасли|предотвратили|вывели)|предотвратили\s+\w+\s+спасатели', re.I)
+_A28_FIRE = re.compile(r'пожар|взрыв|огон', re.I)
+_A28_REMARK_US = re.compile(r'самых\s+разочаровывающих\s+дней', re.I)
+_A28_EE_UNHAPPY = re.compile(r'не\s+рады\W{0,3}\s+закрытию\s+границы', re.I)
+_A28_HASAN = re.compile(r'Нидал\w*\s+Хасан|Форт[- ]Худ', re.I)
+_A28_MOD_UAV = re.compile(r'ПВО\s+за\s+сутки\s+сбили\s+\d[\d\s]*\s*БПЛА', re.I)
+_A28_MOD = re.compile(r'Минобороны\s+(?:РФ|России)', re.I)
+_A28_BLACKOUT = re.compile(r'блэкаут', re.I)
+_A28_HOTEL = re.compile(r'атак\w*\s+дронов\s+на\s+отель', re.I)
+_A28_SPACE_WPN = re.compile(r'оружи\w*\s+космического\s+базирования', re.I)
+
+def _feed_audit28_0612(events):
+    stat = {}
+    if not FEED_AUDIT28:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    from datetime import date as _dd
+    today = _dd.today()
+    def _d(e):
+        try: return _dd.fromisoformat(str(e.get('date'))[:10])
+        except Exception: return None
+    def _age(e):
+        d = _d(e); return (today - d).days if d else None
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    def _log(e, why):
+        a = e.setdefault('audit3', [])
+        if ('A28 ' + why) not in a: a.append('A28 ' + why)
+    def _cap(e, v, k, why):
+        s = e.get('severity') or 0
+        if s > v:
+            e.setdefault('severity_audit3_from', s); e['severity'] = v; _log(e, '%s: %s -> %s' % (why, s, v)); inc(k)
+    def _set_sev(e, v, k, why):
+        s = e.get('severity') or 0
+        if s != v:
+            e.setdefault('severity_audit3_from', s); e['severity'] = v; _log(e, '%s: %s -> %s' % (why, s, v)); inc(k)
+    def _dom(e, to, k):
+        if e.get('domain') != to:
+            e.setdefault('domain_audit3_from', e.get('domain')); e['domain'] = e['canon_domain'] = to; inc(k)
+    def _hide(e, code, why, k):
+        if e.get('feed_visible') is not False or e.get('context_only'):
+            e['feed_visible'] = False; e['context_only'] = False; e['hide_reason'] = code
+            e.setdefault('hide_reasons', []).append({'code': code, 'src': 'audit28', 'why': why}); _log(e, why); inc(k)
+    def _ctx(e, why, k):
+        if not e.get('context_only'):
+            _a3_ctx(e, 'A28 ' + why); inc(k)
+    def _title(e, nt, k):
+        if (e.get('title') or '') != nt:
+            e.setdefault('source_title', e.get('title')); e['title'] = nt; inc(k)
+    def _note(e, txt, k):
+        s = str(e.get('summary') or '')
+        if txt not in s:
+            e.setdefault('summary_audit_from', s); e['summary'] = (s.rstrip() + ' ' + txt).strip(); inc(k)
+    live = lambda: [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    def _ms_add(h, x, role):
+        ms = h.setdefault('merged_sources', [])
+        if not any(m.get('id') == h.get('id') for m in ms):
+            ms.insert(0, {'id': h.get('id'), 'source': h.get('source'), 'title': h.get('source_title') or h.get('title'), 'date': h.get('date'), 'severity': h.get('severity'), 'url': h.get('url'), 'role': 'основная'})
+        if not any(m.get('id') == x.get('id') for m in ms):
+            ms.append({'id': x.get('id'), 'source': x.get('source'), 'title': x.get('title'), 'date': x.get('date'), 'severity': x.get('severity'), 'url': x.get('url'), 'role': role})
+            rb = h.setdefault('also_reported_by', [])
+            if x.get('source') and x.get('source') not in rb and x.get('source') != h.get('source'): rb.append(x.get('source'))
+    def _merge(h, x, key, role):
+        if x is h: return
+        if x.get('merged_into') != h.get('id') or x.get('feed_visible') is not False:
+            x['feed_visible'] = False; x['context_only'] = False; x['hide_reason'] = 'dupe_story'; x['merged_into'] = h.get('id')
+            x.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit28', 'why': key, 'keep': h.get('id')}); inc('A28_MERGE')
+        _ms_add(h, x, role); h['story_key'] = key
+
+    # A1: пожар в тоннеле (Китай) - 1 карточка, социум; подробности - с атрибуцией
+    try:
+        g = [e for e in live() if _A28_TUNNEL.search(e.get('title') or '') and _cc(e) == 'CN']
+        if len(g) > 1:
+            g.sort(key=lambda x: (x.get('domain') != 'social', -(x.get('severity') or 0))); h = g[0]; a = _d(h)
+            _dom(h, 'social', 'A28_DOM')
+            for x in g[1:]:
+                if a and _d(x) and abs((a - _d(x)).days) <= 2:
+                    if 'Kursiv' in str(x.get('source') or '') and 'одного автобуса' in str(x.get('summary') or ''):
+                        _note(h, 'По данным Kursiv со ссылкой на «Синьхуа» и местные власти, все 26 погибших - пассажиры одного автобуса; по словам выживших, водители сначала не открывали двери, а затем покинули салон (причины гибели официально не установлены).', 'A28_NOTE')
+                    _merge(h, x, 'cn_tunnel_fire', 'уточнение')
+    except Exception:
+        pass
+    for e in live():
+        try:
+            t = e.get('title') or ''; src = str(e.get('source') or ''); ag = _age(e); s = str(e.get('summary') or '')
+            # A2: очерк о восстановлении - контекст
+            if _A28_NEPAL_ESSAY.search(t): _ctx(e, 'очерк о восстановлении, не новое событие', 'A28_CTX'); continue
+            # B1: план Великобритании - GB, не выше 62, статус плана
+            if _A28_UK_PRIVATE.search(t):
+                if _cc(e) != 'GB': _a19_geo(e, 'GB', 'Лондон', 51.50, -0.12, 'Великобритания', 'AUDIT28_GEO'); inc('A28_GEO')
+                _cap(e, 62, 'A28_CAP', 'план в публикации СМИ, не решение')
+                e['confidence_note'] = 'план, о котором сообщила The Telegraph (в пересказе Telegram); решение правительством не принято'
+                _note(e, 'Это план, о котором сообщила The Telegraph; решение правительством Великобритании не принято.', 'A28_NOTE')
+            # B2: столкновения в Бейруте - геополитика
+            if _A28_BEIRUT.search(t) and _A28_CLASH.search(t) and e.get('domain') == 'social': _dom(e, 'geopolitics', 'A28_DOM')
+            # B3: JetBrains - нейтральный заголовок
+            if _A28_JETBRAINS.search(t): _title(e, _A28_JETBRAINS.sub('IT-компания JetBrains', t), 'A28_TITLE')
+            # C1-C2: бытовые происшествия
+            if _A28_HOUSEHOLD.search(t + ' ' + s[:200]) and _A28_FIRE.search(t + ' ' + s[:300]) and (e.get('severity') or 0) < 70:
+                _hide(e, 'feed_fix_noise', 'бытовое происшествие', 'A28_HIDE'); continue
+            # C3-C4: реплики и комментарии - контекст
+            if _A28_REMARK_US.search(t): _ctx(e, 'реплика, не событие', 'A28_CTX'); continue
+            if _A28_EE_UNHAPPY.search(t): _ctx(e, 'комментарий к уже учтённому решению', 'A28_CTX'); continue
+            # D1: исполнение приговора по делу 2009 года
+            if _A28_HASAN.search(t):
+                _dom(e, 'social', 'A28_DOM'); _cap(e, 50, 'A28_CAP', 'исполнение приговора, не геополитический сигнал')
+            # D2: заявление Минобороны о числе сбитых БПЛА
+            if _A28_MOD_UAV.search(t) and _A28_MOD.search(t):
+                _cap(e, 66, 'A28_CAP', 'заявление стороны'); e['confidence_note'] = 'по данным Минобороны России; число независимо не подтверждено'
+            # D3: старый блэкаут из Telegram без свежего подтверждения
+            if _A28_BLACKOUT.search(t) and src.startswith('Telegram') and ag is not None and ag >= 3:
+                _ctx(e, 'нет свежего подтверждения продолжения', 'A28_CTX'); continue
+            # G2: атака на гостиницу в Скадовске (Херсонская обл.) - описание другого события заменено, атрибуция стороне
+            if _A28_HOTEL.search(t) and 'Херсон' in t:
+                ns = ('По заявлению назначенного Россией главы Херсонской области Владимира Сальдо, 4 декабря 2026 года беспилотники '
+                      'атаковали гостиницу «Чёрное море» в Скадовске: 4 погибших и 8 раненых, по его словам, среди погибших - годовалый ребёнок. '
+                      'Независимого подтверждения числа погибших и раненых нет.')
+                if (e.get('summary') or '') != ns:
+                    e.setdefault('summary_audit_from', e.get('summary')); e['summary'] = ns; inc('A28_SUMMARY')
+                e['confidence_note'] = 'заявление российской стороны (В. Сальдо); число жертв независимо не подтверждено'
+                e['claimed_casualties'] = {'dead': 4, 'injured': 8, 'by': 'В. Сальдо (назначенный Россией глава Херсонской области)', 'independently_confirmed': False}
+            # D4: заявление о космическом оружии
+            if _A28_SPACE_WPN.search(t):
+                _dom(e, 'technology', 'A28_DOM'); _set_sev(e, 58, 'A28_SEV', 'заявление командующего ВС США')
+                e['confidence_note'] = 'заявление командующего ВС США; независимого подтверждения нет'
+        except Exception:
+            continue
+    print('  [FEED_AUDIT28_0612] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -36996,6 +37140,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit27_0512(enriched["events"])    # FEED_AUDIT27_0512: аудит 9, 05.12 (shadow-одобрение Мии)
+            except Exception:
+                pass
+            try:
+                _feed_audit28_0612(enriched["events"])    # FEED_AUDIT28_0612: аудит 10, 06.12 (shadow-одобрение Мии)
             except Exception:
                 pass
             try:
