@@ -1161,6 +1161,24 @@ def _pl_revalidate(evolved, events):
             _PL_STAT['revalidated_drop'] = _PL_STAT.get('revalidated_drop', 0) + len(drop)
             if not keep:
                 p['status'] = 'fading'; p['status_reason_0612'] = 'нет свидетельств после проверки связей 06.12'
+    # FINAL_CHECK (06.12): военный процесс с местом-континентом («Африка», «Азия»…), все свидетельства которого
+    # уже есть в активном процессе конкретной страны того же типа, - равноправный дубль, а не родитель
+    # (нет included_processes). Чтобы событие не учитывалось дважды в давлении и агрегатах, дубль уходит
+    # из активных (fading); свидетельства и история остаются в нём, связь - в duplicate_of_0612.
+    _n = lambda t: re.sub(r'\s+', ' ', str(t or '').strip().lower())
+    _act = [p for p in evolved if p.get('status') == 'active' and not p.get('is_macro') and p.get('process_type') == 'Военные удары']
+    for p in _act:
+        if str(p.get('process_place') or '') not in _COARSE_GEO or p.get('included_processes'): continue
+        mine = {_n(x.get('title')) for x in (p.get('evidence') or []) if isinstance(x, dict)}
+        if not mine: continue
+        for q in _act:
+            if q is p or str(q.get('process_place') or '') in _COARSE_GEO: continue
+            have = {_n(x.get('title')) for x in (q.get('evidence') or []) if isinstance(x, dict)}
+            if mine <= have:
+                p['status'] = 'fading'; p['duplicate_of_0612'] = q.get('signal_id')
+                p['status_reason_0612'] = 'дубль процесса «%s»: те же свидетельства, двойной учёт снят 06.12' % q.get('title')
+                _PL_STAT['dup_continent'] = _PL_STAT.get('dup_continent', 0) + 1
+                break
 def _pl_theater(e):
     cc = str(e.get('primary_country') or e.get('country_code') or '').upper()
     return _PL_THEATER.get(cc, cc or None)
