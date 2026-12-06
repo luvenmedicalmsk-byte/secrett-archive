@@ -270,7 +270,7 @@ _TYPE_DOMAIN={
  'Шторм':'climate','Климатическая аномалия':'climate','Экологический инцидент':'climate',
  'Оползень':'climate','Таяние криосферы':'climate','Морской лёд':'climate',
  'Вулканическая активность':'climate','Климатическая инженерия':'climate',
- 'Энергоблэкаут':'technology','Промышленная авария':'technology',
+ 'Энергоблэкаут':'technology','Промышленная авария':'technology','Техногенная авария':'social',
  'Эпидемиологический надзор':'social','Взрыв':'geopolitics'}
 _DOM_DEFAULT={'climate':'Климатический сигнал','economy':'Экономический сигнал','geopolitics':'Геополитический процесс','technology':'Технологический сигнал','social':'Социальный процесс'}
 def _process_name_v2(evs, domain, place):
@@ -763,6 +763,26 @@ def _process_type(evs, domain):
         if sc>best_sc: best_sc=sc; best=name
     return best or _DOM_DEFAULT.get(domain,'Сигнал')
 
+_PL_FIRE_MAN = re.compile(r'пожар\w*[^.]{0,40}(?:тоннел|шоссе|здани|дом[еау]?\b|торгов|общежити|больниц|завод|НПЗ|автобус)|(?:тоннел|шоссе|здани|автобус)\w*[^.]{0,30}пожар|горящ\w+\s+тоннел', re.I)
+_PL_STAT = {'split': 0, 'canon_drop': 0, 'fire_man': 0, 'unassigned': 0}
+_PL_UNASSIGNED = []
+_CC2PLACE_PL = {'RU':'Россия','UA':'Украина','IL':'Израиль','PS':'Газа','LB':'Ливан','SY':'Сирия','YE':'Йемен','IR':'Иран','SD':'Судан','PK':'Пакистан','IN':'Индия','US':'США','CN':'Китай','TR':'Турция','IQ':'Ирак','SA':'Саудовская Аравия'}
+_process_type_base = _process_type
+def _process_type(evs, domain):
+    t = _process_type_base(evs, domain)
+    if not PROC_LINK_0612:
+        return t
+    try:
+        if t == 'Военные удары' and evs and not any(_PL_STRIKE.search((e.get('title') or '') + ' ' + (e.get('summary') or '')[:200]) for e in evs):
+            _PL_STAT['canon_drop'] += 1
+            t = _process_type_base([dict(e, canon_type=None, canon_domain=None) for e in evs], domain)
+            if t == 'Военные удары': t = _DOM_DEFAULT.get(domain, 'Сигнал')
+        if t == 'Пожарная активность' and evs and sum(1 for e in evs if _PL_FIRE_MAN.search(e.get('title') or '')) * 2 >= len(evs):
+            _PL_STAT['fire_man'] += 1; t = 'Техногенная авария'
+    except Exception:
+        pass
+    return t
+
 def _slug(s):
     import re as _r
     return _r.sub(r'[^a-zа-яё0-9]','',(s or '').lower())[:14]
@@ -1055,11 +1075,32 @@ def _identity_key_v2(domain, place, canonical_entity, ptype=None):
     base='%s|%s|%s|%s' % (domain, place, ptype or '', canonical_entity or '')
     return hashlib.md5(base.encode()).hexdigest()[:8]
 
+# 06.12.2026 · PROC_LINK_0612 (аудит связей процессов, решение Мии «shadow only»): военные процессы не склеиваются
+# через события без географии; кластер «Военные удары» делится по театру конфликта; Strong для военных ударов -
+# только при совпадении типа и страны; канонический тип «Военные удары» без признаков удара не действует;
+# техногенный пожар - не «Пожарная активность». ОТКАТ: PROC_LINK_0612 = False.
+PROC_LINK_0612 = True
+_PL_STRIKE = re.compile(r'удар|обстрел|ракет|бпла|дрон|беспилотн|атак|пво|взрыв|боев|артилл|штурм|наступлен|сбит|перехват|бомб|снаряд|нападени|пораж|уничтож|ликвидир|нал[её]т|ХАМАС|ЦАХАЛ', re.I)
+_PL_THEATER = {'RU': 'RU-UA', 'UA': 'RU-UA', 'BY': 'RU-UA', 'PS': 'IL-PS', 'IL': 'IL-PS', 'LB': 'IL-PS', 'SY': 'IL-PS',
+               'YE': 'YE', 'SA': 'YE', 'IR': 'IR', 'SD': 'SD', 'SS': 'SD'}
+def _pl_theater(e):
+    cc = str(e.get('primary_country') or e.get('country_code') or '').upper()
+    return _PL_THEATER.get(cc, cc or None)
+def _pl_is_strike(e):
+    t = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:200]
+    return bool(_PL_STRIKE.search(t)) and (e.get('canon_type') == 'Военные удары' or _re.search(r'удар\w* по|обстрел|ракет|бпла|пво|боевы', t.lower()) is not None)
+
 # Task 5: Confidence Match — насколько свидетельство принадлежит процессу
-def _confidence_match(ev, ptype, place):
+def _confidence_match(ev, ptype, place, dom_cc=None):
     et=_process_type([ev], ev.get('domain','')); ep=_process_place(ev)['place']
     type_ok=(et==ptype); place_ok=(ep==place)
     if type_ok and place_ok: return 'Exact', 1.0
+    # PROC_LINK_0612: военные удары - Strong только при совпадении типа и страны/театра
+    if PROC_LINK_0612 and ptype=='Военные удары' and not place_ok:
+        _ec = str(ev.get('primary_country') or ev.get('country_code') or '').upper()
+        if type_ok and dom_cc and _ec and (_ec == dom_cc or _PL_THEATER.get(_ec) == _PL_THEATER.get(dom_cc, '#')):
+            return 'Strong', 0.8
+        return ('Medium', 0.55) if type_ok else ('Weak', 0.3)
     if type_ok or (place_ok and place not in ('Глобально','')): return 'Strong', 0.8
     if place_ok: return 'Medium', 0.55
     return 'Weak', 0.3
@@ -3442,6 +3483,8 @@ def _cluster(events, apply_cb=False):
     ORG=[_origin_v2(e) for e in events]
     PHEN=[_clim_phen(e) for e in events]
     CRY=[PROC_CRYPTO_TYPE and _is_crypto(e) for e in events]
+    MIL=[PROC_LINK_0612 and _pl_is_strike(e) for e in events]
+    THR=[_pl_theater(e) if PROC_LINK_0612 else None for e in events]
     OGN=[o['origin'] for o in ORG]; OCF=[o['confidence'] for o in ORG]
     df=Counter()
     for s in TK:
@@ -3491,6 +3534,10 @@ def _cluster(events, apply_cb=False):
                     and OCF[i]>=0.5 and OCF[j]>=0.5): continue
             # ЛОКАЦИЯ-ГЕЙТ: объединяем только при совпадении места
             li,lj=LOC[i],LOC[j]
+            # PROC_LINK_0612: военные удары не склеиваются, если хотя бы у одного события нет географии
+            if PROC_LINK_0612 and (MIL[i] or MIL[j]) and (not li or not lj): continue
+            # PROC_LINK_0612: разные театры конфликта не склеиваются
+            if PROC_LINK_0612 and MIL[i] and MIL[j] and THR[i] and THR[j] and THR[i]!=THR[j]: continue
             geo_ok = bool(li & lj) or (not li and not lj)
             _cb_pass=False
             if not geo_ok:
@@ -3962,6 +4009,13 @@ def _build_one_signal(evs, meta=None):
     ptype=_process_type(evs, domains[0])
     if ptype==_CRYPTO_TYPE_NAME and PROC_CRYPTO_TYPE:
         place='Глобально'; place_iso=None; macro='Глобально'   # биржи и сети - вне одной страны
+    # PROC_LINK_0612: военный процесс с явным большинством одной страны (>=60%) называется по стране, а не по макрорегиону
+    if PROC_LINK_0612 and ptype=='Военные удары' and place_iso is None:
+        _cc=Counter(str(x.get('primary_country') or x.get('country_code') or '').upper() for x in evs); _cc.pop('',None)
+        if _cc:
+            _c0,_n0=_cc.most_common(1)[0]
+            if _n0/len(evs)>=0.6 and _c0 in _CC2PLACE_PL:
+                place=_CC2PLACE_PL[_c0]; place_iso=_c0
     # домен процесса следует ТИПУ, а не объединению возможно-мисклассифицированных событий
     from collections import Counter as _Ctr
     _domvote=_Ctr(x.get('domain','') for x in evs if x.get('domain'))
@@ -4003,8 +4057,12 @@ def _build_one_signal(evs, meta=None):
     identity_key_v2t=_identity_key_v2(domains[0], place, canonical_entity, ptype)
     # Task 5+6: качество и confidence-match каждого evidence
     evidence=[]
+    _pl_dcc=None
+    if PROC_LINK_0612:
+        _pl_c=Counter(str(x.get('primary_country') or x.get('country_code') or '').upper() for x in evs); _pl_c.pop('',None)
+        _pl_dcc=_pl_c.most_common(1)[0][0] if _pl_c else None
     for x in sorted(evs,key=lambda x:-x.get('severity',0)):
-        r=_role(x.get('source')); ml,ms=_confidence_match(x, ptype, place)
+        r=_role(x.get('source')); ml,ms=_confidence_match(x, ptype, place, _pl_dcc)
         _ttl=(x.get('title') or '')
         # ФИЛЬТР ШУМА свидетельств/хроники (все процессы, не только макро):
         # (а) агрегатные заглушки («фоновые сообщения (N)», «сводка (N сообщений)») — бандлы
@@ -4548,6 +4606,29 @@ def build_signals(events):
         if parts and len(parts)>1: clusters.extend(parts)
         else: clusters.append(evs)
     clusters=[c for c in clusters if not _is_noise_cluster(c)]   # фильтр шума (крим. инциденты против частных лиц)
+    if PROC_LINK_0612:
+        # транзитивная склейка: военный кластер с событиями разных театров делится по театру;
+        # события без страны остаются с театром большинства
+        _out=[]
+        for c in clusters:
+            try:
+                if len(c)>1 and sum(1 for e in c if _pl_is_strike(e))*2>=len(c):
+                    _th=Counter(_pl_theater(e) for e in c if _pl_theater(e)); 
+                    if len(_th)>1:
+                        _maj=_th.most_common(1)[0][0]; _g={}
+                        for e in c: _g.setdefault(_pl_theater(e) or _maj, []).append(e)
+                        _out.extend(_g.values()); _PL_STAT['split']+=1; continue
+            except Exception:
+                pass
+            _out.append(c)
+        clusters=_out
+        # военное событие без географии и страны не образует отдельный процесс - остаётся неназначенным (в отчёт)
+        _keep=[]
+        for c in clusters:
+            if len(c)==1 and _pl_is_strike(c[0]) and not _loc_set(c[0])[0] and not (c[0].get('primary_country') or c[0].get('country_code')):
+                _PL_UNASSIGNED.append(c[0].get('title')); _PL_STAT['unassigned']+=1; continue
+            _keep.append(c)
+        clusters=_keep
     merged=_macro_merge_clusters(clusters)         # ВТОРОЙ УРОВЕНЬ: макропроцессы
     signals=[_build_one_signal(evs, meta) for evs,meta in merged]
     signals.sort(key=lambda s:-s['priority'])
