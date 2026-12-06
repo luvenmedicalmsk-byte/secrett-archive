@@ -406,6 +406,18 @@ jobs:
           PY
             echo "FREE_SNAPSHOT=stale" >> "$GITHUB_ENV"; }
 
+      # GDELT_PULSE_0612 06.12.2026 (Мия «Да давай попробуем»): медиафон процессов, shadow.
+      # 15-минутные файлы GDELT Events 2.0 -> число событий конфликта/протеста по стране
+      # за 24 ч против 30-дневной нормы и сдвиг тона. Только приватный docs/signals/_gdelt/
+      # (DIRS private_write.sh), лента, signals.json и уровни процессов не меняются.
+      # ОТКАТ: удалить шаг или GDELT_PULSE = False в scripts/gdelt_pulse.py.
+      - name: GDELT медиафон процессов (Shadow)
+        if: env.PRIVATE_RESTORE == 'ok' || env.PRIVATE_RESTORE == 'lagged'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          python3 -I scripts/gdelt_pulse.py || true
+
       - name: Коммит и публикация
         if: env.PRIVATE_RESTORE == 'ok' || env.PRIVATE_RESTORE == 'lagged' || env.PRIVATE_RESTORE == 'free_only'   # D2 02.12: и при lagged. P0 D1: бесплатное публикуется в любом режиме восстановления; премиум в приватный пишется только при ok
         run: |
