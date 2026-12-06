@@ -270,7 +270,7 @@ _TYPE_DOMAIN={
  'Шторм':'climate','Климатическая аномалия':'climate','Экологический инцидент':'climate',
  'Оползень':'climate','Таяние криосферы':'climate','Морской лёд':'climate',
  'Вулканическая активность':'climate','Климатическая инженерия':'climate',
- 'Энергоблэкаут':'technology','Промышленная авария':'technology',
+ 'Энергоблэкаут':'technology','Промышленная авария':'technology','Техногенная авария':'social',
  'Эпидемиологический надзор':'social','Взрыв':'geopolitics'}
 _DOM_DEFAULT={'climate':'Климатический сигнал','economy':'Экономический сигнал','geopolitics':'Геополитический процесс','technology':'Технологический сигнал','social':'Социальный процесс'}
 def _process_name_v2(evs, domain, place):
@@ -763,6 +763,32 @@ def _process_type(evs, domain):
         if sc>best_sc: best_sc=sc; best=name
     return best or _DOM_DEFAULT.get(domain,'Сигнал')
 
+_PL_FIRE_MAN = re.compile(r'пожар\w*[^.]{0,40}(?:тоннел|шоссе|здани|дом[еау]?\b|торгов|общежити|больниц|завод|НПЗ|автобус)|(?:тоннел|шоссе|здани|автобус)\w*[^.]{0,30}пожар|горящ\w+\s+тоннел', re.I)
+_PL_STAT = {'split': 0, 'canon_drop': 0, 'fire_man': 0, 'unassigned': 0}
+_PL_UNASSIGNED = []
+_CC2PLACE_PL = {'RU':'Россия','UA':'Украина','IL':'Израиль','PS':'Газа','LB':'Ливан','SY':'Сирия','YE':'Йемен','IR':'Иран','SD':'Судан','PK':'Пакистан','IN':'Индия','US':'США','CN':'Китай','TR':'Турция','IQ':'Ирак','SA':'Саудовская Аравия'}
+_process_type_base = _process_type
+def _process_type(evs, domain):
+    t = _process_type_base(evs, domain)
+    if not PROC_LINK_0612:
+        return t
+    try:
+        if t == 'Военные удары' and evs and not any(_pl_strike_basis(e)[0] for e in evs):
+            _PL_STAT['canon_drop'] += 1
+            t = _process_type_base([dict(e, canon_type=None, canon_domain=None) for e in evs], domain)
+            if t == 'Военные удары': t = _DOM_DEFAULT.get(domain, 'Сигнал')
+        # FIX2-R (06.12): «Покушение» - тоже по содержанию (покушение на человека, подрыв автомобиля, теракт),
+        # а не по канону или слову «подрыв» внутри «самоподрыв»: нужно большинство таких свидетельств. Иначе - тип по домену.
+        if t == 'Покушение' and evs and sum(1 for e in evs if _pl_assass_basis(e)[0]) * 2 < len(evs):
+            _PL_STAT['assass_drop'] = _PL_STAT.get('assass_drop', 0) + 1
+            t = _process_type_base([dict(e, canon_type=None, canon_domain=None) for e in evs], domain)
+            if t in ('Покушение', 'Военные удары'): t = _DOM_DEFAULT.get(domain, 'Сигнал')
+        if t == 'Пожарная активность' and evs and sum(1 for e in evs if _PL_FIRE_MAN.search(e.get('title') or '')) * 2 >= len(evs):
+            _PL_STAT['fire_man'] += 1; t = 'Техногенная авария'
+    except Exception:
+        pass
+    return t
+
 def _slug(s):
     import re as _r
     return _r.sub(r'[^a-zа-яё0-9]','',(s or '').lower())[:14]
@@ -1055,11 +1081,170 @@ def _identity_key_v2(domain, place, canonical_entity, ptype=None):
     base='%s|%s|%s|%s' % (domain, place, ptype or '', canonical_entity or '')
     return hashlib.md5(base.encode()).hexdigest()[:8]
 
+# 06.12.2026 · PROC_LINK_0612 (аудит связей процессов, решение Мии «shadow only»): военные процессы не склеиваются
+# через события без географии; кластер «Военные удары» делится по театру конфликта; Strong для военных ударов -
+# только при совпадении типа и страны; канонический тип «Военные удары» без признаков удара не действует;
+# техногенный пожар - не «Пожарная активность». ОТКАТ: PROC_LINK_0612 = False.
+PROC_LINK_0612 = True
+_PL_STRIKE = re.compile(r'удар|обстрел|ракет|бпла|дрон|беспилотн|атак|пво|взрыв|боев|артилл|штурм|наступлен|сбит|перехват|бомб|снаряд|нападени|пораж|уничтож|ликвидир|нал[её]т|ХАМАС|ЦАХАЛ', re.I)
+_PL_THEATER = {'RU': 'RU-UA', 'UA': 'RU-UA', 'BY': 'RU-UA', 'PS': 'IL-PS', 'IL': 'IL-PS', 'LB': 'IL-PS', 'SY': 'IL-PS',
+               'YE': 'YE', 'SA': 'YE', 'IR': 'IR', 'SD': 'SD', 'SS': 'SD'}
+# PROC_LINK_0612_FIX2: членство в военном процессе - по содержанию события (фраза удара), а не по одному слову,
+# каноническому типу или происхождению. Планы, законопроекты, дипломатия, аварии и бытовые нападения - не удар.
+_PL_STRIKE_CONTENT = re.compile(
+    r'(?:нан[её]с\w*|наносит|нанесли)\s+(?:\w+\s+){0,2}удар|удар\w*\s+(?:\w+\s+){0,3}по\s|авиаудар|ракетн\w*\s+удар|обстрел'
+    r'|(?:атак\w*|нал[её]т\w*)\s+(?:\w+\s+){0,2}(?:БПЛА|беспилотник|дрон|ракет)|(?:ракетн|дронов|беспилотн)\w*[- ]?\w*\s+атак'
+    r'|(?:БПЛА|беспилотник\w*|дрон\w*|ракет\w*)\s+(?:\w+\s+){0,2}(?:атакова|удари|порази|попал|сбит|уничтож)'
+    r'|(?:сбил\w*|уничтожил\w*|перехватил\w*)\s+(?:\w+\s+){0,2}\d*\s*(?:БПЛА|беспилотник|дрон|ракет)|\bПВО\b|атаковал\w*\s+(?:\w+\s+){0,2}(?:город|Киев|Харьков|Одесс|порт|суд|танкер|объект|позици|баз|колонн|сел|район|област|НПЗ|завод|аэродром)|отраж\w+\s+атак'
+    r'|(?:российск|украинск|ночн|массированн|израильск)\w*\s+(?:\w+\s+)?(?:атак|удар)|бомбардировк|артиллер|штурм|боев\w+\s+действ'
+    r'|баллистическ\w+\s+ракет|боевик|террорист\w*\s+атак|вооружённ\w+\s+нападени|нападени\w*\s+на\s+(?:лагерь|колонн|пост|базу|шахт|рудник)'
+    r'|\bсбит\w*|удар(?:ы|ов|ами)\b|ракетн\w+\s+опасност|нападени\w*\s+(?:милиции|боевиков|повстанцев|джихадист|вооружённ)'
+    r'|атак\w*\s+(?:\w+\s+){0,3}на\s+(?:рудник|шахт|лагер|позици|объект|инфраструктур|судоходств|Крым|город|сел|колонн|баз|аэродром|порт|НПЗ|танкер|суд)', re.I)
+_PL_NOT_STRIKE = re.compile(r'мог\w*\s+(?:\w+\s+){0,2}(?:достичь|достать|нанести|ударить)|переплыл|проплыл|планиру\w*|разреш\w*\s+(?:частным|наносить)|законопроект|намерен\w*|вызва\w*\s+(?:в\s+МИД|посла)|посла\s+России|дипмисси|бегемот|самоподрыв|послаблени|отсрочк|налог\w*|выделил\w*\s+[^.]{0,30}(?:млрд|млн)', re.I)
+_PL_BASIS = {}
+_PL_GEO_RX = {
+    'PS': re.compile(r'газ[аеуы]\b|сектор\w* газ|палестин|западн\w+ берег|хамас|рафах|хан[- ]юнис|дейр-эль', re.I),
+    'LB': re.compile(r'ливан|хезболл|бейрут', re.I),
+    'IL': re.compile(r'израил', re.I),
+    'IR': re.compile(r'иран|тегеран', re.I),
+    'YE': re.compile(r'йемен|хусит|сана\b', re.I),
+    'SY': re.compile(r'сири|дамаск|асад', re.I),
+    'SA': re.compile(r'саудовск|эр-рияд', re.I),
+    'RU': re.compile(r'росси|москв', re.I),
+    'UA': re.compile(r'украин|киев|харьков|одесс', re.I),
+    'SD': re.compile(r'судан|хартум|дарфур', re.I),
+}
+_PL_ASSASS = re.compile(r'покушени\w*|покушал\w*|(?<!само)подрыв\w*\s+(?:\w+\s+){0,2}(?:автомобил|машин|внедорожник)|взрыв\w*\s+(?:\w+\s+){0,2}(?:автомобил|машин)|заминирова\w*|теракт\w*|застрел\w*|убийств\w*\s+(?:\w+\s+){0,3}(?:военн|офицер|генерал|чиновник|политик|депутат|журналист)', re.I)
+def _pl_assass_basis(e):
+    t = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:200]
+    n = _PL_NOT_STRIKE.search(e.get('title') or '')
+    if n: return False, 'исключено: «%s» - не покушение' % n.group(0)
+    m = _PL_ASSASS.search(t)
+    if m: return True, 'содержание: «%s»' % m.group(0).strip()
+    return False, 'исключено: нет описания покушения в заголовке и начале описания'
+def _pl_strike_basis(e):
+    t = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:200]
+    n = _PL_NOT_STRIKE.search(e.get('title') or '')
+    if n: return False, 'исключено: «%s» - не удар' % n.group(0)
+    m = _PL_STRIKE_CONTENT.search(t)
+    if m: return True, 'содержание: «%s»' % m.group(0).strip()
+    return False, 'исключено: нет описания удара в заголовке и начале описания'
+def _pl_revalidate(evolved, events):
+    """FIX2: свидетельства, перенесённые из прошлых прогонов в военные процессы, проверяются заново:
+    содержание удара и театр конфликта. Не прошедшие - снимаются со связи (запись в link_audit_0612)."""
+    _bt = {}
+    for e in events or []:
+        for t in {e.get('title'), e.get('source_title')}:
+            if t: _bt.setdefault(t.strip(), e)
+    for p in evolved:
+        if p.get('process_type') != 'Военные удары' and 'Военный конфликт' not in str(p.get('title') or ''):
+            continue
+        _basis = _pl_strike_basis
+        if p.get('status') != 'active':   # история спящих и архивных процессов не трогается
+            continue
+        ev = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
+        if not ev: continue
+        th = Counter()
+        for x in ev:
+            e = _bt.get((x.get('title') or '').strip())
+            if e and _basis(e)[0] and _pl_theater(e): th[_pl_theater(e)] += 1
+        dth = th.most_common(1)[0][0] if th else None
+        keep, drop = [], []
+        for x in ev:
+            e = _bt.get((x.get('title') or '').strip()) or {'title': x.get('title'), 'summary': x.get('summary') or ''}
+            ok_, why_ = _basis(e)
+            if ok_ and dth and _pl_theater(e) and _pl_theater(e) != dth and (not p.get('is_macro') or 'Россия — Украина' in str(p.get('title') or '')):
+                ok_, why_ = False, 'исключено: другой театр конфликта (%s, процесс - %s)' % (_pl_theater(e), dth)
+            if ok_:
+                if not x.get('link_basis'): x['link_basis'] = why_
+                keep.append(x)
+            else:
+                drop.append({'title': x.get('title'), 'why': why_})
+        if drop:
+            p['evidence'] = keep
+            p['evidence_count'] = max(0, int(p.get('evidence_count') or len(ev)) - len(drop))
+            p['link_audit_0612'] = drop
+            _kc = set()
+            for x in keep:
+                e = _bt.get((x.get('title') or '').strip())
+                c = str((e or {}).get('primary_country') or (e or {}).get('country_code') or '').upper()
+                if c: _kc.add(c)
+            if _kc and (not p.get('is_macro') or 'Россия — Украина' in str(p.get('title') or '')): p['countries'] = sorted(_kc)
+            _PL_STAT['revalidated_drop'] = _PL_STAT.get('revalidated_drop', 0) + len(drop)
+            if not keep:
+                p['status'] = 'fading'; p['status_reason_0612'] = 'нет свидетельств после проверки связей 06.12'
+    # FINAL_CHECK (06.12): военный процесс с местом-континентом («Африка», «Азия»…), все свидетельства которого
+    # уже есть в активном процессе конкретной страны того же типа, - равноправный дубль, а не родитель
+    # (нет included_processes). Чтобы событие не учитывалось дважды в давлении и агрегатах, дубль уходит
+    # из активных (fading); свидетельства и история остаются в нём, связь - в duplicate_of_0612.
+    _n = lambda t: re.sub(r'\s+', ' ', str(t or '').strip().lower())
+    _act = [p for p in evolved if p.get('status') == 'active' and not p.get('is_macro') and p.get('process_type') == 'Военные удары']
+    for p in _act:
+        if str(p.get('process_place') or '') not in _COARSE_GEO or p.get('included_processes'): continue
+        mine = {_n(x.get('title')) for x in (p.get('evidence') or []) if isinstance(x, dict)}
+        if not mine: continue
+        for q in _act:
+            if q is p or str(q.get('process_place') or '') in _COARSE_GEO: continue
+            have = {_n(x.get('title')) for x in (q.get('evidence') or []) if isinstance(x, dict)}
+            if mine <= have:
+                p['status'] = 'fading'; p['duplicate_of_0612'] = q.get('signal_id')
+                p['status_reason_0612'] = 'дубль процесса «%s»: те же свидетельства, двойной учёт снят 06.12' % q.get('title')
+                # system_state считает давление по стадии, а не по статусу: дубль переводится в «Ослабление»,
+                # иначе fading-дубль продолжает давать вклад в dom_pressure.
+                p['lifecycle_stage_before_0612'] = p.get('lifecycle_stage'); p['lifecycle_stage'] = 'Ослабление'
+                _PL_STAT['dup_continent'] = _PL_STAT.get('dup_continent', 0) + 1
+                break
+    # FINAL_DECISION (06.12, вариант Б): замороженный военный макропроцесс (ни один член не обновлён в этом прогоне)
+    # не наследует свидетельства страны, у которой есть свой активный военный макропроцесс. Свидетельство остаётся
+    # в своём исходном процессе; из замороженного макро оно снимается с записью в link_audit_0612.
+    try:
+        _now = max((str(p.get('last_seen') or '') for p in evolved if not p.get('is_macro')), default='')
+        _byid = {p.get('signal_id'): p for p in evolved}
+        _mil_m = [p for p in evolved if p.get('is_macro') and p.get('status') == 'active' and p.get('process_type') == 'Военные удары']
+        for m in _mil_m:
+            mem = [_byid.get(i) for i in (m.get('included_processes') or [])]
+            if any(x is not None and str(x.get('last_seen') or '') == _now for x in mem): continue   # живой макро - не трогаем
+            own = set(m.get('countries') or [])
+            foreign = set()
+            for o in _mil_m:
+                if o is not m: foreign |= set(o.get('countries') or [])
+            foreign -= own
+            rx_f = [(_cc, _PL_GEO_RX[_cc]) for _cc in sorted(foreign) if _cc in _PL_GEO_RX]
+            if not rx_f: continue
+            keep, drop = [], []
+            for x in (m.get('evidence') or []):
+                t = str((x or {}).get('title') or '')
+                hit = next((c for c, r in rx_f if r.search(t)), None)
+                if hit and not any(_PL_GEO_RX[c].search(t) for c in own if c in _PL_GEO_RX):
+                    drop.append({'title': x.get('title'), 'why': 'исключено: свидетельство страны %s, у которой свой активный военный макропроцесс; замороженный макро не наследует его' % hit})
+                else:
+                    keep.append(x)
+            if drop:
+                m['evidence'] = keep
+                m.setdefault('link_audit_0612', []).extend(drop)
+                m['frozen_inherit_dropped_0612'] = len(drop)
+                _PL_STAT['frozen_drop'] = _PL_STAT.get('frozen_drop', 0) + len(drop)
+    except Exception:
+        pass
+
+def _pl_theater(e):
+    cc = str(e.get('primary_country') or e.get('country_code') or '').upper()
+    return _PL_THEATER.get(cc, cc or None)
+def _pl_is_strike(e):
+    t = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:200]
+    return bool(_PL_STRIKE.search(t)) and (e.get('canon_type') == 'Военные удары' or _re.search(r'удар\w* по|обстрел|ракет|бпла|пво|боевы', t.lower()) is not None)
+
 # Task 5: Confidence Match — насколько свидетельство принадлежит процессу
-def _confidence_match(ev, ptype, place):
+def _confidence_match(ev, ptype, place, dom_cc=None):
     et=_process_type([ev], ev.get('domain','')); ep=_process_place(ev)['place']
     type_ok=(et==ptype); place_ok=(ep==place)
     if type_ok and place_ok: return 'Exact', 1.0
+    # PROC_LINK_0612: военные удары - Strong только при совпадении типа и страны/театра
+    if PROC_LINK_0612 and ptype=='Военные удары' and not place_ok:
+        _ec = str(ev.get('primary_country') or ev.get('country_code') or '').upper()
+        if type_ok and dom_cc and _ec and (_ec == dom_cc or _PL_THEATER.get(_ec) == _PL_THEATER.get(dom_cc, '#')):
+            return 'Strong', 0.8
+        return ('Medium', 0.55) if type_ok else ('Weak', 0.3)
     if type_ok or (place_ok and place not in ('Глобально','')): return 'Strong', 0.8
     if place_ok: return 'Medium', 0.55
     return 'Weak', 0.3
@@ -3442,6 +3627,8 @@ def _cluster(events, apply_cb=False):
     ORG=[_origin_v2(e) for e in events]
     PHEN=[_clim_phen(e) for e in events]
     CRY=[PROC_CRYPTO_TYPE and _is_crypto(e) for e in events]
+    MIL=[PROC_LINK_0612 and _pl_is_strike(e) for e in events]
+    THR=[_pl_theater(e) if PROC_LINK_0612 else None for e in events]
     OGN=[o['origin'] for o in ORG]; OCF=[o['confidence'] for o in ORG]
     df=Counter()
     for s in TK:
@@ -3491,6 +3678,10 @@ def _cluster(events, apply_cb=False):
                     and OCF[i]>=0.5 and OCF[j]>=0.5): continue
             # ЛОКАЦИЯ-ГЕЙТ: объединяем только при совпадении места
             li,lj=LOC[i],LOC[j]
+            # PROC_LINK_0612: военные удары не склеиваются, если хотя бы у одного события нет географии
+            if PROC_LINK_0612 and (MIL[i] or MIL[j]) and (not li or not lj): continue
+            # PROC_LINK_0612: разные театры конфликта не склеиваются
+            if PROC_LINK_0612 and MIL[i] and MIL[j] and THR[i] and THR[j] and THR[i]!=THR[j]: continue
             geo_ok = bool(li & lj) or (not li and not lj)
             _cb_pass=False
             if not geo_ok:
@@ -3962,6 +4153,13 @@ def _build_one_signal(evs, meta=None):
     ptype=_process_type(evs, domains[0])
     if ptype==_CRYPTO_TYPE_NAME and PROC_CRYPTO_TYPE:
         place='Глобально'; place_iso=None; macro='Глобально'   # биржи и сети - вне одной страны
+    # PROC_LINK_0612: военный процесс с явным большинством одной страны (>=60%) называется по стране, а не по макрорегиону
+    if PROC_LINK_0612 and ptype=='Военные удары' and place_iso is None:
+        _cc=Counter(str(x.get('primary_country') or x.get('country_code') or '').upper() for x in evs); _cc.pop('',None)
+        if _cc:
+            _c0,_n0=_cc.most_common(1)[0]
+            if _n0/len(evs)>=0.6 and _c0 in _CC2PLACE_PL:
+                place=_CC2PLACE_PL[_c0]; place_iso=_c0
     # домен процесса следует ТИПУ, а не объединению возможно-мисклассифицированных событий
     from collections import Counter as _Ctr
     _domvote=_Ctr(x.get('domain','') for x in evs if x.get('domain'))
@@ -4003,8 +4201,12 @@ def _build_one_signal(evs, meta=None):
     identity_key_v2t=_identity_key_v2(domains[0], place, canonical_entity, ptype)
     # Task 5+6: качество и confidence-match каждого evidence
     evidence=[]
+    _pl_dcc=None
+    if PROC_LINK_0612:
+        _pl_c=Counter(str(x.get('primary_country') or x.get('country_code') or '').upper() for x in evs); _pl_c.pop('',None)
+        _pl_dcc=_pl_c.most_common(1)[0][0] if _pl_c else None
     for x in sorted(evs,key=lambda x:-x.get('severity',0)):
-        r=_role(x.get('source')); ml,ms=_confidence_match(x, ptype, place)
+        r=_role(x.get('source')); ml,ms=_confidence_match(x, ptype, place, _pl_dcc)
         _ttl=(x.get('title') or '')
         # ФИЛЬТР ШУМА свидетельств/хроники (все процессы, не только макро):
         # (а) агрегатные заглушки («фоновые сообщения (N)», «сводка (N сообщений)») — бандлы
@@ -4025,6 +4227,7 @@ def _build_one_signal(evs, meta=None):
             'quality':_ROLE_TIER.get(r,r),'weight':_ROLE_WEIGHT.get(r,0.5),'match':ml,'match_score':ms,
             'date':x.get('date',''),'severity':x.get('severity',0),'is_trigger':(r=='telegram'),
             'sic_class':x.get('sic_class'),
+            'link_basis':(_PL_BASIS.get(id(x)) if PROC_LINK_0612 else None),
             # SPEC-013 Phase 1.2 (Shadow Data Enrichment): summary нужен ТОЛЬКО как вход для
             # теневой классификации, если настоящего sic_class нет. Замер показал: по одному
             # title Agreement = 84.1%, все 28 ошибок односторонние FACT_EVENT→COMMENTARY —
@@ -4548,6 +4751,48 @@ def build_signals(events):
         if parts and len(parts)>1: clusters.extend(parts)
         else: clusters.append(evs)
     clusters=[c for c in clusters if not _is_noise_cluster(c)]   # фильтр шума (крим. инциденты против частных лиц)
+    if PROC_LINK_0612:
+        # транзитивная склейка: военный кластер с событиями разных театров делится по театру;
+        # события без страны остаются с театром большинства
+        _out=[]
+        for c in clusters:
+            try:
+                if len(c)>1 and sum(1 for e in c if _pl_is_strike(e))*2>=len(c):
+                    _th=Counter(_pl_theater(e) for e in c if _pl_theater(e)); 
+                    if len(_th)>1:
+                        _maj=_th.most_common(1)[0][0]; _g={}
+                        for e in c: _g.setdefault(_pl_theater(e) or _maj, []).append(e)
+                        _out.extend(_g.values()); _PL_STAT['split']+=1; continue
+            except Exception:
+                pass
+            _out.append(c)
+        clusters=_out
+        # военное событие без географии и страны не образует отдельный процесс - остаётся неназначенным (в отчёт)
+        _keep=[]
+        for c in clusters:
+            if len(c)==1 and _pl_is_strike(c[0]) and not _loc_set(c[0])[0] and not (c[0].get('primary_country') or c[0].get('country_code')):
+                _PL_UNASSIGNED.append(c[0].get('title')); _PL_STAT['unassigned']+=1; continue
+            _keep.append(c)
+        clusters=_keep
+        # FIX2: из военного кластера исключаются события без описания удара; они кластеризуются заново между собой
+        _keep=[]; _rest=[]
+        for c in clusters:
+            try:
+                if _process_type(c, (c[0].get('domain') or '')) == 'Военные удары':
+                    _in=[]
+                    for e in c:
+                        ok_, why_ = _pl_strike_basis(e); _PL_BASIS[id(e)] = why_
+                        (_in if ok_ else _rest).append(e)
+                    if _in: _keep.append(_in)
+                    _PL_STAT['excluded'] = _PL_STAT.get('excluded', 0) + (len(c) - len(_in))
+                    continue
+            except Exception:
+                pass
+            _keep.append(c)
+        if _rest:
+            for c in _cluster(_rest, apply_cb=False):
+                _keep.append(c)
+        clusters=_keep
     merged=_macro_merge_clusters(clusters)         # ВТОРОЙ УРОВЕНЬ: макропроцессы
     signals=[_build_one_signal(evs, meta) for evs,meta in merged]
     signals.sort(key=lambda s:-s['priority'])
@@ -5235,6 +5480,9 @@ def write_signals_json(events, path):
     current=build_signals(events)
     evolved,report,global_health,memory_updated,patterns=evolve_signals(
         current, previous, now, want_report=True, prev_global=prev_global, memory=memory)
+    if PROC_LINK_0612:
+        try: _pl_revalidate(evolved, events)
+        except Exception as _ple: print('  [PROC_LINK_0612] revalidate skip:', str(_ple)[:120])
     # ADR-017: Explainability — обогащаем объяснениями (PEX-1: НЕ меняет решения, только +поле)
     if _pex is not None:
         try:
