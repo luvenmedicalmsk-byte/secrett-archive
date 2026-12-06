@@ -1102,6 +1102,18 @@ _PL_STRIKE_CONTENT = re.compile(
     r'|атак\w*\s+(?:\w+\s+){0,3}на\s+(?:рудник|шахт|лагер|позици|объект|инфраструктур|судоходств|Крым|город|сел|колонн|баз|аэродром|порт|НПЗ|танкер|суд)', re.I)
 _PL_NOT_STRIKE = re.compile(r'мог\w*\s+(?:\w+\s+){0,2}(?:достичь|достать|нанести|ударить)|переплыл|проплыл|планиру\w*|разреш\w*\s+(?:частным|наносить)|законопроект|намерен\w*|вызва\w*\s+(?:в\s+МИД|посла)|посла\s+России|дипмисси|бегемот|самоподрыв|послаблени|отсрочк|налог\w*|выделил\w*\s+[^.]{0,30}(?:млрд|млн)', re.I)
 _PL_BASIS = {}
+_PL_GEO_RX = {
+    'PS': re.compile(r'газ[аеуы]\b|сектор\w* газ|палестин|западн\w+ берег|хамас|рафах|хан[- ]юнис|дейр-эль', re.I),
+    'LB': re.compile(r'ливан|хезболл|бейрут', re.I),
+    'IL': re.compile(r'израил', re.I),
+    'IR': re.compile(r'иран|тегеран', re.I),
+    'YE': re.compile(r'йемен|хусит|сана\b', re.I),
+    'SY': re.compile(r'сири|дамаск|асад', re.I),
+    'SA': re.compile(r'саудовск|эр-рияд', re.I),
+    'RU': re.compile(r'росси|москв', re.I),
+    'UA': re.compile(r'украин|киев|харьков|одесс', re.I),
+    'SD': re.compile(r'судан|хартум|дарфур', re.I),
+}
 _PL_ASSASS = re.compile(r'покушени\w*|покушал\w*|(?<!само)подрыв\w*\s+(?:\w+\s+){0,2}(?:автомобил|машин|внедорожник)|взрыв\w*\s+(?:\w+\s+){0,2}(?:автомобил|машин)|заминирова\w*|теракт\w*|застрел\w*|убийств\w*\s+(?:\w+\s+){0,3}(?:военн|офицер|генерал|чиновник|политик|депутат|журналист)', re.I)
 def _pl_assass_basis(e):
     t = (e.get('title') or '') + ' ' + (e.get('summary') or '')[:200]
@@ -1177,8 +1189,44 @@ def _pl_revalidate(evolved, events):
             if mine <= have:
                 p['status'] = 'fading'; p['duplicate_of_0612'] = q.get('signal_id')
                 p['status_reason_0612'] = 'дубль процесса «%s»: те же свидетельства, двойной учёт снят 06.12' % q.get('title')
+                # system_state считает давление по стадии, а не по статусу: дубль переводится в «Ослабление»,
+                # иначе fading-дубль продолжает давать вклад в dom_pressure.
+                p['lifecycle_stage_before_0612'] = p.get('lifecycle_stage'); p['lifecycle_stage'] = 'Ослабление'
                 _PL_STAT['dup_continent'] = _PL_STAT.get('dup_continent', 0) + 1
                 break
+    # FINAL_DECISION (06.12, вариант Б): замороженный военный макропроцесс (ни один член не обновлён в этом прогоне)
+    # не наследует свидетельства страны, у которой есть свой активный военный макропроцесс. Свидетельство остаётся
+    # в своём исходном процессе; из замороженного макро оно снимается с записью в link_audit_0612.
+    try:
+        _now = max((str(p.get('last_seen') or '') for p in evolved if not p.get('is_macro')), default='')
+        _byid = {p.get('signal_id'): p for p in evolved}
+        _mil_m = [p for p in evolved if p.get('is_macro') and p.get('status') == 'active' and p.get('process_type') == 'Военные удары']
+        for m in _mil_m:
+            mem = [_byid.get(i) for i in (m.get('included_processes') or [])]
+            if any(x is not None and str(x.get('last_seen') or '') == _now for x in mem): continue   # живой макро - не трогаем
+            own = set(m.get('countries') or [])
+            foreign = set()
+            for o in _mil_m:
+                if o is not m: foreign |= set(o.get('countries') or [])
+            foreign -= own
+            rx_f = [(_cc, _PL_GEO_RX[_cc]) for _cc in sorted(foreign) if _cc in _PL_GEO_RX]
+            if not rx_f: continue
+            keep, drop = [], []
+            for x in (m.get('evidence') or []):
+                t = str((x or {}).get('title') or '')
+                hit = next((c for c, r in rx_f if r.search(t)), None)
+                if hit and not any(_PL_GEO_RX[c].search(t) for c in own if c in _PL_GEO_RX):
+                    drop.append({'title': x.get('title'), 'why': 'исключено: свидетельство страны %s, у которой свой активный военный макропроцесс; замороженный макро не наследует его' % hit})
+                else:
+                    keep.append(x)
+            if drop:
+                m['evidence'] = keep
+                m.setdefault('link_audit_0612', []).extend(drop)
+                m['frozen_inherit_dropped_0612'] = len(drop)
+                _PL_STAT['frozen_drop'] = _PL_STAT.get('frozen_drop', 0) + len(drop)
+    except Exception:
+        pass
+
 def _pl_theater(e):
     cc = str(e.get('primary_country') or e.get('country_code') or '').upper()
     return _PL_THEATER.get(cc, cc or None)
