@@ -1,12 +1,12 @@
 {
-  "generated": "2026-12-06T01:30:44Z",
+  "generated": "2026-12-06T01:46:15Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1024,
+    "PASS_FACT": 1025,
     "DENY_COMMENTARY": 214,
     "UNMATCHED": 322,
-    "DENY_BACKGROUND": 19,
+    "DENY_BACKGROUND": 18,
     "DENY_FEATURE": 3,
     "DENY_STATE_ONLY": 2
   },
@@ -16,40 +16,40 @@
     "unmatched": 322,
     "coverage_pct": 79.7,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 81.1,
-    "admission_deny_rate": 18.9,
-    "processes_without_fact": 238,
+    "admission_pass_rate": 81.2,
+    "admission_deny_rate": 18.8,
+    "processes_without_fact": 237,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 310,
-      "sample": 897,
-      "agreement_pct": 83.9,
-      "decision_agreement_pct": 84.6,
-      "critical_errors": 138,
+      "processes": 309,
+      "sample": 915,
+      "agreement_pct": 84.2,
+      "decision_agreement_pct": 84.8,
+      "critical_errors": 139,
       "truth_ratio_pct": 99.6,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 109,
-        "COMMENTARY→FACT_EVENT": 9,
-        "BACKGROUND→COMMENTARY": 6,
         "BACKGROUND→FACT_EVENT": 19,
+        "FACT_EVENT→COMMENTARY": 109,
+        "COMMENTARY→FACT_EVENT": 10,
+        "BACKGROUND→COMMENTARY": 6,
         "FACT_EVENT→REPORT": 1
       }
     },
     "historical": {
       "processes": 1584,
-      "sample": 2520,
-      "agreement_pct": 86.5,
-      "decision_agreement_pct": 87.0,
+      "sample": 2538,
+      "agreement_pct": 86.6,
+      "decision_agreement_pct": 87.1,
       "critical_errors": 328,
       "error_matrix": {
+        "BACKGROUND→FACT_EVENT": 23,
         "FACT_EVENT→COMMENTARY": 273,
-        "COMMENTARY→FACT_EVENT": 26,
+        "COMMENTARY→FACT_EVENT": 27,
         "BACKGROUND→COMMENTARY": 11,
-        "BACKGROUND→FACT_EVENT": 24,
         "FACT_EVENT→REPORT": 1,
         "FACT_EVENT→BACKGROUND": 2,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
@@ -58,13 +58,13 @@
       }
     },
     "events_stream": {
-      "sample": 525,
-      "agreement_pct": 83.4,
-      "decision_agreement_pct": 85.3,
+      "sample": 528,
+      "agreement_pct": 83.5,
+      "decision_agreement_pct": 85.4,
       "critical_errors": 77,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 52,
-        "BACKGROUND→FACT_EVENT": 17,
+        "FACT_EVENT→COMMENTARY": 53,
+        "BACKGROUND→FACT_EVENT": 16,
         "BACKGROUND→COMMENTARY": 10,
         "FACT_EVENT→REPORT": 2,
         "COMMENTARY→FACT_EVENT": 6
@@ -78,14 +78,14 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2520,
+    "evidence_sic": 2538,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 193,
-      "deny": 43,
+      "pass": 194,
+      "deny": 42,
       "unmatched": 47
     },
     "climate": {
@@ -123,21 +123,6 @@
       },
       "status": "dormant",
       "causal_links": 3,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "geop-военныеуда-россия-27b9",
-      "title": "Военные удары — Россия",
-      "domain": "geopolitics",
-      "severity": 70,
-      "pressure": 55,
-      "first_seen": "2026-06-28",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1009,6 +994,21 @@
       "status": "active",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-климатичес-вологодс-1253",
+      "title": "Климатический сигнал — Вологодская область",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 39,
+      "first_seen": "2026-12-02",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "active",
+      "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
@@ -1017,13 +1017,6 @@
       "signal_id": "geop-геополитич-европа-00ed",
       "domain": "geopolitics",
       "legacy": 54,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "geop-военныеуда-россия-27b9",
-      "domain": "geopolitics",
-      "legacy": 70,
       "shadow": null,
       "delta": null
     },
@@ -1432,12 +1425,19 @@
       "legacy": 56,
       "shadow": null,
       "delta": null
+    },
+    {
+      "signal_id": "soci-социальный-тихийоке-b756",
+      "domain": "social",
+      "legacy": 39,
+      "shadow": null,
+      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
     "31-50": 121,
-    "51-70": 115,
+    "51-70": 114,
     "71-90": 1,
     "91-100": 0
   }
