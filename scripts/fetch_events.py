@@ -34058,6 +34058,50 @@ FEED_AUDIT32 = True
 _A32_TV = re.compile(r'TeamViewer[^.]{0,60}уязвимост[^.]{0,40}CVSS\s*10', re.I)
 _A32_EXCH_KEEP = re.compile(r'нулевого\s+дня\s+Exchange\s+Server\s+OWA', re.I)
 _A32_EXCH_DUP = re.compile(r'Microsoft\s+предупреждает\s+о\s+нулевом\s+дне\s+Exchange', re.I)
+# FEED_AUDIT33_0712 (07.12.2026, Мия «Да применять, не хочется терять такие сигналы»): «НАТО 3.0» и размещение сил США в Европе.
+# Заявление без новых решений - контекст, но тяжесть не ниже 60 и страна США (затронуты DE, PL, EE, RO).
+# Конкретное решение (вывод/сокращение войск, закрытие баз) - в ленту, тяжесть не ниже 70.
+# Исходный уровень - severity_audit3_from. Повторный прогон не меняет результат. Откат: FEED_AUDIT33 = False.
+FEED_AUDIT33 = True
+_A33_US = re.compile(r'США|американск|Пентагон|Вашингтон|Хегсет|Колби|Трамп', re.I)
+_A33_EU = re.compile(r'Европ|НАТО|Германи|Польш|Румыни|Прибалт|Эстони|Латви|Литв|Итали|Испани', re.I)
+_A33_TOPIC = re.compile(r'НАТО\s*3\.0|NATO\s*3\.0|(?:размещени|присутстви|группировк|контингент)\w*\s+(?:сил|войск|военн)\w*\s+США|пересмотр\w*\s+(?:военного\s+)?(?:присутстви|размещени)', re.I)
+_A33_DECISION = re.compile(r'(?:выв(?:од|ед|еду|ест|ел)|сокра(?:щ|т)|отзыв|отзов|закро|закрыт|перебро|передислоц)\w*[^.]{0,60}(?:войск|военн|военнослуж|бригад|баз|контингент|солдат)'
+                           r'|(?:войск|военн|военнослуж|бригад|баз|контингент|солдат)\w*[^.]{0,60}(?:выв(?:од|ед)|сокра(?:щ|т)|закро|закрыт)', re.I)
+_A33_IMPACT = ['DE', 'PL', 'EE', 'RO']
+def _feed_audit33_0712(events):
+    stat = {}
+    if not FEED_AUDIT33:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    for e in events or []:
+        try:
+            if e.get('alerts_only') or e.get('merged_into'): continue
+            t = e.get('title') or ''
+            if not (_A33_US.search(t) and _A33_EU.search(t)): continue
+            dec = bool(_A33_DECISION.search(t)) and bool(re.search(r'США|американск|Пентагон', t, re.I))
+            if not (_A33_TOPIC.search(t) or dec): continue
+            floor = 70 if dec else 60
+            s0 = e.get('severity') or 0
+            if s0 < floor:
+                e.setdefault('severity_audit3_from', s0); e['severity'] = floor
+                a = e.setdefault('audit3', []); m = 'A33 %s: %s -> %s' % ('решение по войскам США в Европе' if dec else 'НАТО 3.0 - структурный сдвиг', s0, floor)
+                if m not in a: a.append(m)
+                inc('A33_SEV')
+            if e.get('domain') != 'geopolitics':
+                e.setdefault('domain_audit3_from', e.get('domain')); e['domain'] = e['canon_domain'] = 'geopolitics'; inc('A33_DOM')
+            if str(e.get('primary_country') or '') != 'US':
+                _a19_geo(e, 'US', 'США', 38.90, -77.04, 'США', 'A33 НАТО 3.0'); inc('A33_GEO')
+            ic = list(e.get('impact_countries') or [])
+            add = [c for c in _A33_IMPACT if c not in ic]
+            if add: e['impact_countries'] = ic + add; inc('A33_IMPACT')
+            if dec and e.get('feed_visible') is False and e.get('hide_reason') == 'context_gate':
+                e['sic_class'] = 'EVENT'; _a3_show(e, 'A33 решение по войскам США в Европе - событие'); inc('A33_SHOW')
+        except Exception:
+            continue
+    print('  [FEED_AUDIT33_0712] %s' % stat)
+    return stat
+
 def _feed_audit32_0712(events):
     stat = {}
     if not FEED_AUDIT32:
@@ -37571,6 +37615,7 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit32_0712(enriched["events"])    # FEED_AUDIT32_0712: TeamViewer 75, склейка Exchange (решение Мии)
+                _feed_audit33_0712(enriched["events"])    # FEED_AUDIT33_0712: НАТО 3.0 / силы США в Европе (решение Мии)
             except Exception:
                 pass
             try:
