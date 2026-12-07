@@ -31053,6 +31053,80 @@ def _alert_geo_2711(events):
         except Exception:
             continue
     print(f"  alert_geo_2711: исправлено точек {n}")
+# ALERT_GEO_FIX_0712 (07.12.2026, решение Мии «Исправляй»): проверка треугольников-предупреждений.
+# 1) точные точки для районов, которые справочник ставил в чужое место (Дели вместо Онтарио,
+#    пригород Мельбурна вместо Западной Австралии, Иерусалим вместо Хулы и Мёртвого моря и т.д.);
+# 2) общее правило: если страну задаёт служба, а точка вне рамки этой страны - точка в центр страны;
+# 3) предупреждение без района (обледенение судов США) - с карты убирается, в панели остаётся;
+# 4) английский тип в заголовке и искажённое «Эйсселмер».
+_AGF_PTS = [
+    ('CA', r'Simcoe|Симко', 42.84, -80.30),
+    ('CA', r'Ashuapmushuan|Ашуапмушуан', 48.90, -73.40),
+    ('AU', r'(Western Australia|Западная Австралия)[^,]*(Ashburton|Ашбертон)', -21.70, 114.90),
+    ('DE', r'Weiden i\.?\s?d\.?\s?OPf|Вайден в Верхней', 49.68, 12.16),
+    ('FR', r'Deux-S[èe]vres|Дё-Севр', 46.55, -0.30),
+    ('IL', r'Hula|Хула', 33.10, 35.61),
+    ('IL', r'Dead Sea|Мёртвое море|Мертвое море', 31.45, 35.40),
+    ('AT', r'\bWien\b|Вена\b', 48.21, 16.37),
+]
+_AGF_PTS = [(cc, re.compile(rx, re.I), la, lo) for cc, rx, la, lo in _AGF_PTS]
+_AGF_SRC_CC = {'MSC CAP': 'CA', 'BoM CAP': 'AU', 'KMA CAP': 'KR', 'QCAA CAP': 'QA', 'Bahrain Met CAP': 'BH',
+               'INMET CAP': 'BR', 'Узгидромет CAP': 'UZ', 'NWS CAP': 'US', 'CMA CAP': 'CN', 'BMKG CAP': 'ID',
+               'Казгидромет CAP': 'KZ', 'Белгидромет CAP': 'BY', 'NCM CAP': 'SA', 'MGM Турция': 'TR'}
+# рамка страны (юг, север, запад, восток) и центр
+_AGF_BOX = {'CA': (41.5, 84.0, -141.5, -52.0, 56.0, -106.0), 'AU': (-55.0, -9.0, 96.0, 168.0, -25.3, 133.8),
+            'KR': (30.0, 39.5, 122.5, 132.0, 36.5, 127.8), 'QA': (24.4, 26.3, 50.6, 51.8, 25.3, 51.2),
+            'BH': (25.5, 26.4, 50.3, 50.9, 26.0, 50.55), 'BR': (-34.0, 5.5, -74.0, -34.5, -10.3, -53.2),
+            'UZ': (37.0, 45.7, 55.9, 73.2, 41.4, 64.6), 'US': (-15.0, 72.0, -180.0, -64.0, 39.8, -98.6),
+            'CN': (15.0, 53.6, 73.5, 135.1, 35.9, 104.2), 'ID': (-11.0, 6.1, 95.0, 141.1, -2.5, 118.0),
+            'KZ': (40.5, 55.5, 46.5, 87.4, 48.0, 67.0), 'BY': (51.2, 56.2, 23.1, 32.8, 53.7, 27.9),
+            'SA': (16.3, 32.2, 34.5, 55.7, 24.0, 45.0), 'TR': (35.0, 43.5, 25.0, 44.9, 39.0, 35.2)}
+def _agf_set(e, la, lo, origin):
+    e['lat'], e['lng'] = la, lo
+    if isinstance(e.get('geo'), dict):
+        e['geo'].update({'lat': la, 'lng': lo, 'precision': 'area', 'coord_origin': origin})
+def _alert_geo_fix_0712(events):
+    n_pt = n_box = n_hide = n_t = 0
+    for e in events or []:
+        try:
+            src = str(e.get('source') or '')
+            if not (e.get('alerts_only') or 'CAP' in src or src in ('ВМО Alert Hub', 'MGM Турция')):
+                continue
+            t = e.get('title') or ''
+            # 4) заголовок
+            t2 = re.sub(r'^Weather:', 'Непогода:', t)
+            t2 = re.sub(r'Ий\s*ss\s*е\s*lm\s*ее\s*r', 'Эйсселмер', t2)
+            if t2 != t:
+                e['title'] = t2; t = t2; n_t += 1
+            m = e.get('_meta') or e.get('meta') or {}
+            raw = ' | '.join([str(x) for x in (m.get('areas_raw') or [])] + ([str(m['area'])] if m.get('area') else []))
+            txt = t + ' | ' + raw
+            cc = str(e.get('primary_country') or e.get('country_code') or '')
+            # 1) точные точки
+            hit = None
+            for pcc, rx, la, lo in _AGF_PTS:
+                if (cc == pcc or not cc) and rx.search(txt):
+                    hit = (la, lo); break
+            if hit:
+                if abs(float(e.get('lat') or 0) - hit[0]) > 0.05 or abs(float(e.get('lng') or 0) - hit[1]) > 0.05:
+                    _agf_set(e, hit[0], hit[1], 'ALERT_GEO_FIX_0712'); n_pt += 1
+                continue
+            # 3) без района
+            if src == 'NWS CAP' and re.match(r'^[^:]+:\s*США\s*$', t) and not raw.strip():
+                if e.get('map_visible') is not False:
+                    e['map_visible'] = False; n_hide += 1
+                continue
+            # 2) точка вне страны службы
+            scc = _AGF_SRC_CC.get(src)
+            if scc and scc in _AGF_BOX and e.get('lat') is not None and e.get('lng') is not None:
+                s_, n_, w_, e_, cla, clo = _AGF_BOX[scc]
+                la, lo = float(e['lat']), float(e['lng'])
+                inside = s_ <= la <= n_ and (w_ <= lo <= e_ or (scc == 'US' and lo >= 140))
+                if not inside:
+                    _agf_set(e, cla, clo, 'ALERT_GEO_FIX_0712_box'); n_box += 1
+        except Exception:
+            continue
+    print(f"  alert_geo_fix_0712: точки {n_pt}, вне страны {n_box}, скрыто без района {n_hide}, заголовки {n_t}")
 _RP_KIN = re.compile(r'удар|атак|обстрел|ракет|взрыв|беспилот|дрон|бпла|бомб|подверг|поражен|сбит|сбил|ПВО', re.I)
 _RP_MOSCOW = re.compile(r'Москв|Подмосков|Московск', re.I)
 _SM_NOMERGE = {'Белгородская область', 'Курская область', 'Брянская область'}
@@ -37437,6 +37511,10 @@ def save_enriched(events, previous_snapshot=None):
                 _ru_pin_2611(enriched["events"])         # RU_PIN_2611 повторно: после арбитра и аудита
                 try:
                     _alert_geo_2711(enriched["events"])  # ALERT_GEO_2711: точки предупреждений по первому району
+                except Exception:
+                    pass
+                try:
+                    _alert_geo_fix_0712(enriched["events"])  # ALERT_GEO_FIX_0712: проверка треугольников 07.12 (решение Мии)
                 except Exception:
                     pass
             except Exception:
