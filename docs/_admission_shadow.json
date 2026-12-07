@@ -1,19 +1,19 @@
 {
-  "generated": "2026-12-07T09:26:39Z",
+  "generated": "2026-12-07T09:45:30Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1032,
-    "DENY_BACKGROUND": 17,
-    "UNMATCHED": 319,
-    "DENY_COMMENTARY": 208,
+    "PASS_FACT": 1033,
+    "UNMATCHED": 320,
+    "DENY_BACKGROUND": 18,
+    "DENY_COMMENTARY": 207,
     "DENY_FEATURE": 3,
     "DENY_STATE_ONLY": 2
   },
   "kpi": {
-    "processes_total": 1581,
-    "matched": 1262,
-    "unmatched": 319,
+    "processes_total": 1583,
+    "matched": 1263,
+    "unmatched": 320,
     "coverage_pct": 79.8,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 81.8,
@@ -25,29 +25,29 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 304,
-      "sample": 835,
+      "processes": 309,
+      "sample": 836,
       "agreement_pct": 84.1,
       "decision_agreement_pct": 84.8,
       "critical_errors": 127,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 106,
+        "FACT_EVENT→COMMENTARY": 105,
         "COMMENTARY→FACT_EVENT": 7,
         "BACKGROUND→COMMENTARY": 6,
-        "BACKGROUND→FACT_EVENT": 13,
+        "BACKGROUND→FACT_EVENT": 14,
         "FACT_EVENT→REPORT": 1
       }
     },
     "historical": {
-      "processes": 1581,
-      "sample": 2454,
+      "processes": 1583,
+      "sample": 2451,
       "agreement_pct": 86.5,
       "decision_agreement_pct": 87.0,
-      "critical_errors": 318,
+      "critical_errors": 319,
       "error_matrix": {
         "BACKGROUND→COMMENTARY": 12,
-        "BACKGROUND→FACT_EVENT": 20,
+        "BACKGROUND→FACT_EVENT": 21,
         "FACT_EVENT→COMMENTARY": 268,
         "COMMENTARY→FACT_EVENT": 25,
         "FACT_EVENT→REPORT": 1,
@@ -58,15 +58,15 @@
       }
     },
     "events_stream": {
-      "sample": 532,
-      "agreement_pct": 84.2,
-      "decision_agreement_pct": 86.5,
-      "critical_errors": 72,
+      "sample": 539,
+      "agreement_pct": 82.9,
+      "decision_agreement_pct": 85.0,
+      "critical_errors": 81,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 47,
+        "FACT_EVENT→COMMENTARY": 55,
         "BACKGROUND→FACT_EVENT": 15,
-        "COMMENTARY→FACT_EVENT": 9,
-        "BACKGROUND→COMMENTARY": 12,
+        "COMMENTARY→FACT_EVENT": 10,
+        "BACKGROUND→COMMENTARY": 11,
         "FACT_EVENT→REPORT": 1
       }
     },
@@ -78,20 +78,20 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2454,
+    "evidence_sic": 2451,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 199,
-      "unmatched": 50,
-      "deny": 37
+      "pass": 201,
+      "unmatched": 51,
+      "deny": 36
     },
     "climate": {
       "pass": 378,
-      "deny": 83,
-      "unmatched": 62
+      "unmatched": 61,
+      "deny": 83
     },
     "technology": {
       "pass": 128,
@@ -99,14 +99,14 @@
       "unmatched": 24
     },
     "economy": {
-      "pass": 208,
+      "pass": 209,
       "unmatched": 139,
       "deny": 52
     },
     "social": {
-      "pass": 119,
-      "unmatched": 44,
-      "deny": 35
+      "pass": 117,
+      "unmatched": 45,
+      "deny": 36
     }
   },
   "deny_impact": [
@@ -152,6 +152,21 @@
         "COMMENTARY": 1
       },
       "status": "fading",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "soci-социальный-россия-75a9",
+      "title": "Социальный процесс — Россия",
+      "domain": "social",
+      "severity": 63,
+      "pressure": 45,
+      "first_seen": "2026-11-24",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
@@ -212,21 +227,6 @@
         "COMMENTARY": 1
       },
       "status": "archived",
-      "causal_links": 0,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "geop-санкционно-европа-cde9",
-      "title": "Санкционное давление — Европа",
-      "domain": "geopolitics",
-      "severity": 61,
-      "pressure": 51,
-      "first_seen": "2026-07-04",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "active",
       "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
@@ -932,7 +932,7 @@
         "COMMENTARY": 1
       },
       "status": "active",
-      "causal_links": 1,
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1021,23 +1021,9 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-глобальн-11a0",
-      "domain": "climate",
-      "legacy": 32,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "clim-тепловаяво-madinahr-484f",
       "domain": "climate",
       "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "geop-санкционно-европа-cde9",
-      "domain": "geopolitics",
-      "legacy": 61,
       "shadow": null,
       "delta": null
     },
@@ -1059,6 +1045,13 @@
       "signal_id": "clim-климатичес-дагестан-184b",
       "domain": "climate",
       "legacy": 59,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "soci-социальный-россия-75a9",
+      "domain": "social",
+      "legacy": 63,
       "shadow": null,
       "delta": null
     },
@@ -1406,6 +1399,20 @@
       "delta": null
     },
     {
+      "signal_id": "clim-климатичес-смоленск-f5bd",
+      "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-климатичес-калининг-c822",
+      "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "tech-технологич-великобр-9611",
       "domain": "technology",
       "legacy": 44,
@@ -1425,19 +1432,12 @@
       "legacy": 52,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "clim-пожарнаяак-сахалинс-db11",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
-    "31-50": 122,
-    "51-70": 106,
+    "31-50": 121,
+    "51-70": 107,
     "71-90": 1,
     "91-100": 0
   }
