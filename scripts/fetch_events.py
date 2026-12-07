@@ -27768,6 +27768,9 @@ _GEO_TREATY = {
     'TR': (re.compile(r'Стамбульск\w*' + _GEO_TREATY_TAIL, re.I), re.compile(r'Турци|турецк|Стамбул|Анкар|Эрдоган|Turkey|Türkiye|Istanbul', re.I)),
 }
 _THREAT_TITLE_2511 = re.compile(r'угрожа\w*|грозит|может\b|могут\b|рискует|под угрозой|предупрежда\w*|ожида\w*', re.I)
+SIC_CYBER_ADV_0712 = True   # откат: False
+_SIC_CYB_ADV1 = re.compile(r'(?:уязвимост\w*|нулев\w+\s+дн\w*|zero-day|0-day|cve-\d{4}-\d+)', re.I)
+_SIC_CYB_ADV2 = re.compile(r'(?:cvss|критическ\w*|нулев\w+\s+дн\w*|zero-day|0-day|эксплуатир\w*|использован\w*\s+в\s+атак|активно\s+использ|атак\w*|патч\w*|исправлен\w*|обновлен\w*|cve-\d{4}-\d+)', re.I)
 def _sic_class(title, summary='', canon_type=None):
     """SIC-интент. READ-ONLY чистая функция. → EVENT|PROCESS|COMMENTARY|FEATURE|BACKGROUND."""
     low = ((title or '') + ' ' + (summary or '')).strip().lower()
@@ -27992,6 +27995,13 @@ def _sic_class(title, summary='', canon_type=None):
         if _xk and not _SIC_INTENT.search(_title_low):
             b = _base()
             return b if b in ('EVENT', 'PROCESS') else 'EVENT'
+    # SIC_CYBER_ADV_0712 (Мия 07.12 «Применяй»): раскрытие уязвимости производителем - состоявшийся факт,
+    # даже со словами «предупреждает» и «может позволить». «TeamViewer предупреждает о критической уязвимости
+    # CVSS 10.0» и «Microsoft предупреждает о нулевом дне Exchange, использованном в атаках» уходили в контекст.
+    if (SIC_CYBER_ADV_0712 and _SIC_CYB_ADV1.search(_title_low) and _SIC_CYB_ADV2.search(_title_low)
+            and _SIC_EVENT.search(_title_low)):
+        b = _base()
+        return b if b in ('EVENT', 'PROCESS') else 'EVENT'
     if _SIC_WARN.search(low):
         return 'COMMENTARY'
     # 4) ФОРМАТ ВЫСКАЗЫВАНИЯ перевешивает лексику цитаты: интервью/колонка/мнение — это
@@ -34041,6 +34051,58 @@ def _feed_audit31_0712(events):
     print('  [FEED_AUDIT31_0712] %s' % stat)
     return stat
 
+# FEED_AUDIT32_0712 (07.12.2026, Мия «Применяй»): TeamViewer CVSS 10.0 без атак - 95 -> 75 (иначе единственный
+# критический сигнал); 2 записи о нулевом дне Exchange - одна (Help Net Security основная, 72, технологии).
+# Исходный уровень - severity_audit3_from. Повторный прогон не меняет результат. Откат: FEED_AUDIT32 = False.
+FEED_AUDIT32 = True
+_A32_TV = re.compile(r'TeamViewer[^.]{0,60}уязвимост[^.]{0,40}CVSS\s*10', re.I)
+_A32_EXCH_KEEP = re.compile(r'нулевого\s+дня\s+Exchange\s+Server\s+OWA', re.I)
+_A32_EXCH_DUP = re.compile(r'Microsoft\s+предупреждает\s+о\s+нулевом\s+дне\s+Exchange', re.I)
+def _feed_audit32_0712(events):
+    stat = {}
+    if not FEED_AUDIT32:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    def _set(e, v, why):
+        s0 = e.get('severity') or 0
+        if s0 != v:
+            e.setdefault('severity_audit3_from', s0); e['severity'] = v
+            a = e.setdefault('audit3', []); m = 'A32 %s: %s -> %s' % (why, s0, v)
+            if m not in a: a.append(m)
+            inc('A32_SEV')
+    allv = [e for e in events or [] if not e.get('alerts_only')]
+    for e in allv:
+        try:
+            if _A32_TV.search(e.get('title') or ''): _set(e, 75, 'раскрытая уязвимость без атак')
+            # SIC_CYBER_ADV_0712: запись, ранее ушедшая в контекст, а теперь событие, возвращается в ленту
+            _tl = (e.get('title') or '').lower()
+            if (SIC_CYBER_ADV_0712 and e.get('hide_reason') == 'context_gate' and not e.get('merged_into')
+                    and _SIC_CYB_ADV1.search(_tl) and _SIC_CYB_ADV2.search(_tl)
+                    and _sic_class(e.get('title') or '', e.get('summary') or '', e.get('canon_type')) in ('EVENT', 'PROCESS')):
+                e['sic_class'] = 'EVENT'; _a3_show(e, 'A32 раскрытие уязвимости - событие'); inc('A32_SHOW')
+        except Exception:
+            continue
+    try:
+        k = next((e for e in allv if e.get('feed_visible') is not False and _A32_EXCH_KEEP.search(e.get('title') or '')), None)
+        if k:
+            _set(k, 72, 'активная эксплуатация, патча нет')
+            if k.get('domain') != 'technology':
+                k.setdefault('domain_audit3_from', k.get('domain')); k['domain'] = k['canon_domain'] = 'technology'; inc('A32_DOM')
+            for x in allv:
+                if x is k or not _A32_EXCH_DUP.search(x.get('title') or '') or x.get('merged_into') == k.get('id'): continue
+                x['feed_visible'] = False; x['context_only'] = False; x['hide_reason'] = 'dupe_story'; x['merged_into'] = k.get('id')
+                x.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit32', 'why': 'exchange_0day', 'keep': k.get('id')}); inc('A32_MERGE')
+                ms = k.setdefault('merged_sources', [])
+                if not any(m.get('id') == k.get('id') for m in ms):
+                    ms.insert(0, {'id': k.get('id'), 'source': k.get('source'), 'title': k.get('title'), 'date': k.get('date'), 'severity': k.get('severity'), 'url': k.get('url'), 'role': 'основной'})
+                if not any(m.get('id') == x.get('id') for m in ms):
+                    ms.append({'id': x.get('id'), 'source': x.get('source'), 'title': x.get('title'), 'date': x.get('date'), 'severity': x.get('severity'), 'url': x.get('url'), 'role': 'дополнение'})
+                k['story_key'] = 'exchange_0day_1207'
+    except Exception:
+        pass
+    print('  [FEED_AUDIT32_0712] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -37505,6 +37567,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit31_0712(enriched["events"])    # FEED_AUDIT31_0712: аудит ленты 07.12, 2-й (решение Мии)
+            except Exception:
+                pass
+            try:
+                _feed_audit32_0712(enriched["events"])    # FEED_AUDIT32_0712: TeamViewer 75, склейка Exchange (решение Мии)
             except Exception:
                 pass
             try:
