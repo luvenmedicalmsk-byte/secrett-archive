@@ -1,20 +1,20 @@
 {
-  "generated": "2026-12-07T19:08:30Z",
+  "generated": "2026-12-07T19:46:44Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1046,
-    "UNMATCHED": 321,
+    "PASS_FACT": 1044,
+    "UNMATCHED": 324,
     "DENY_COMMENTARY": 202,
     "DENY_BACKGROUND": 16,
     "DENY_FEATURE": 3,
     "DENY_STATE_ONLY": 1
   },
   "kpi": {
-    "processes_total": 1589,
-    "matched": 1268,
-    "unmatched": 321,
-    "coverage_pct": 79.8,
+    "processes_total": 1590,
+    "matched": 1266,
+    "unmatched": 324,
+    "coverage_pct": 79.6,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 82.5,
     "admission_deny_rate": 17.5,
@@ -25,31 +25,31 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 326,
-      "sample": 860,
-      "agreement_pct": 83.7,
-      "decision_agreement_pct": 84.2,
-      "critical_errors": 136,
+      "processes": 327,
+      "sample": 869,
+      "agreement_pct": 83.4,
+      "decision_agreement_pct": 83.9,
+      "critical_errors": 140,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 113,
-        "BACKGROUND→FACT_EVENT": 14,
+        "FACT_EVENT→COMMENTARY": 114,
+        "BACKGROUND→FACT_EVENT": 15,
         "BACKGROUND→COMMENTARY": 4,
-        "COMMENTARY→FACT_EVENT": 8,
+        "COMMENTARY→FACT_EVENT": 10,
         "FACT_EVENT→REPORT": 1
       }
     },
     "historical": {
-      "processes": 1589,
-      "sample": 2471,
-      "agreement_pct": 86.4,
-      "decision_agreement_pct": 86.8,
-      "critical_errors": 325,
+      "processes": 1590,
+      "sample": 2477,
+      "agreement_pct": 86.3,
+      "decision_agreement_pct": 86.7,
+      "critical_errors": 329,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 273,
+        "FACT_EVENT→COMMENTARY": 274,
         "BACKGROUND→COMMENTARY": 10,
-        "BACKGROUND→FACT_EVENT": 19,
-        "COMMENTARY→FACT_EVENT": 28,
+        "BACKGROUND→FACT_EVENT": 20,
+        "COMMENTARY→FACT_EVENT": 30,
         "FACT_EVENT→REPORT": 1,
         "FACT_EVENT→BACKGROUND": 2,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
@@ -58,13 +58,13 @@
       }
     },
     "events_stream": {
-      "sample": 538,
+      "sample": 541,
       "agreement_pct": 84.8,
-      "decision_agreement_pct": 86.4,
+      "decision_agreement_pct": 86.5,
       "critical_errors": 73,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 50,
-        "BACKGROUND→FACT_EVENT": 13,
+        "FACT_EVENT→COMMENTARY": 51,
+        "BACKGROUND→FACT_EVENT": 12,
         "COMMENTARY→FACT_EVENT": 9,
         "BACKGROUND→COMMENTARY": 9,
         "FACT_EVENT→REPORT": 1
@@ -78,19 +78,19 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2471,
+    "evidence_sic": 2477,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 204,
-      "unmatched": 51,
+      "pass": 202,
+      "unmatched": 52,
       "deny": 36
     },
     "climate": {
       "pass": 384,
-      "unmatched": 59,
+      "unmatched": 60,
       "deny": 79
     },
     "technology": {
@@ -98,15 +98,15 @@
       "unmatched": 24,
       "deny": 22
     },
-    "economy": {
-      "pass": 210,
-      "unmatched": 143,
-      "deny": 51
-    },
     "social": {
-      "pass": 119,
+      "pass": 120,
       "unmatched": 44,
       "deny": 34
+    },
+    "economy": {
+      "pass": 209,
+      "unmatched": 144,
+      "deny": 51
     }
   },
   "deny_impact": [
@@ -130,7 +130,7 @@
       "title": "Климатический сигнал — Беларусь",
       "domain": "climate",
       "severity": 70,
-      "pressure": 53,
+      "pressure": 51,
       "first_seen": "2026-07-16",
       "evidence_count": 1,
       "evidence_classes": {
@@ -138,6 +138,21 @@
       },
       "status": "active",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-валютныйры-глобальн-7d09",
+      "title": "Валютный рынок",
+      "domain": "economy",
+      "severity": 64,
+      "pressure": 50,
+      "first_seen": "2026-06-29",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 7,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -153,21 +168,6 @@
       },
       "status": "fading",
       "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "econ-валютныйры-глобальн-7d09",
-      "title": "Валютный рынок",
-      "domain": "economy",
-      "severity": 63,
-      "pressure": 49,
-      "first_seen": "2026-06-29",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 7,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1023,7 +1023,7 @@
     {
       "signal_id": "econ-валютныйры-глобальн-7d09",
       "domain": "economy",
-      "legacy": 63,
+      "legacy": 64,
       "shadow": null,
       "delta": null
     },
@@ -1350,13 +1350,6 @@
       "delta": null
     },
     {
-      "signal_id": "soci-социальный-московск-342e",
-      "domain": "social",
-      "legacy": 45,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "geop-геополитич-юар-a607",
       "domain": "geopolitics",
       "legacy": 48,
@@ -1365,6 +1358,13 @@
     },
     {
       "signal_id": "soci-социальный-таиланд-65ba",
+      "domain": "social",
+      "legacy": 45,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "soci-социальный-московск-342e",
       "domain": "social",
       "legacy": 45,
       "shadow": null,
