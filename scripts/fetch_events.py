@@ -34063,6 +34063,9 @@ _A32_EXCH_DUP = re.compile(r'Microsoft\s+предупреждает\s+о\s+ну�
 # Конкретное решение (вывод/сокращение войск, закрытие баз) - в ленту, тяжесть не ниже 70.
 # Исходный уровень - severity_audit3_from. Повторный прогон не меняет результат. Откат: FEED_AUDIT33 = False.
 FEED_AUDIT33 = True
+# FEED_S1_0812 (08.12.2026): этап 1 аудита ленты - P1, P2, P3, P11 (scripts/feed_s1.py; P4 исключён, FEED_S1_P4 = False).
+# Встроено ВЫКЛЮЧЕННЫМ: правила до записи events.json и signals.json, включение только по отдельному разрешению Мии.
+FEED_S1_0812 = False
 _A33_US = re.compile(r'США|американск|Пентагон|Вашингтон|Хегсет|Колби|Трамп', re.I)
 _A33_EU = re.compile(r'Европ|НАТО|Германи|Польш|Румыни|Прибалт|Эстони|Латви|Литв|Итали|Испани', re.I)
 _A33_TOPIC = re.compile(r'НАТО\s*3\.0|NATO\s*3\.0|(?:размещени|присутстви|группировк|контингент)\w*\s+(?:сил|войск|военн)\w*\s+США|пересмотр\w*\s+(?:военного\s+)?(?:присутстви|размещени)', re.I)
@@ -37689,6 +37692,17 @@ def save_enriched(events, previous_snapshot=None):
                 enriched["events"] = _xdup_1011(_srcdup_1011(enriched["events"]))
             except Exception as _xde:
                 print('  [WARN] final dedup: %s' % _xde, file=sys.stderr)
+            # FEED_S1_0812: после финальной склейки и до записи events.json, поэтому signals.json
+            # собирается из тех же исправленных событий. Индексы событий, домены и формулы не меняются.
+            if FEED_S1_0812:
+                try:
+                    import feed_s1 as _fs1
+                    _fs1_log = _fs1.run(enriched)
+                    print('  [FEED_S1_0812] изменений: %d' % len(_fs1_log), file=sys.stderr)
+                    for _r, _w, _e, _why in _fs1_log[:40]:
+                        print('    - %s %s | %s | %s' % (_r, _w, _e.get('id'), str(_e.get('title') or '')[:90]), file=sys.stderr)
+                except Exception as _fs1e:
+                    print('  [WARN] FEED_S1_0812: %s' % _fs1e, file=sys.stderr)
             OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
             _domain_lineage_finalize(enriched["events"], 'write_1')      # TASK-278
             try:
