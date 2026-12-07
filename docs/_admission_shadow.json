@@ -1,23 +1,23 @@
 {
-  "generated": "2026-12-07T14:27:35Z",
+  "generated": "2026-12-07T14:47:12Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1042,
-    "DENY_BACKGROUND": 17,
+    "PASS_FACT": 1043,
     "UNMATCHED": 320,
+    "DENY_BACKGROUND": 17,
     "DENY_COMMENTARY": 203,
     "DENY_FEATURE": 3,
     "DENY_STATE_ONLY": 2
   },
   "kpi": {
-    "processes_total": 1587,
-    "matched": 1267,
+    "processes_total": 1588,
+    "matched": 1268,
     "unmatched": 320,
     "coverage_pct": 79.8,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 82.2,
-    "admission_deny_rate": 17.8,
+    "admission_pass_rate": 82.3,
+    "admission_deny_rate": 17.7,
     "processes_without_fact": 225,
     "report_evidence_count": 0,
     "reports_boosting": 0
@@ -26,29 +26,29 @@
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
       "processes": 319,
-      "sample": 852,
-      "agreement_pct": 83.0,
-      "decision_agreement_pct": 83.6,
-      "critical_errors": 140,
+      "sample": 846,
+      "agreement_pct": 83.2,
+      "decision_agreement_pct": 83.8,
+      "critical_errors": 137,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 118,
+        "FACT_EVENT→COMMENTARY": 117,
+        "BACKGROUND→FACT_EVENT": 14,
+        "COMMENTARY→FACT_EVENT": 5,
         "BACKGROUND→COMMENTARY": 5,
-        "COMMENTARY→FACT_EVENT": 6,
-        "BACKGROUND→FACT_EVENT": 15,
         "FACT_EVENT→REPORT": 1
       }
     },
     "historical": {
-      "processes": 1587,
-      "sample": 2471,
+      "processes": 1588,
+      "sample": 2463,
       "agreement_pct": 86.3,
       "decision_agreement_pct": 86.8,
-      "critical_errors": 327,
+      "critical_errors": 326,
       "error_matrix": {
         "BACKGROUND→COMMENTARY": 11,
-        "BACKGROUND→FACT_EVENT": 21,
         "FACT_EVENT→COMMENTARY": 278,
+        "BACKGROUND→FACT_EVENT": 20,
         "COMMENTARY→FACT_EVENT": 23,
         "FACT_EVENT→REPORT": 1,
         "FACT_EVENT→BACKGROUND": 2,
@@ -58,14 +58,14 @@
       }
     },
     "events_stream": {
-      "sample": 545,
-      "agreement_pct": 83.5,
-      "decision_agreement_pct": 85.3,
-      "critical_errors": 80,
+      "sample": 543,
+      "agreement_pct": 82.7,
+      "decision_agreement_pct": 84.5,
+      "critical_errors": 84,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 55,
+        "FACT_EVENT→COMMENTARY": 58,
         "BACKGROUND→FACT_EVENT": 15,
-        "COMMENTARY→FACT_EVENT": 9,
+        "COMMENTARY→FACT_EVENT": 10,
         "BACKGROUND→COMMENTARY": 10,
         "FACT_EVENT→REPORT": 1
       }
@@ -78,18 +78,18 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2471,
+    "evidence_sic": 2463,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 207,
-      "unmatched": 48,
+      "pass": 206,
+      "unmatched": 50,
       "deny": 36
     },
     "climate": {
-      "pass": 379,
+      "pass": 380,
       "unmatched": 62,
       "deny": 80
     },
@@ -104,27 +104,12 @@
       "unmatched": 138
     },
     "social": {
-      "pass": 117,
-      "unmatched": 47,
+      "pass": 118,
+      "unmatched": 45,
       "deny": 34
     }
   },
   "deny_impact": [
-    {
-      "signal_id": "clim-климатичес-китай-6396",
-      "title": "Климатический сигнал — Китай",
-      "domain": "climate",
-      "severity": 77,
-      "pressure": 38,
-      "first_seen": "2026-07-19",
-      "evidence_count": 3,
-      "evidence_classes": {
-        "COMMENTARY": 3
-      },
-      "status": "active",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
     {
       "signal_id": "clim-климатичес-сибирь-019a",
       "title": "Климатический сигнал — Сибирь",
@@ -145,7 +130,7 @@
       "title": "Уязвимость ПО — Глобально",
       "domain": "technology",
       "severity": 70,
-      "pressure": 81,
+      "pressure": 66,
       "first_seen": "2026-06-25",
       "evidence_count": 1,
       "evidence_classes": {
@@ -168,6 +153,21 @@
       },
       "status": "active",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-тепловаяво-madinahr-484f",
+      "title": "Климатический сигнал — Саудовская Аравия",
+      "domain": "climate",
+      "severity": 70,
+      "pressure": 32,
+      "first_seen": "2026-12-05",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "active",
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1315,13 +1315,6 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-китай-6396",
-      "domain": "climate",
-      "legacy": 77,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "clim-сейсмическ-сша-e40a",
       "domain": "climate",
       "legacy": 55,
@@ -1374,6 +1367,13 @@
       "signal_id": "clim-климатичес-калининг-c822",
       "domain": "climate",
       "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-тепловаяво-madinahr-484f",
+      "domain": "climate",
+      "legacy": 70,
       "shadow": null,
       "delta": null
     },
@@ -1437,8 +1437,8 @@
   "deny_by_severity": {
     "0-30": 1,
     "31-50": 119,
-    "51-70": 103,
-    "71-90": 2,
+    "51-70": 104,
+    "71-90": 1,
     "91-100": 0
   }
 }
