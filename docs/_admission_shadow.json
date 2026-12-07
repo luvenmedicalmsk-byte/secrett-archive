@@ -1,19 +1,19 @@
 {
-  "generated": "2026-12-07T01:06:02Z",
+  "generated": "2026-12-07T01:28:13Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1029,
-    "UNMATCHED": 320,
-    "DENY_COMMENTARY": 211,
+    "PASS_FACT": 1030,
     "DENY_BACKGROUND": 19,
+    "UNMATCHED": 321,
+    "DENY_COMMENTARY": 211,
     "DENY_FEATURE": 3,
     "DENY_STATE_ONLY": 2
   },
   "kpi": {
-    "processes_total": 1584,
-    "matched": 1264,
-    "unmatched": 320,
+    "processes_total": 1586,
+    "matched": 1265,
+    "unmatched": 321,
     "coverage_pct": 79.8,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 81.4,
@@ -25,24 +25,24 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 290,
-      "sample": 850,
-      "agreement_pct": 83.9,
-      "decision_agreement_pct": 84.7,
-      "critical_errors": 130,
+      "processes": 291,
+      "sample": 843,
+      "agreement_pct": 83.4,
+      "decision_agreement_pct": 84.2,
+      "critical_errors": 133,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
-        "BACKGROUND→FACT_EVENT": 20,
+        "BACKGROUND→FACT_EVENT": 21,
         "BACKGROUND→COMMENTARY": 7,
-        "FACT_EVENT→COMMENTARY": 101,
+        "FACT_EVENT→COMMENTARY": 103,
         "COMMENTARY→FACT_EVENT": 8,
         "FACT_EVENT→REPORT": 1
       }
     },
     "historical": {
-      "processes": 1584,
-      "sample": 2481,
-      "agreement_pct": 86.4,
+      "processes": 1586,
+      "sample": 2473,
+      "agreement_pct": 86.3,
       "decision_agreement_pct": 86.9,
       "critical_errors": 324,
       "error_matrix": {
@@ -58,14 +58,14 @@
       }
     },
     "events_stream": {
-      "sample": 524,
-      "agreement_pct": 81.7,
-      "decision_agreement_pct": 84.5,
-      "critical_errors": 81,
+      "sample": 518,
+      "agreement_pct": 81.1,
+      "decision_agreement_pct": 84.0,
+      "critical_errors": 83,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 52,
+        "FACT_EVENT→COMMENTARY": 53,
         "BACKGROUND→FACT_EVENT": 19,
-        "COMMENTARY→FACT_EVENT": 9,
+        "COMMENTARY→FACT_EVENT": 10,
         "BACKGROUND→COMMENTARY": 15,
         "FACT_EVENT→REPORT": 1
       }
@@ -78,14 +78,14 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2481,
+    "evidence_sic": 2473,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 197,
-      "unmatched": 49,
+      "pass": 196,
+      "unmatched": 51,
       "deny": 41
     },
     "technology": {
@@ -94,19 +94,19 @@
       "deny": 22
     },
     "climate": {
-      "pass": 377,
+      "pass": 378,
       "unmatched": 64,
       "deny": 82
     },
     "economy": {
       "pass": 209,
-      "unmatched": 138,
-      "deny": 53
+      "deny": 54,
+      "unmatched": 137
     },
     "social": {
-      "pass": 118,
+      "pass": 119,
       "unmatched": 43,
-      "deny": 37
+      "deny": 36
     }
   },
   "deny_impact": [
@@ -115,7 +115,7 @@
       "title": "Климатический сигнал — Китай",
       "domain": "climate",
       "severity": 77,
-      "pressure": 53,
+      "pressure": 51,
       "first_seen": "2026-07-19",
       "evidence_count": 3,
       "evidence_classes": {
@@ -156,6 +156,21 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
+      "signal_id": "econ-инфляция-россия-927a",
+      "title": "Инфляция — Россия",
+      "domain": "economy",
+      "severity": 64,
+      "pressure": 62,
+      "first_seen": "2026-08-12",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
       "signal_id": "econ-валютныйры-глобальн-7d09",
       "title": "Валютный рынок",
       "domain": "economy",
@@ -182,21 +197,6 @@
         "COMMENTARY": 1
       },
       "status": "fading",
-      "causal_links": 7,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "soci-социальный-россия-75a9",
-      "title": "Социальный процесс — Россия",
-      "domain": "social",
-      "severity": 63,
-      "pressure": 45,
-      "first_seen": "2026-11-24",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
@@ -782,7 +782,7 @@
         "COMMENTARY": 1
       },
       "status": "active",
-      "causal_links": 6,
+      "causal_links": 5,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -797,7 +797,7 @@
         "COMMENTARY": 1
       },
       "status": "active",
-      "causal_links": 6,
+      "causal_links": 5,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -917,7 +917,7 @@
         "COMMENTARY": 1
       },
       "status": "active",
-      "causal_links": 5,
+      "causal_links": 4,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1014,6 +1014,13 @@
   "report_log": [],
   "severity_delta": [
     {
+      "signal_id": "econ-инфляция-россия-927a",
+      "domain": "economy",
+      "legacy": 64,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "geop-санкционно-европа-cde9",
       "domain": "geopolitics",
       "legacy": 62,
@@ -1052,13 +1059,6 @@
       "signal_id": "clim-климатичес-дагестан-184b",
       "domain": "climate",
       "legacy": 59,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "soci-социальный-россия-75a9",
-      "domain": "social",
-      "legacy": 63,
       "shadow": null,
       "delta": null
     },
