@@ -33770,9 +33770,7 @@ def _feed_audit29_0612(events):
             t = e.get('title') or ''
             if _A29_JUNK.search(t): _hide(e, 'feed_fix_noise', 'не сигнал (культура, реклама, награды, учебный текст)', 'A29_HIDE'); continue
             if _A29_HASAN.search(t): _dom(e, 'social', 'A29_DOM'); _cap(e, 50, 'A29_CAP', 'исполнение приговора, не геополитический сигнал')
-            if _A29_GPN_LIMITS.search(t) and e.get('context_only') and (_age(e) or 0) <= 7:
-                _a3_show(e, 'A29 в ленту: лимиты на бензин по всей сети АЗС - событие, не комментарий')
-                _dom(e, 'economy', 'A29_DOM'); _set_sev(e, 60, 'A29_SEV', 'ограничение продаж топлива по всей стране'); inc('A29_SHOW')
+            # 07.12: показ «Газпром нефти» в ленте снят - новость от 01.12 устарела, см. FEED_AUDIT30
         except Exception:
             continue
     # 2. Склейка: штат Плато (Нигерия) - ранняя оценка жертв в карточку с уточнённым числом
@@ -33816,6 +33814,78 @@ def _feed_audit29_0612(events):
         except Exception:
             continue
     print('  [FEED_AUDIT29_0612] %s' % stat)
+    return stat
+
+# 07.12.2026 · FEED_AUDIT30_0712 (аудит ленты 07.12, пункты 1-11; решение Мии «Исправь»). Только лента.
+# Исходный уровень - severity_audit3_from. Повторный прогон не меняет результат. Откат: FEED_AUDIT30 = False.
+FEED_AUDIT30 = True
+_A30_FEW_DEAD = re.compile(r'(?:^|[;,—-]\s*)(?:1|один|одна)\s+(?:человек\s+)?погиб', re.I)
+_A30_FALL = re.compile(r'упал\w*\s+(?:на\s+\d+\s+футов\s+)?в\s+овраг|сорвал\w*\s+в\s+овраг', re.I)
+_A30_OIL_SLIGHT = re.compile(r'Цены\s+на\s+нефть\s+(?:немного|слегка|незначительно)', re.I)
+_A30_LGES = re.compile(r'LG\s+Energy\s+Solution', re.I)
+_A30_WOOL = re.compile(r'Woolworths', re.I)
+_A30_SILOAM = re.compile(r'Сайлом-Спрингс|Силам-Спрингс|разрушения\s+от\s+торнадо\s+—\s+Арканзас', re.I)
+_A30_CTX = re.compile(r'Гринч\s+для\s+рождественск|Негде\s+укрыться\s+—\s+Украина|Адаптивное\s+вредоносное\s+ПО,\s+компрометации|Совет\s+племён\s+Ливии\s+призвал', re.I)
+_A30_GPN = re.compile(r'Газпром\s+нефти\W{0,3}\s+по\s+всей\s+стране\s+ввод\w*\s+лимиты', re.I)
+_A30_UA_TOLL = re.compile(r'(?:массированной\s+российской\s+атаки\s+на\s+Украину\s+погибли\s+(\d+))|(?:ночные\s+удары\s+по\s+Украине\s+убивают\s+(\d+))', re.I)
+
+def _feed_audit30_0712(events):
+    stat = {}
+    if not FEED_AUDIT30:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    def _log(e, why):
+        a = e.setdefault('audit3', [])
+        if ('A30 ' + why) not in a: a.append('A30 ' + why)
+    def _set(e, v, why):
+        s0 = e.get('severity') or 0
+        if s0 != v:
+            e.setdefault('severity_audit3_from', s0); e['severity'] = v; _log(e, '%s: %s -> %s' % (why, s0, v)); inc('A30_SEV')
+    def _merge(keep, x, key, role):
+        x['feed_visible'] = False; x['context_only'] = False; x['hide_reason'] = 'dupe_story'; x['merged_into'] = keep.get('id')
+        x.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit30', 'why': key, 'keep': keep.get('id')}); inc('A30_MERGE')
+        ms = keep.setdefault('merged_sources', [])
+        if not any(m.get('id') == keep.get('id') for m in ms):
+            ms.insert(0, {'id': keep.get('id'), 'source': keep.get('source'), 'title': keep.get('title'), 'date': keep.get('date'), 'severity': keep.get('severity'), 'url': keep.get('url'), 'role': 'основная'})
+        if not any(m.get('id') == x.get('id') for m in ms):
+            ms.append({'id': x.get('id'), 'source': x.get('source'), 'title': x.get('title'), 'date': x.get('date'), 'severity': x.get('severity'), 'url': x.get('url'), 'role': role})
+        keep['story_key'] = key
+    live = lambda: [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in live():
+        try:
+            t = e.get('title') or ''
+            if _A30_CTX.search(t): _a3_ctx(e, 'A30 очерк, обзор или заявление, не событие'); inc('A30_CTX'); continue
+            if _A30_GPN.search(t): _a3_ctx(e, 'A30 новость от 01.12, старше 5 дней'); inc('A30_CTX'); continue
+            if _A30_FALL.search(t) and _A30_FEW_DEAD.search(t): _set(e, 50, 'ДТП, 1 погибший')
+            if _A30_OIL_SLIGHT.search(t): _set(e, 58, 'небольшое движение цен')
+            if _A30_LGES.search(t) and not (e.get('primary_country') or e.get('country_code')):
+                _a19_geo(e, 'KR', 'Южная Корея', 37.57, 126.98, 'Южная Корея', 'AUDIT30_GEO'); inc('A30_GEO')
+            if _A30_WOOL.search(t) and not (e.get('primary_country') or e.get('country_code')):
+                _a19_geo(e, 'AU', 'Австралия', -33.87, 151.21, 'Австралия', 'AUDIT30_GEO'); inc('A30_GEO')
+        except Exception:
+            continue
+    # Склейки: один сюжет - одна карточка (основная - более поздняя или более полная)
+    try:
+        for rx, key, pick in ((_A30_WOOL, 'au_woolworths', 'late'), (_A30_SILOAM, 'us_siloam_tornado', 'sev')):
+            grp = [e for e in live() if rx.search(e.get('title') or '')]
+            if len(grp) < 2: continue
+            keep = max(grp, key=lambda e: (str(e.get('date') or ''), e.get('severity') or 0)) if pick == 'late' else max(grp, key=lambda e: (e.get('severity') or 0, str(e.get('date') or '')))
+            top = max(e.get('severity') or 0 for e in grp)
+            for x in grp:
+                if x is not keep: _merge(keep, x, key, 'ранее' if pick == 'late' else 'дополнение')
+            _set(keep, top, 'склейка сюжета')
+        ua = []
+        for e in live():
+            m = _A30_UA_TOLL.search(e.get('title') or '')
+            if m and str(e.get('date') or '')[:10] == '2026-12-05': ua.append((int(m.group(1) or m.group(2)), e))
+        if len(ua) >= 2:
+            keep = max(ua, key=lambda x: x[0])[1]; top = max(e.get('severity') or 0 for _, e in ua)
+            for _, x in ua:
+                if x is not keep: _merge(keep, x, 'ua_strikes_0512', 'ранняя оценка')
+            _set(keep, top, 'склейка: уточнённое число погибших')
+    except Exception:
+        pass
+    print('  [FEED_AUDIT30_0712] %s' % stat)
     return stat
 
 def _ru_pin_2611(events):
@@ -37274,6 +37344,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit29_0612(enriched["events"])    # FEED_AUDIT29_0612: аудит ленты и процессов 06.12, раздел B (решение Мии)
+            except Exception:
+                pass
+            try:
+                _feed_audit30_0712(enriched["events"])    # FEED_AUDIT30_0712: аудит ленты 07.12 (решение Мии «Исправь»)
             except Exception:
                 pass
             try:
