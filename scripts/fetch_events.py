@@ -29406,8 +29406,8 @@ _FF_BY_RU = re.compile(r'ВС РФ|российск\w+ (?:дрон|беспил�
 _FF_BY_UA = re.compile(r'ВСУ|украинск\w+ (?:дрон|беспилотник|БПЛА|ракет|войск|арм|удар)|Украин\w+ (?:атаковал|нанесл|ударил)', re.I)
 _FF_UA_PLACE = re.compile(r'Украин[аеуыо]\b|Киев|Київ|Днепр|Днипр|Одесс|Харьков|Запорож|Херсон|Николаев|Сумск|Сумы|Чернигов|Полтав|Кривой Рог|Дымер|Вышгород|Житомир|Львов|Ровно|Луцк|Винниц|Черкас|Кременчуг|Измаил', re.I)
 _FF_RU_PLACE = re.compile(r'Росси[ияю]\b|Москв|Подмосков|Самар|Сызран|Ростов|Новошахтинск|Краснодар|Кубан|Перм|Татарстан|Башкир|Брянск|Курск|Белгород|Воронеж|Саратов|Волгоград|Тул[аье]|Рязан|Орл|Смоленск|Ленинград|Петербург|Новороссийск|Туапсе|Крым|Севастопол|Удмурт|Ярослав', re.I)
-_FF_CITY = [(re.compile(r'Владикавказ', re.I), 'RU', 'Северная Осетия'), (re.compile(r'Бенгази|Ливи[ия]', re.I), 'LY', 'Ливия'),
-            (re.compile(r'Бахрейн|Авали|Эр-Рифаа', re.I), 'BH', 'Бахрейн'),
+_FF_CITY = [(re.compile(r'Владикавказ', re.I), 'RU', 'Северная Осетия'), (re.compile(r'Бенгази|\bЛиви[ияюей]\b', re.I), 'LY', 'Ливия'),   # 07.12: граница слова (Боливия)
+            (re.compile(r'Бахрейн|\bАвали\b|Эр-Рифаа', re.I), 'BH', 'Бахрейн'),   # 07.12: «Авали» находилось внутри «оставались» (Ивдел -> Бахрейн)
             (re.compile(r'воздушное пространство Польши|в Польше|Польш\w+ (?:воздушн|границ)', re.I), 'PL', 'Польша'),
             (re.compile(r'эстонск\w+ (?:дипломат|МИД|министр)|Эстони', re.I), 'EE', 'Эстония')]
 _FF_STAT = re.compile(r'(?:за (?:20\d\d|этот|прошл\w+|весь) год|в 20\d\d году|в этом году|с начала (?:года|20\d\d)|каждый час|ежегодно|за год)', re.I)
@@ -33888,6 +33888,85 @@ def _feed_audit30_0712(events):
     print('  [FEED_AUDIT30_0712] %s' % stat)
     return stat
 
+# 07.12.2026 · FEED_AUDIT31_0712 (аудит ленты 07.12, 2-й; решение Мии «Да исправляй и находи»). Только лента.
+# Исходный уровень - severity_audit3_from. Повторный прогон не меняет результат. Откат: FEED_AUDIT31 = False.
+FEED_AUDIT31 = True
+_A31_UA_CITY = re.compile(r'Харьк|Кривом\s+Роге|Кривой\s+Рог|Запорож|Днепр|Одесс|Сум[ыа]\b|Чернигов|Николаев|Херсон\b|Киев|Полтав|Хмельниц|Житомир|Черкас|Винниц|Львов|Ровно|Луцк|Ивано-Франковск|Кременчуг|Павлоград|Краматорск|Славянск', re.I)
+_A31_BY_RU = re.compile(r'российск\w*\s+(?:\w+\s+){0,2}(?:дрон|беспилотник|БПЛА|ракет|авиабомб|удар)|ВС\s+РФ|армии\s+России', re.I)
+_A31_IVDEL = re.compile(r'Ивдел', re.I)
+_A31_US_WARM = re.compile(r'тепло\s+охватывает\s+центральные\s+и\s+восточные\s+штаты\s+США', re.I)
+_A31_BOBR = re.compile(r'Бобруйск\w*\s+нашли\s+в\s+продаже\s+беспилотник', re.I)
+_A31_DIGEST = re.compile(r'^Мониторинг\s+ракетной\s+войны', re.I)
+_A31_TANKER_RISK = re.compile(r'Атаки\s+на\s+танкеры\s+за\s+пределами\s+Ормузского\s+пролива\s+угрожают', re.I)
+_A31_WAVE = re.compile(r'Волна\s+кибератак\s+нарушила\s+работу\s+крупных\s+азиатских', re.I)
+_A31_LGES = re.compile(r'LG\s+Energy\s+Solution', re.I)
+_A31_EXCH = re.compile(r'нулевого\s+дня\s+Microsoft\s+Exchange[^.]{0,80}активной\s+атак', re.I)
+_A31_SHAHED_IN = re.compile(r'Индия\s+проводит\s+испытания\s+собственного\s+аналога\s+«?шахеда', re.I)
+_A31_HELI_BR = re.compile(r'вертол[её]т[^.]{0,40}врезался\s+в\s+линию\s+электропередачи', re.I)
+_A31_OMAYA = re.compile(r'^Сухогруз\s+Omaya,\s+перевозивший\s+6,2\s+тыс\.?$', re.I)
+
+def _feed_audit31_0712(events):
+    stat = {}
+    if not FEED_AUDIT31:
+        return stat
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    def _log(e, why):
+        a = e.setdefault('audit3', [])
+        if ('A31 ' + why) not in a: a.append('A31 ' + why)
+    def _set(e, v, why):
+        s0 = e.get('severity') or 0
+        if s0 != v:
+            e.setdefault('severity_audit3_from', s0); e['severity'] = v; _log(e, '%s: %s -> %s' % (why, s0, v)); inc('A31_SEV')
+    def _dom(e, to):
+        if e.get('domain') != to:
+            e.setdefault('domain_audit3_from', e.get('domain')); e['domain'] = e['canon_domain'] = to; inc('A31_DOM')
+        e['domain_lock'] = e.get('domain_lock') or 'A31_DOM'
+    def _cc(e): return str(e.get('primary_country') or e.get('country_code') or '')
+    live = lambda: [e for e in events or [] if e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')]
+    for e in live():
+        try:
+            t = e.get('title') or ''; txt = t + ' ' + str(e.get('summary') or '')[:400]
+            if _A31_BOBR.search(t):
+                e['feed_visible'] = False; e['context_only'] = False; e['hide_reason'] = 'feed_fix_noise'
+                e.setdefault('hide_reasons', []).append({'code': 'feed_fix_noise', 'src': 'audit31', 'why': 'штраф магазину, не сигнал'}); inc('A31_HIDE'); continue
+            # Гео: украинский город + удар российской стороны, страна не определена или стоит Россия
+            if _cc(e) in ('', 'RU') and _A31_UA_CITY.search(txt) and _A31_BY_RU.search(txt) and not re.search(r'Белгород|Курск|Брянск|Москв|Ростов|Краснодар', t, re.I):
+                m = _A31_UA_CITY.search(txt).group(0)
+                pt = {'харьк': ('Харьков', 49.99, 36.23), 'кривом': ('Кривой Рог', 47.91, 33.39), 'кривой': ('Кривой Рог', 47.91, 33.39), 'запорож': ('Запорожье', 47.84, 35.14), 'днепр': ('Днепр', 48.46, 35.05), 'одесс': ('Одесса', 46.48, 30.72)}.get(m.lower()[:6].rstrip(), None) or next((v for k, v in {'харьк': ('Харьков', 49.99, 36.23), 'кривом': ('Кривой Рог', 47.91, 33.39), 'кривой': ('Кривой Рог', 47.91, 33.39), 'запорож': ('Запорожье', 47.84, 35.14), 'днепр': ('Днепр', 48.46, 35.05), 'одесс': ('Одесса', 46.48, 30.72)}.items() if m.lower().startswith(k)), ('Украина', 50.45, 30.52))
+                _a19_geo(e, 'UA', pt[0], pt[1], pt[2], 'Украина', 'AUDIT31_GEO'); inc('A31_GEO')
+            if _A31_IVDEL.search(t) and _cc(e) != 'RU':
+                _a19_geo(e, 'RU', 'Свердловская область', 60.70, 60.43, 'Россия', 'AUDIT31_GEO'); inc('A31_GEO')
+            if _A31_IVDEL.search(t): _dom(e, 'social')
+            if _A31_US_WARM.search(t) and _cc(e) != 'US':
+                _a19_geo(e, 'US', 'США', 38.0, -90.0, 'США', 'AUDIT31_GEO'); inc('A31_GEO')
+            if _A31_DIGEST.search(t): _set(e, 70, 'сводка за сутки: 1 погибший')
+            if _A31_TANKER_RISK.search(t): _set(e, 66, 'аналитика о рисках, не событие')
+            if _A31_EXCH.search(t): _set(e, 72, 'активная эксплуатация, патча нет')
+            if _A31_SHAHED_IN.search(t): _dom(e, 'geopolitics'); _set(e, 55, 'испытания военной техники')
+            if _A31_HELI_BR.search(t): _dom(e, 'social')
+            if _A31_OMAYA.search(t.strip()):
+                e.setdefault('title_audit3_from', t); e['title'] = 'Сухогруз Omaya с 6,2 тыс. тонн зерна сел на мель у Стамбула'; inc('A31_TITLE')
+        except Exception:
+            continue
+    # Склейка: волна кибератак в Азии и LG Energy Solution - один сюжет
+    try:
+        w = next((e for e in live() if _A31_WAVE.search(e.get('title') or '')), None)
+        if w:
+            for x in live():
+                if x is w or not _A31_LGES.search(x.get('title') or ''): continue
+                x['feed_visible'] = False; x['context_only'] = False; x['hide_reason'] = 'dupe_story'; x['merged_into'] = w.get('id')
+                x.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit31', 'why': 'asia_cyber_wave', 'keep': w.get('id')}); inc('A31_MERGE')
+                ms = w.setdefault('merged_sources', [])
+                if not any(m.get('id') == w.get('id') for m in ms):
+                    ms.insert(0, {'id': w.get('id'), 'source': w.get('source'), 'title': w.get('title'), 'date': w.get('date'), 'severity': w.get('severity'), 'url': w.get('url'), 'role': 'основная'})
+                if not any(m.get('id') == x.get('id') for m in ms):
+                    ms.append({'id': x.get('id'), 'source': x.get('source'), 'title': x.get('title'), 'date': x.get('date'), 'severity': x.get('severity'), 'url': x.get('url'), 'role': 'дополнение'})
+                w['story_key'] = 'asia_cyber_wave'
+    except Exception:
+        pass
+    print('  [FEED_AUDIT31_0712] %s' % stat)
+    return stat
+
 def _ru_pin_2611(events):
     if not RU_PIN_2611:
         return
@@ -37348,6 +37427,10 @@ def save_enriched(events, previous_snapshot=None):
                 pass
             try:
                 _feed_audit30_0712(enriched["events"])    # FEED_AUDIT30_0712: аудит ленты 07.12 (решение Мии «Исправь»)
+            except Exception:
+                pass
+            try:
+                _feed_audit31_0712(enriched["events"])    # FEED_AUDIT31_0712: аудит ленты 07.12, 2-й (решение Мии)
             except Exception:
                 pass
             try:
