@@ -21538,6 +21538,8 @@ def fetch_glofas():
 # SHADOW: GOVWARN_LIVE = False - посты в ленту НЕ идут, прошедшие фильтр пишутся в _tg_debug.json
 # (ключ govwarn_shadow) для проверки. Включение в ленту - только по решению Мии.
 GOVWARN_LIVE = False
+# 08.12.2026, решение Мии: в ленту включена только киберполиция (подпись «МВД России»); калининградские каналы - shadow.
+GOVWARN_LIVE_SRC = {'cyberpolice_rus'}
 GOVWARN_SRC = {'cyberpolice_rus', 'besprozvannih', 'government_kgd'}
 _GOVWARN_SHADOW = []
 _GOVWARN_REJ = []   # отсечённые посты калининградских каналов - для проверки фильтра
@@ -21575,7 +21577,7 @@ def _tg_write_debug(transport, items, error, raw=None):
                'каналов без постов за сегодня': len(_silent),
                'каналы без постов за сегодня': _silent[:40],
                'raw_per_channel': raw,
-               'govwarn_shadow': {'live': GOVWARN_LIVE, 'passed': len(_GOVWARN_SHADOW),
+               'govwarn_shadow': {'live': GOVWARN_LIVE, 'live_src': sorted(GOVWARN_LIVE_SRC), 'passed': len(_GOVWARN_SHADOW),
                                   'по каналам': dict(_C(x['ch'] for x in _GOVWARN_SHADOW)),
                                   'items': [x for c in sorted(GOVWARN_SRC) for x in [y for y in _GOVWARN_SHADOW if y['ch'] == c][:40]],
                                   'отсечено_калининград': len(_GOVWARN_REJ), 'отсечено_примеры': _GOVWARN_REJ[:80]}}
@@ -21623,7 +21625,7 @@ def fetch_telegram():
                   'f6_cybersecurity':'Cybersecurity','SecLabNews':'Lab News','Social_engineering':'Engineering',
                   'Russian_OSINT':'R Osint','alexmakus':'Cybersec','xakep_ru':'Xakep IT','sterngang':'Data D','Ateobreaking':'A breaking',
                   'alertasdowndetector':'Downdetector','dciber':'Dciber','ctinow':'Cyber Threat','thehackernews':'THN','Cyber_Security_Channel':'Cyber SN','ru_downdetector_su':'Downdetector RU',
-                  'cyberpolice_rus':'Киберполиция России','besprozvannih':'Губернатор Калининградской области','government_kgd':'Правительство Калининградской области',
+                  'cyberpolice_rus':'МВД России','besprozvannih':'Губернатор Калининградской области','government_kgd':'Правительство Калининградской области',
                   'tengrinews':'Tengri News','zakonkz':'Zakon.kz','ordakz':'Orda.kz','vlastkz':'Vlast.kz','kursivkz':'Kursiv','kazinform_ru':'Kazinform','nashaniva':'Nasha Niva','belsat':'Belsat','viasna96':'Viasna HR'}
     # соц-источники: пропускаем ТОЛЬКО риск-сигналы (пиар/нейтральное отсекаем)
     SOCIAL_SRC = {'minzdrav_ru', 'mintrudrf', 'zdravblog', 'readovkanews', 'bazabazon', 'mash',
@@ -21988,7 +21990,7 @@ def fetch_telegram():
         if ch in DD_SRC:
             _DD_HI = ('сбер','втб','тинькофф','т-банк','альфа-банк','газпромбанк','райффайзен','совкомбанк','госуслуг','есиа','налог','сбп','мир pay','эквайр','мтс','мегафон','билайн','теле2','tele2','ростелеком','госуд','цб рф','банк россии','аэрофлот','ржд')
             _out['_force_severity'] = 60 if any(w in tl for w in _DD_HI) else 46   # банки/госуслуги/телеком выше; минуем S42
-        if ch in GOVWARN_SRC and not GOVWARN_LIVE:
+        if ch in GOVWARN_SRC and not (GOVWARN_LIVE or ch in GOVWARN_LIVE_SRC):
             _GOVWARN_SHADOW.append({'ch': ch, 'date': _out['date'], 'domain': _d, 'title': _out['title']})
             _prej(ch, 'govwarn_shadow')
             return None
