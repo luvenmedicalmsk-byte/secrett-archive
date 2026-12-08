@@ -34039,6 +34039,62 @@ _A31_SHAHED_IN = re.compile(r'Индия\s+проводит\s+испытания
 _A31_HELI_BR = re.compile(r'вертол[её]т[^.]{0,40}врезался\s+в\s+линию\s+электропередачи', re.I)
 _A31_OMAYA = re.compile(r'^Сухогруз\s+Omaya,\s+перевозивший\s+6,2\s+тыс\.?$', re.I)
 
+# GOVWARN_GEO_0812 (08.12.2026, решение Мии «Да делай»): карточки источника «МВД России» (киберполиция).
+# Страна по умолчанию - Россия; другая страна - только если она названа в первой строке заголовка
+# как место события. Причина: геокодер брал первую страну из текста («атаки с адресов в США» -> US).
+GOVWARN_GEO_0812 = True
+_GW_GEO = [
+    (re.compile(r'США|американск|ФБР|Вашингтон', re.I), ('US', 'США', 38.0, -90.0, 'США')),
+    (re.compile(r'Вьетнам', re.I), ('VN', 'Вьетнам', 14.06, 108.28, 'Вьетнам')),
+    (re.compile(r'Беларус|белорусск|Минск', re.I), ('BY', 'Беларусь', 53.90, 27.56, 'Беларусь')),
+    (re.compile(r'Украин|украинск|Киев', re.I), ('UA', 'Украина', 50.45, 30.52, 'Украина')),
+    (re.compile(r'Казахстан|казахстанск', re.I), ('KZ', 'Казахстан', 48.0, 67.0, 'Казахстан')),
+    (re.compile(r'Кита[йея]|китайск', re.I), ('CN', 'Китай', 35.0, 103.0, 'Китай')),
+    (re.compile(r'Инди[яиюей]\b|индийск', re.I), ('IN', 'Индия', 22.0, 79.0, 'Индия')),
+    (re.compile(r'Великобритан|британск', re.I), ('GB', 'Великобритания', 54.0, -2.0, 'Великобритания')),
+    (re.compile(r'Германи|немецк', re.I), ('DE', 'Германия', 51.0, 10.0, 'Германия')),
+]
+
+def _govwarn_geo_0812(events):
+    stat = {}
+    if not GOVWARN_GEO_0812:
+        return stat
+    for e in events or []:
+        try:
+            if e.get('source') != 'МВД России':
+                continue
+            head = str(e.get('title') or '').split('\n')[0]
+            hit = next((v for rx, v in _GW_GEO if rx.search(head)), None)
+            c2, reg, la, lo, cru = hit or ('RU', 'Россия', 55.75, 37.62, 'Россия')
+            if str(e.get('primary_country') or e.get('country_code') or '') != c2 or e.get('lat') is None:
+                _a19_geo(e, c2, reg, la, lo, cru, 'GOVWARN_GEO_0812')
+                stat[c2] = stat.get(c2, 0) + 1
+        except Exception:
+            pass
+    return stat
+
+# DC_CLIMATE_0812 (08.12.2026, решение Мии): загрязнение воздуха от дата-центров и электростанций,
+# которые их питают, - климат (экология), а не технологии.
+DC_CLIMATE_0812 = True
+_DC_POLL = re.compile(r'(?:загрязн|выброс|смог|качеств\w*\s+воздух|преждевременн\w*\s+смерт)', re.I)
+_DC_DC = re.compile(r'дата-центр|центр\w*\s+обработки\s+данных|ЦОД', re.I)
+
+def _feed_fix_dc_0812(events):
+    n = 0
+    if not DC_CLIMATE_0812:
+        return n
+    for e in events or []:
+        try:
+            t = str(e.get('title') or '')
+            if _DC_POLL.search(t) and _DC_DC.search(t) and e.get('domain') != 'climate':
+                e.setdefault('domain_audit3_from', e.get('domain'))
+                e['domain'] = e['canon_domain'] = 'climate'
+                e['domain_lock'] = e.get('domain_lock') or 'DC_CLIMATE_0812'
+                n += 1
+        except Exception:
+            pass
+    return n
+
 def _feed_audit31_0712(events):
     stat = {}
     if not FEED_AUDIT31:
@@ -37669,6 +37725,10 @@ def save_enriched(events, previous_snapshot=None):
             try:
                 _feed_audit32_0712(enriched["events"])    # FEED_AUDIT32_0712: TeamViewer 75, склейка Exchange (решение Мии)
                 _feed_audit33_0712(enriched["events"])    # FEED_AUDIT33_0712: НАТО 3.0 / силы США в Европе (решение Мии)
+                _gwg = _govwarn_geo_0812(enriched["events"])   # GOVWARN_GEO_0812: «МВД России» - Россия по умолчанию
+                if _gwg: print('  [GOVWARN_GEO_0812] %s' % _gwg, file=sys.stderr)
+                _dcc = _feed_fix_dc_0812(enriched["events"])   # DC_CLIMATE_0812: загрязнение от дата-центров - климат
+                if _dcc: print('  [DC_CLIMATE_0812] %d' % _dcc, file=sys.stderr)
             except Exception:
                 pass
             try:
