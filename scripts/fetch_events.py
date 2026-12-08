@@ -21570,7 +21570,9 @@ def _tg_write_debug(transport, items, error, raw=None):
                'каналов без постов за сегодня': len(_silent),
                'каналы без постов за сегодня': _silent[:40],
                'raw_per_channel': raw,
-               'govwarn_shadow': {'live': GOVWARN_LIVE, 'passed': len(_GOVWARN_SHADOW), 'items': _GOVWARN_SHADOW[:60]}}
+               'govwarn_shadow': {'live': GOVWARN_LIVE, 'passed': len(_GOVWARN_SHADOW),
+                                  'по каналам': dict(_C(x['ch'] for x in _GOVWARN_SHADOW)),
+                                  'items': [x for c in sorted(GOVWARN_SRC) for x in [y for y in _GOVWARN_SHADOW if y['ch'] == c][:40]]}}
         _j.dump(dbg, open('docs/_tg_debug.json','w'), ensure_ascii=False, indent=2)
     except Exception:
         pass
