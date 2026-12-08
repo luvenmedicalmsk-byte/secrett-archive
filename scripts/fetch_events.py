@@ -34095,6 +34095,50 @@ def _feed_fix_dc_0812(events):
             pass
     return n
 
+# FEED_AUDIT34_0812 - пакет A аудита 08.12 (гигиена ленты). Только статус отображения: записи, источники,
+# severity, домен и гео не меняются. SHADOW: False до решения Мии.
+FEED_AUDIT34 = False
+_A34_HIDE = [
+    (re.compile(r'Спас\s+двоих\s+детей\s+из\s+огня|павлодарц\w*\s+наградил', re.I), 'награждение, не сигнал'),
+    (re.compile(r'Беларус\w*[^.]{0,80}жена\s+нанесла\s+(?:своему\s+)?супруг', re.I), 'бытовой случай'),
+    (re.compile(r'Бразили\w*\s+вертол[её]т\s+с\s+тремя\s+людьми', re.I), 'единичное происшествие'),
+    (re.compile(r'Петроградский\s+районный\s+суд[^.]{0,80}обратить\s+в\s+доход\s+государства', re.I), 'частное судебное решение'),
+    (re.compile(r'Социальная\s+сфера\s+останется\s+приоритетн\w*\s+направлени', re.I), 'бюджетное заявление'),
+]
+_A34_CTX = [
+    (re.compile(r'Турци\w*\s+начали\s+отказываться\s+от\s+системы\s+«?вс[её]\s+включено', re.I), 'отраслевая заметка'),
+    (re.compile(r'^\s*Послы\s+совести', re.I), 'правозащитный очерк'),
+    (re.compile(r'Они\s+пытаются\s+нас\s+убить»?:?\s+Жизнь\s+под\s+землёй', re.I), 'очерк'),
+    (re.compile(r"Форум\s+['«\"]?War\s+Thunder", re.I), 'отраслевая заметка'),
+    (re.compile(r'Как\s+гигантская\s+губка', re.I), 'очерк'),
+    (re.compile(r'В\s+России\s+перед\s+обвалом\s+выросло\s+количество\s+криптоферм', re.I), 'заметка'),
+]
+
+def _feed_audit34_0812(events):
+    stat = {}
+    if not FEED_AUDIT34:
+        return stat
+    for e in events or []:
+        try:
+            if e.get('alerts_only') or e.get('feed_visible') is False:
+                continue
+            t = str(e.get('title') or '')
+            hit = next((w for rx, w in _A34_HIDE if rx.search(t)), None)
+            if hit:
+                e['feed_visible'] = False; e['context_only'] = False; e['hide_reason'] = 'feed_fix_noise'
+                e.setdefault('hide_reasons', []).append({'code': 'feed_fix_noise', 'src': 'audit34', 'why': hit})
+                e.setdefault('audit3', []).append('A34 скрыто: ' + hit)
+                stat['A34_HIDE'] = stat.get('A34_HIDE', 0) + 1
+                continue
+            hit = next((w for rx, w in _A34_CTX if rx.search(t)), None)
+            if hit:
+                _a3_ctx(e, 'A34 в контекст: ' + hit)
+                stat['A34_CTX'] = stat.get('A34_CTX', 0) + 1
+        except Exception:
+            continue
+    print('  [FEED_AUDIT34_0812] %s' % stat, file=sys.stderr)
+    return stat
+
 def _feed_audit31_0712(events):
     stat = {}
     if not FEED_AUDIT31:
@@ -37729,6 +37773,7 @@ def save_enriched(events, previous_snapshot=None):
                 if _gwg: print('  [GOVWARN_GEO_0812] %s' % _gwg, file=sys.stderr)
                 _dcc = _feed_fix_dc_0812(enriched["events"])   # DC_CLIMATE_0812: загрязнение от дата-центров - климат
                 if _dcc: print('  [DC_CLIMATE_0812] %d' % _dcc, file=sys.stderr)
+                _feed_audit34_0812(enriched["events"])   # FEED_AUDIT34_0812: пакет A, гигиена ленты (shadow)
             except Exception:
                 pass
             try:
