@@ -21531,6 +21531,20 @@ def fetch_glofas():
 # ══════════════════════════════════════════════════════════════════════════════
 # TELEGRAM -- RU-каналы через web-preview (S36.4)
 # ══════════════════════════════════════════════════════════════════════════════
+# GOVWARN_0812 (08.12.2026, решение Мии «Делай»): официальные каналы о фейках и мошенниках -
+# «Вестник киберполиции России» (МВД), губернатор и правительство Калининградской области.
+# Пропускаются только посты о фейках, мошенниках, дипфейках, опровержениях (технологии) и, для
+# калининградских каналов, о тревогах, беспилотниках и ПВО (домен по содержанию). Остальное отсекается.
+# SHADOW: GOVWARN_LIVE = False - посты в ленту НЕ идут, прошедшие фильтр пишутся в _tg_debug.json
+# (ключ govwarn_shadow) для проверки. Включение в ленту - только по решению Мии.
+GOVWARN_LIVE = False
+GOVWARN_SRC = {'cyberpolice_rus', 'besprozvannih', 'government_kgd'}
+_GOVWARN_SHADOW = []
+_GOVWARN_FAKE = re.compile(r'фейк|мошенн|дипфейк|поддельн|фальшив|злоумышленник|ложн\w*\s+(?:информац|сообщен|рассылк|указ|постановлен)|'
+                           r'не\s+соответству\w*\s+действительност|опроверг|дезинформац|провокацион|фишинг|взлом|похищ\w*\s+(?:\w+\s+){0,2}данн|'
+                           r'персональн\w*\s+данн|код\w*\s+(?:из\s+)?(?:смс|sms|подтвержден)|кибермошенн|киберпреступ', re.I)
+_GOVWARN_SAFE = re.compile(r'тревог|ракетн\w*\s+опасност|беспилотн|\bбпла\b|\bпво\b|эвакуац|укрыти|сирен|режим\s+кто|ограничени\w*\s+(?:\w+\s+){0,2}(?:аэропорт|полет)', re.I)
+
 def _tg_write_debug(transport, items, error, raw=None):
     try:
         from collections import Counter as _C
@@ -21555,7 +21569,8 @@ def _tg_write_debug(transport, items, error, raw=None):
                'за сегодня по каналам': dict(_today_per_ch.most_common()),
                'каналов без постов за сегодня': len(_silent),
                'каналы без постов за сегодня': _silent[:40],
-               'raw_per_channel': raw}
+               'raw_per_channel': raw,
+               'govwarn_shadow': {'live': GOVWARN_LIVE, 'passed': len(_GOVWARN_SHADOW), 'items': _GOVWARN_SHADOW[:60]}}
         _j.dump(dbg, open('docs/_tg_debug.json','w'), ensure_ascii=False, indent=2)
     except Exception:
         pass
@@ -21583,7 +21598,9 @@ def fetch_telegram():
                 # BY_SOURCES_1011 (11.11.2026): у Нашай Нівы RSS не парсится (invalid
                 # token), Белсат рвёт соединение, «Вясна» отдаёт 403 - идут через
                 # Telegram. Адреса вероятные, несуществующий канал пуст, журнал покажет.
-                'nashaniva', 'belsat', 'viasna96']
+                'nashaniva', 'belsat', 'viasna96',
+                # GOVWARN_0812: официальные предупреждения о фейках и мошенниках (shadow, см. GOVWARN_LIVE)
+                'cyberpolice_rus', 'besprozvannih', 'government_kgd']
     # 24.10.2026: агитационные каналы отключены — пропаганда и лозунги вместо
     # сигналов («Париж требует голову Макрона», «Эх, барин запретил нам
     # возмущаться»). Откат: TG_AGITPROP_OFF = ().
@@ -21598,6 +21615,7 @@ def fetch_telegram():
                   'f6_cybersecurity':'Cybersecurity','SecLabNews':'Lab News','Social_engineering':'Engineering',
                   'Russian_OSINT':'R Osint','alexmakus':'Cybersec','xakep_ru':'Xakep IT','sterngang':'Data D','Ateobreaking':'A breaking',
                   'alertasdowndetector':'Downdetector','dciber':'Dciber','ctinow':'Cyber Threat','thehackernews':'THN','Cyber_Security_Channel':'Cyber SN','ru_downdetector_su':'Downdetector RU',
+                  'cyberpolice_rus':'Киберполиция России','besprozvannih':'Губернатор Калининградской области','government_kgd':'Правительство Калининградской области',
                   'tengrinews':'Tengri News','zakonkz':'Zakon.kz','ordakz':'Orda.kz','vlastkz':'Vlast.kz','kursivkz':'Kursiv','kazinform_ru':'Kazinform','nashaniva':'Nasha Niva','belsat':'Belsat','viasna96':'Viasna HR'}
     # соц-источники: пропускаем ТОЛЬКО риск-сигналы (пиар/нейтральное отсекаем)
     SOCIAL_SRC = {'minzdrav_ru', 'mintrudrf', 'zdravblog', 'readovkanews', 'bazabazon', 'mash',
@@ -21906,6 +21924,16 @@ def fetch_telegram():
                 _kw_window(_tf, ECON_RISK_KW, ECON_RISK_PAIRS, ch)       # Phase 0.5 shadow
                 return None        # только сигналы стресса/риска
             _d = 'economy'
+        elif ch in GOVWARN_SRC:
+            # GOVWARN_0812: только фейки/мошенники/опровержения (технологии); для калининградских
+            # каналов также тревоги, беспилотники, ПВО (домен по содержанию). Остальное - не сигнал.
+            if _GOVWARN_FAKE.search(_tf):
+                _d = 'technology'
+            elif ch != 'cyberpolice_rus' and _GOVWARN_SAFE.search(_tf):
+                _d = _tg_classify(text) or 'geopolitics'
+            else:
+                _prej(ch, 'keyword_missing')
+                return None
         else:
             # ═══ FALLBACK: НЕ geopolitics ═══
             # БЫЛО: `_tg_classify(text) or 'geopolitics'` — всё, что словарь не распознал,
@@ -21944,6 +21972,10 @@ def fetch_telegram():
         if ch in DD_SRC:
             _DD_HI = ('сбер','втб','тинькофф','т-банк','альфа-банк','газпромбанк','райффайзен','совкомбанк','госуслуг','есиа','налог','сбп','мир pay','эквайр','мтс','мегафон','билайн','теле2','tele2','ростелеком','госуд','цб рф','банк россии','аэрофлот','ржд')
             _out['_force_severity'] = 60 if any(w in tl for w in _DD_HI) else 46   # банки/госуслуги/телеком выше; минуем S42
+        if ch in GOVWARN_SRC and not GOVWARN_LIVE:
+            _GOVWARN_SHADOW.append({'ch': ch, 'date': _out['date'], 'domain': _d, 'title': _out['title']})
+            _prej(ch, 'govwarn_shadow')
+            return None
         return _out
 
     # --- Транспорт 1: MTProto через Telethon (надёжно, без троттлинга) ---
