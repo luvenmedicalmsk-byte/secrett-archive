@@ -21540,10 +21540,15 @@ def fetch_glofas():
 GOVWARN_LIVE = False
 GOVWARN_SRC = {'cyberpolice_rus', 'besprozvannih', 'government_kgd'}
 _GOVWARN_SHADOW = []
+_GOVWARN_REJ = []   # отсечённые посты калининградских каналов - для проверки фильтра
 _GOVWARN_FAKE = re.compile(r'фейк|мошенн|дипфейк|поддельн|фальшив|злоумышленник|ложн\w*\s+(?:информац|сообщен|рассылк|указ|постановлен)|'
                            r'не\s+соответству\w*\s+действительност|опроверг|дезинформац|провокацион|фишинг|взлом|похищ\w*\s+(?:\w+\s+){0,2}данн|'
-                           r'персональн\w*\s+данн|код\w*\s+(?:из\s+)?(?:смс|sms|подтвержден)|кибермошенн|киберпреступ', re.I)
-_GOVWARN_SAFE = re.compile(r'тревог|ракетн\w*\s+опасност|беспилотн|\bбпла\b|\bпво\b|эвакуац|укрыти|сирен|режим\s+кто|ограничени\w*\s+(?:\w+\s+){0,2}(?:аэропорт|полет)', re.I)
+                           r'персональн\w*\s+данн|код\w*\s+(?:из\s+)?(?:смс|sms|подтвержден)|кибермошенн|киберпреступ|хищени', re.I)
+# Шум официальных каналов: праздники, уроки, курсы, форумы, детская профилактика, советы и дайджесты (ред. 2, 08.12).
+_GOVWARN_NOISE = re.compile(r'поздравля|(?:с|профессиональн\w*)\s+праздник|\bурок|курс\b|курса\b|форум|школьн|телевидени|\bдет(?:ей|и|ям)\b|ребён|ребен|подрост|'
+                            r'инфографик|на\s+видео\s+показываем|викторин|конкурс|как\s+защитить|советы|памятк|личное\s+должно|главное\s+за\s+неделю|'
+                            r'хроника\s+(?:задержаний|предотвращ)|встретил\w*|встреча|совещани|соболезн|интернет\s+открывает', re.I)
+_GOVWARN_SAFE = re.compile(r'тревог|атак\w*|обстрел|взрыв|сбит\w*|ракетн\w*\s+опасност|беспилотн|\bбпла\b|\bпво\b|эвакуац|укрыти|сирен|режим\s+кто|ограничени\w*\s+(?:\w+\s+){0,2}(?:аэропорт|полет)', re.I)
 
 def _tg_write_debug(transport, items, error, raw=None):
     try:
@@ -21572,7 +21577,8 @@ def _tg_write_debug(transport, items, error, raw=None):
                'raw_per_channel': raw,
                'govwarn_shadow': {'live': GOVWARN_LIVE, 'passed': len(_GOVWARN_SHADOW),
                                   'по каналам': dict(_C(x['ch'] for x in _GOVWARN_SHADOW)),
-                                  'items': [x for c in sorted(GOVWARN_SRC) for x in [y for y in _GOVWARN_SHADOW if y['ch'] == c][:40]]}}
+                                  'items': [x for c in sorted(GOVWARN_SRC) for x in [y for y in _GOVWARN_SHADOW if y['ch'] == c][:40]],
+                                  'отсечено_калининград': len(_GOVWARN_REJ), 'отсечено_примеры': _GOVWARN_REJ[:80]}}
         _j.dump(dbg, open('docs/_tg_debug.json','w'), ensure_ascii=False, indent=2)
     except Exception:
         pass
@@ -21929,12 +21935,20 @@ def fetch_telegram():
         elif ch in GOVWARN_SRC:
             # GOVWARN_0812: только фейки/мошенники/опровержения (технологии); для калининградских
             # каналов также тревоги, беспилотники, ПВО (домен по содержанию). Остальное - не сигнал.
-            if _GOVWARN_FAKE.search(_tf):
+            # ред. 2: ключевые слова ищутся только в начале поста (300 знаков), шум отсекается;
+            # тревоги и беспилотники - всегда геополитика (классификатор относил инструкцию к климату).
+            _gw = (text or '')[:300]
+            if _GOVWARN_NOISE.search(_gw):
+                _prej(ch, 'govwarn_noise')
+                if ch != 'cyberpolice_rus': _GOVWARN_REJ.append({'ch': ch, 'why': 'шум', 'text': _gw[:160]})
+                return None
+            if _GOVWARN_FAKE.search(_gw):
                 _d = 'technology'
-            elif ch != 'cyberpolice_rus' and _GOVWARN_SAFE.search(_tf):
-                _d = _tg_classify(text) or 'geopolitics'
+            elif ch != 'cyberpolice_rus' and _GOVWARN_SAFE.search(_gw):
+                _d = 'geopolitics'
             else:
                 _prej(ch, 'keyword_missing')
+                if ch != 'cyberpolice_rus': _GOVWARN_REJ.append({'ch': ch, 'why': 'нет ключа', 'text': _gw[:160]})
                 return None
         else:
             # ═══ FALLBACK: НЕ geopolitics ═══
