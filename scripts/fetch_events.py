@@ -34117,6 +34117,45 @@ _A34_CTX = [
     (re.compile(r'перед\s+обвалом[^.]{0,60}криптоферм|криптоферм[^.]{0,60}перед\s+обвалом', re.I), 'заметка'),
 ]
 
+# FEED_AUDIT35_0912 - пакет C аудита 09.12 (устаревание). Карточка оперативной ленты, у которой и дата события,
+# и даты всех склеенных в неё сообщений (merged_sources) на 3 и более календарных дня раньше сегодняшней,
+# переносится в контекст. Возраст считается от последнего подтверждённого развития (склеенного сообщения),
+# перепубликации и смена заголовка возраст не обнуляют (дата события не меняется). Исключения: бюллетени ВОЗ
+# о действующих вспышках - 14 суток (как у A22). Severity, домен, гео не меняются. Запускается ПОСЛЕ всех
+# правил аудита в том же прогоне, поэтому их поправки severity успевают примениться (урок P2/A31).
+# SHADOW: False до решения Мии.
+FEED_AUDIT35 = False
+A35_DAYS = 3
+A35_DAYS_WHO = 14
+
+def _feed_audit35_0912(events):
+    stat = {}
+    if not FEED_AUDIT35:
+        return stat
+    from datetime import date as _dd
+    today = datetime.now(timezone.utc).date()
+    def _d(x):
+        try: return _dd.fromisoformat(str(x)[:10])
+        except Exception: return None
+    for e in events or []:
+        try:
+            if e.get('alerts_only') or e.get('feed_visible') is False or e.get('context_only'):
+                continue
+            ds = [_d(e.get('date'))] + [_d(m.get('date')) for m in (e.get('merged_sources') or []) if isinstance(m, dict)]
+            ds = [x for x in ds if x]
+            if not ds:
+                continue
+            last = max(ds)
+            lim = A35_DAYS_WHO if str(e.get('source') or '').startswith('WHO') else A35_DAYS
+            age = (today - last).days
+            if age >= lim:
+                _a3_ctx(e, 'A35 устарело: последнее развитие %s, %d сут' % (last.strftime('%d.%m'), age))
+                stat['A35_CTX'] = stat.get('A35_CTX', 0) + 1
+        except Exception:
+            continue
+    print('  [FEED_AUDIT35_0912] %s' % stat, file=sys.stderr)
+    return stat
+
 def _feed_audit34_0812(events):
     stat = {}
     if not FEED_AUDIT34:
@@ -37777,7 +37816,8 @@ def save_enriched(events, previous_snapshot=None):
                 if _gwg: print('  [GOVWARN_GEO_0812] %s' % _gwg, file=sys.stderr)
                 _dcc = _feed_fix_dc_0812(enriched["events"])   # DC_CLIMATE_0812: загрязнение от дата-центров - климат
                 if _dcc: print('  [DC_CLIMATE_0812] %d' % _dcc, file=sys.stderr)
-                _feed_audit34_0812(enriched["events"])   # FEED_AUDIT34_0812: пакет A, гигиена ленты (shadow)
+                _feed_audit34_0812(enriched["events"])   # FEED_AUDIT34_0812: пакет A, гигиена ленты
+                _feed_audit35_0912(enriched["events"])   # FEED_AUDIT35_0912: пакет C, устаревание (shadow)
             except Exception:
                 pass
             try:
