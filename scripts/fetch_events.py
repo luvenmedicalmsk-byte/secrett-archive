@@ -34156,6 +34156,93 @@ def _feed_audit35_0912(events):
     print('  [FEED_AUDIT35_0912] %s' % stat, file=sys.stderr)
     return stat
 
+# 10.12.2026 · LEAD_PICK_1012 (аудит ленты 09.12 вечер, решение Мии «Делай»): ведущая карточка склейки.
+# A) в склейке (incident_of / dup_of) в ленте показывается карточка с официальным источником или цифрой
+#    в заголовке, а не со ссылкой на «мониторинговые каналы»; кандидаты - в пределах 3 пунктов severity от ведущей.
+# B) «сирота»: ведущая ушла в контекст или скрыта не по устареванию, а скрытый дубль свежий -
+#    в ленту возвращается лучший дубль (ФРС: ставка скрыта как дубль «Трамп потребовал снижения ставки»).
+# Severity карточек не меняется. Shadow: при False только журнал. ОТКАТ: LEAD_PICK_1012 = False.
+LEAD_PICK_1012 = False
+_LP_OFF = re.compile(r'губернатор|\bмэр\b|глава\s+(?:региона|города|округа|республики|администрации)|минобороны|минздрав|минфин|росстат|банк\s+россии|федеральная\s+резервная|белый\s+дом|пентагон|правительств|министерств|ведомств|\bвласти\b|прокуратур|полиция\s+сообщ', re.I)
+_LP_ACR = re.compile(r'\b(?:МЧС|МВД|ЦБ|ФРС|ЕЦБ|ООН|ВОЗ|МАГАТЭ|НАТО)\b')
+_LP_VAGUE = re.compile(r'мониторингов\w+\s+канал|\bпишут\b|по\s+данным\s+(?:соцсетей|очевидцев|СМИ)|сообщают\s+СМИ|в\s+соцсетях|неподтвержд|предположительно|якобы|слухи', re.I)
+_LP_DUPCODES = {'hygiene', 'strike_merge', 'story_merge', 'dupe_story', 'dupe_toll'}
+
+def _lp_score(e):
+    t = str(e.get('title') or '')
+    s = 0
+    if _LP_OFF.search(t) or _LP_ACR.search(t): s += 2
+    if re.search(r'\d', t): s += 1
+    if _LP_VAGUE.search(t): s -= 3
+    if len(t.strip()) < 45 and not re.search(r'\d', t): s -= 1
+    return s
+
+def _lp_pick(members, tol=3):
+    top = max((m.get('severity') or 0) for m in members)
+    pool = [m for m in members if (m.get('severity') or 0) >= top - tol]
+    return max(pool, key=lambda m: (_lp_score(m), m.get('severity') or 0))
+
+def _lead_pick_1012(events):
+    stat = {}
+    from datetime import date as _dd
+    today = datetime.now(timezone.utc).date()
+    def _vis(e): return e.get('feed_visible') is not False and not e.get('alerts_only') and not e.get('context_only')
+    def _age(e):
+        try: return (today - _dd.fromisoformat(str(e.get('date'))[:10])).days
+        except Exception: return 99
+    def _dup_only(e):
+        codes = {h.get('code') for h in (e.get('hide_reasons') or []) if isinstance(h, dict) and not h.get('diag')}
+        if not codes or not codes <= _LP_DUPCODES: return False
+        if 'hygiene' in codes:
+            det = ' '.join(str(h.get('detail') or '') for h in (e.get('hide_reasons') or []) if isinstance(h, dict) and h.get('code') == 'hygiene')
+            if 'дубль' not in det: return False
+        return True
+    def _stale(L):
+        # ведущая устарела, а дубль свежий - это новое развитие, его не прячем (ФРС 09.12 под «Трамп...» 06.12)
+        return L.get('hide_reason') in ('outbreak_merge', 'weather_warning_expired')
+    by = {e.get('id'): e for e in events or [] if e.get('id')}
+    grp = {}
+    for e in events or []:
+        if e.get('feed_visible') is not False or e.get('alerts_only'): continue
+        p = e.get('incident_of') or e.get('dup_of')
+        if p and p in by and _dup_only(e):
+            grp.setdefault(p, []).append(e)
+    for lid, mem in grp.items():
+        try:
+            L = by[lid]
+            if _vis(L):
+                best = _lp_pick([L] + mem)
+                if best is L: continue
+                kind = 'A_SWAP'
+            else:
+                if _stale(L): continue
+                fresh = [m for m in mem if _age(m) < A35_DAYS and not any(rx.search(str(m.get('title') or '')) for rx, _w in _A34_HIDE)]
+                if not fresh: continue
+                best = _lp_pick(fresh)
+                kind = 'B_ORPHAN'
+            stat[kind] = stat.get(kind, 0) + 1
+            print('  [LEAD_PICK_1012%s] %s: %s (%s) -> %s (%s)' % ('' if LEAD_PICK_1012 else ' shadow', kind,
+                  str(L.get('title') or '')[:80], L.get('severity'), str(best.get('title') or '')[:80], best.get('severity')), file=sys.stderr)
+            if not LEAD_PICK_1012:
+                continue
+            best['feed_visible'] = True; best['context_only'] = False; best['hide_reason'] = None
+            best['hide_reasons'] = [h for h in (best.get('hide_reasons') or []) if isinstance(h, dict) and h.get('diag')]
+            best.pop('incident_of', None); best.pop('dup_of', None)
+            best['lead_pick_1012'] = {'kind': kind, 'from': lid}
+            if kind == 'A_SWAP':
+                for k in ('incident_count', 'dup_count', 'dup_sources', 'merged_sources'):
+                    if L.get(k) and not best.get(k): best[k] = L[k]
+                _hide_mark(L, 'dupe_story')
+                L['dup_of'] = best.get('id')
+            for m in mem:
+                if m is not best:
+                    if m.get('incident_of') == lid: m['incident_of'] = best.get('id')
+                    if m.get('dup_of') == lid: m['dup_of'] = best.get('id')
+        except Exception:
+            continue
+    print('  [LEAD_PICK_1012] %s%s' % (stat, '' if LEAD_PICK_1012 else ' (shadow)'), file=sys.stderr)
+    return stat
+
 def _feed_audit34_0812(events):
     stat = {}
     if not FEED_AUDIT34:
@@ -37818,6 +37905,7 @@ def save_enriched(events, previous_snapshot=None):
                 if _dcc: print('  [DC_CLIMATE_0812] %d' % _dcc, file=sys.stderr)
                 _feed_audit34_0812(enriched["events"])   # FEED_AUDIT34_0812: пакет A, гигиена ленты
                 _feed_audit35_0912(enriched["events"])   # FEED_AUDIT35_0912: пакет C, устаревание (shadow)
+                _lead_pick_1012(enriched["events"])   # LEAD_PICK_1012: ведущая карточка склейки (shadow при False)
             except Exception:
                 pass
             try:
