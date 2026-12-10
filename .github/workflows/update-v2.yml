@@ -26,7 +26,9 @@ on:
         default: '1'
 
 concurrency:
-  group: update-events-${{ github.ref }}
+  # QUEUE_1012 (10.12.2026, Мия): прогон 13:40 UTC (#6860) завис в ожидании среды ingest из-за сбоя GitHub,
+  # не отменяется и не удаляется (409/403) и держал старую очередь. Новое имя группы - обход, логика не меняется.
+  group: update-events-v2-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
