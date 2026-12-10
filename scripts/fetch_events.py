@@ -37920,6 +37920,7 @@ def save_enriched(events, previous_snapshot=None):
                     pass
             except Exception:
                 pass
+            _sev_trace_report()                        # SEV_TRACE_1012: журнал изменений severity (E1)
             _sev_finalize(enriched["events"])          # IDR-013: разложение веса
             # HUB_WX_SHADOW_2411 (24.11.2026, Мия): ТОЛЬКО ЖУРНАЛ. Транспортные последствия
             # погоды в крупном хабе («Росавиация: корректировки расписания в московских
@@ -38256,6 +38257,74 @@ def _push_snapshot_to_worker(events):
         print(f"  [WARN] KV snapshot push failed: {e}", file=sys.stderr)
 
 
+
+
+# 10.12.2026 · SEV_TRACE_1012 = пакет E1 аудита индексов (решение Мии: «Начинаем с E1 - журнала изменений severity»).
+# Каждая функция цепочки обработки ленты оборачивается: если она изменила severity карточки, а в
+# severity_decision.applied это не записано самим правилом, изменение регистрируется с именем функции
+# и пометкой источника (severity_audit3_from, severity_hygiene_from и т. п.). Формулы, пороги и сами
+# значения severity не меняются. При False - shadow: только сводка в журнал прогона.
+# ОТКАТ: SEV_TRACE_1012 = False.
+SEV_TRACE_1012 = False
+_SEV_TRACE_STAT = {}
+_SEV_TRACE_EX = []
+_SEV_TRACE_MARKS = ('severity_audit3_from', 'severity_hygiene_from', 'severity_gs_why', 'severity_floor_why', 'severity_cap_why')
+
+def _sev_trace_wrap(fn, name):
+    def _w(*a, **k):
+        evs = a[0] if a and isinstance(a[0], list) else None
+        if evs is None:
+            return fn(*a, **k)
+        before = {}
+        try:
+            for e in evs:
+                if isinstance(e, dict) and e.get('id') is not None:
+                    before[e['id']] = (e.get('severity'), len((e.get('severity_decision') or {}).get('applied') or []),
+                                       {m: e.get(m) for m in _SEV_TRACE_MARKS})
+        except Exception:
+            before = {}
+        r = fn(*a, **k)
+        try:
+            out = r if isinstance(r, list) else evs
+            for e in out:
+                if not isinstance(e, dict):
+                    continue
+                b = before.get(e.get('id'))
+                if not b:
+                    continue
+                s0, n0, m0 = b
+                s1 = e.get('severity')
+                if s0 == s1 or not isinstance(s0, (int, float)) or not isinstance(s1, (int, float)):
+                    continue
+                ap = (e.get('severity_decision') or {}).get('applied') or []
+                if len(ap) > n0 and ap[-1].get('to') == s1:
+                    continue                      # правило записало изменение само
+                frm = ap[-1].get('to') if len(ap) > n0 and isinstance(ap[-1].get('to'), (int, float)) else s0
+                marks = [m for m in _SEV_TRACE_MARKS if e.get(m) != m0.get(m)]
+                why = 'E1: изменение без записи в журнал' + ('; поле ' + ', '.join(marks) if marks else '')
+                _SEV_TRACE_STAT[name] = _SEV_TRACE_STAT.get(name, 0) + 1
+                if len(_SEV_TRACE_EX) < 40:
+                    _SEV_TRACE_EX.append((name, e.get('id'), frm, s1, str(e.get('title') or '')[:70]))
+                if SEV_TRACE_1012:
+                    _sev_log(e, name, frm, s1, why, 'cap' if s1 < frm else 'boost')
+        except Exception:
+            pass
+        return r
+    _w.__name__ = getattr(fn, '__name__', name)
+    _w._sev_traced = True
+    return _w
+
+def _sev_trace_report():
+    print('  [SEV_TRACE_1012%s] изменений без записи: %d; по функциям: %s' % (
+        '' if SEV_TRACE_1012 else ' shadow', sum(_SEV_TRACE_STAT.values()),
+        dict(sorted(_SEV_TRACE_STAT.items(), key=lambda x: -x[1]))), file=sys.stderr)
+    for x in _SEV_TRACE_EX[:25]:
+        print('    %s %s: %s -> %s | %s' % x, file=sys.stderr)
+
+for _stn in """_accomplished_apply _agri_output _alert_geo_2711 _alert_geo_3011 _alert_geo_fix_0712 _apply_geo_contract _cap92_shadow_2511 _cap_feed_gate _casualty_floor _clim_confirm_shadow_2511 _clim_pulse_floor_2511 _context_feed_gate _decency_filter _delatinize_titles _domain_arbiter _domain_fix _domain_integrity_restore _dupe_toll_2511 _econ_scale _editorial_gate _event_dedup_0911 _feed_audit10_2811 _feed_audit11_2811 _feed_audit12_2911 _feed_audit13_2911 _feed_audit14_2911 _feed_audit15_2911 _feed_audit16_2911 _feed_audit17_3011 _feed_audit18_3011 _feed_audit19_0212 _feed_audit20_0212 _feed_audit21_0312 _feed_audit22_0412 _feed_audit23_0412 _feed_audit24_0512 _feed_audit25_0512 _feed_audit26_0512 _feed_audit27_0512 _feed_audit28_0612 _feed_audit29_0612 _feed_audit30_0712 _feed_audit31_0712 _feed_audit32_0712 _feed_audit33_0712 _feed_audit34_0812 _feed_audit35_0912 _feed_audit3_2611 _feed_audit6_2711 _feed_audit7_2711 _feed_audit8_2811 _feed_audit9_2811 _feed_fix_0112 _feed_fix_dc_0812 _feed_hygiene _gas_storage _geo_repair_0911 _govwarn_geo_0812 _human_scale _incident_collapse _incident_reset _infra_anchor _infra_hits_2511 _lead_pick_1012 _macro_signal _market_shock_2511 _mil_escalation _ndup_collapse _normalize_units _official_event_class _p10_drop_quake_cards _post_arbiter_2611 _retain_critical _ru_pin_2611 _scale_revert _scope_mag_apply _sev_caps_0411 _sev_post_hyg_0511 _signal_quality_pass _story_merge_2611 _strike_merge_2611 _strike_weight _tail_caps _unverified_feed_gate _zone_place _aggregate_series _drop_noise_cards""".split():
+    _stf = globals().get(_stn)
+    if callable(_stf) and not getattr(_stf, '_sev_traced', False):
+        globals()[_stn] = _sev_trace_wrap(_stf, _stn)
 
 if __name__ == '__main__':
     print('=== Архив · Парсер рисков v2 ===', file=sys.stderr)
