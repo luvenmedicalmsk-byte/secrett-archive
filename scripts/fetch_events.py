@@ -38294,7 +38294,8 @@ _SEV_TRACE_STAT = {}
 _SEV_TRACE_EX = []
 _SEV_TRACE_CALLS = {}   # 10.12 (рецензия): счётчик вызовов обёрнутых функций - только журнал
 _SEV_TRACE_WRAPPED = []
-_SEV_TRACE_MARKS = ('severity_audit3_from', 'severity_hygiene_from', 'severity_gs_why', 'severity_floor_why', 'severity_cap_why')
+_SEV_TRACE_MARKS = ('severity_audit3_from', 'severity_hygiene_from', 'severity_gs_why', 'severity_floor_why', 'severity_cap_why',
+                    'severity_cap92_from')   # 10.12 (рецензия): CAP92 в production с 25-26.11, своя пометка
 
 def _sev_trace_wrap(fn, name):
     def _w(*a, **k):
