@@ -34192,6 +34192,175 @@ def _feed_audit35_0912(events):
     print('  [FEED_AUDIT35_0912] %s' % stat, file=sys.stderr)
     return stat
 
+# 10.12.2026 · FEED_AUDIT36_1012 - аудит ленты 10.12 (домены, шум, гео, реклама). Четыре пакета, у каждого свой
+# флаг; при False - shadow: только журнал «что изменилось бы». Severity не меняется ни одним пакетом.
+# ОТКАТ: соответствующий флаг = False.
+A36_NOISE = False   # пакет 1: PR компаний, премии, очерки, мнения, жалобы жителей с адресом -> скрыть / в контекст
+A36_DOM = False     # пакет 2: домены
+A36_GEO = False     # пакет 3: география
+A36_DUP = False     # пакет 4: дубли циклона и серии штормов
+_A36_HIDE = [
+    (re.compile(r'Безразличие\s+и\s+бездействие|затоплен\w*\s+подвал|\b[Уу]л\.\s*[\w-]+\s+[\w-]*\s*\d+[а-я]?\b'), 'жалоба жителя / домашний адрес'),
+    (re.compile(r'выплат\w*\s+(?:\w+\s+){0,2}(?:продавц|партн[её]р|селлер)', re.I), 'PR компании'),
+    (re.compile(r'\bCORPWATCH\b|занима\w*\s+первое\s+место\s+в\s+рейтинге', re.I), 'PR компании'),
+    (re.compile(r'достигл\w*\s+соглашени\w*\s+с\s+заинтересованн', re.I), 'PR компании'),
+    (re.compile(r'возобновил\w*\s+производство\s+микрофильм', re.I), 'PR компании'),
+    (re.compile(r'согласил\w*\s+на\s+зарплат\w*\s+в\s+1\s+доллар', re.I), 'PR компании'),
+    (re.compile(r'Comedy\s+Wildlife|\bAwards\b[^.]{0,40}(?:фото|снимк)|победител\w*\s+(?:\w+\s+){0,3}преми', re.I), 'премия'),
+    (re.compile(r'\bне\s+злитесь\b', re.I), 'не сигнал'),
+]
+_A36_CTX = [
+    (re.compile(r'^\s*«?Власть»?\s+разбира\w*', re.I), 'очерк'),
+    (re.compile(r'(?:министр|эксперт|политик)\w*\s+сравнил\w*', re.I), 'мнение'),
+    (re.compile(r'^\s*ЕСПЧ\s+установил', re.I), 'частное судебное решение'),
+    (re.compile(r'без\s+пива|дефицит\w*\s+пива', re.I), 'заметка'),
+]
+_A36_TRUNC = re.compile(r'(?:…|\.\.\.)\s*$')
+_A36_TECH = re.compile(r'уязвимост|ИИ-агент|AI[\s-]агент|чат-бот|\bGrok\b|\bGemini\b|ClickFix|постквант|криптографи|вымогател|утечк\w*\s+данных|вредонос|фишинг', re.I)
+_A36_NOT_TECH = re.compile(r'санкци|войн|военн|армия|ракет|удар|обстрел', re.I)
+_A36_ECON = re.compile(r'выплат\w*\s+(?:\w+\s+){0,2}продавц|грузов\w*\s+тариф|сельскохозяйственн\w*\s+угод', re.I)
+_A36_HUM_REPORT = re.compile(r'(?:отч[её]т|доклад|исследовани)\w*[^.]{0,100}(?:дет|беженц)|(?:Детств|дет)\w*[^.]{0,100}(?:отч[её]т|доклад)', re.I)
+_A36_HAZ = re.compile(r'дожд|ливн|шторм|наводнен|паводк|ураган|циклон|тайфун', re.I)
+_A36_HARM = re.compile(r'погиб|обрушен|пропал\w*\s+без\s+вести|жертв', re.I)
+_A36_ROAD = re.compile(r'(?:ДТП|авари\w*)[^.]{0,80}(?:погиб|дет)', re.I)
+_A36_DEMO = re.compile(r'рождаемост|демографи', re.I)
+_A36_EPI = re.compile(r'денге|малярi|малярий|чикунгунь|холер|эпидеми|вспышк\w*\s+(?:болезн|инфекц)', re.I)
+_A36_POL_PROTEST = re.compile(r'угрожа\w*\s+(?:\w+\s+){0,2}протест', re.I)
+_A36_GEO = [
+    # (условие по заголовку, допустимые текущие страны/регион, cc, регион, lat, lng)
+    (re.compile(r'к\s+югу\s+от\s+Шри-Ланк|Шри-Ланк\w*[^.]{0,60}(?:депресси|циклон)', re.I), 'LK', 'Шри-Ланка', 7.87, 80.77),
+    (re.compile(r'округ\w*\s+Колумби', re.I), 'US', 'США', 38.90, -77.04),
+    (re.compile(r'Азорск\w*\s+остров|на\s+Азорах', re.I), 'PT', 'Португалия', 37.74, -25.67),
+    (re.compile(r'(?:Южн|Северн)\w+\s+Каролин|\bТехас|Калифорни|Флорид|Вирджини', re.I), 'US', 'США', 38.90, -77.04),
+    (re.compile(r'—\s*Путин\s*$'), 'RU', 'Россия', 55.75, 37.62),
+]
+_A36_GAZA = re.compile(r'(?:—|в|из|по)\s+Газ[аеуы]\b|^Газ[аеуы]\b')
+_A36_GLOBAL = re.compile(r'Генассамбле\w*\s+ООН|Мир\w*\s+(?:может|рождаемост)|мирово\w*\s+рождаемост|Обвал\s+мировой', re.I)
+_A36_CYC_NAME = re.compile(r'(?i:циклон\w*|шторм\w*|тайфун\w*|ураган\w*)\s+(?:(?i:\d-?й\s+категории)\s+)?«?([A-ZА-ЯЁ][A-Za-zА-Яа-яЁё-]{2,})»?')
+_A36_CYC_ANY = re.compile(r'циклон|тайфун|ураган', re.I)
+_A36_TRANSLIT = {'каани': 'kaani', 'бертран': 'bertrand'}
+
+def _feed_audit36_1012(events):
+    stat = {}
+    def inc(k): stat[k] = stat.get(k, 0) + 1
+    log = []
+    def note(pk, e, what):
+        if len(log) < 60: log.append('%s %s %s | %s' % (pk, e.get('id'), what, str(e.get('title') or '')[:70]))
+    def vis(e): return not e.get('alerts_only') and e.get('feed_visible') is not False
+    from datetime import date as _dd
+    def _d(x):
+        try: return _dd.fromisoformat(str(x)[:10])
+        except Exception: return None
+    for e in events or []:
+        try:
+            if not vis(e):
+                continue
+            t = str(e.get('title') or '')
+            dom = e.get('domain'); cc = e.get('primary_country') or e.get('country_code') or ''
+            # пакет 1 - шум и реклама
+            hit = next((w for rx, w in _A36_HIDE if rx.search(t + ' ' + (str(e.get('summary') or '')[:200] if w.startswith('жалоба') else ''))), None)
+            if not hit and _A36_TRUNC.search(t) and len(t.strip()) < 60:
+                hit = 'обрезанный заголовок'
+            if hit:
+                inc('A36_HIDE'); note('NOISE', e, 'скрыть: ' + hit)
+                if A36_NOISE:
+                    e['feed_visible'] = False; e['context_only'] = False; e['hide_reason'] = 'feed_fix_noise'
+                    e.setdefault('hide_reasons', []).append({'code': 'feed_fix_noise', 'src': 'audit36', 'why': hit})
+                    e.setdefault('audit3', []).append('A36 скрыто: ' + hit)
+                    continue
+            else:
+                hit = next((w for rx, w in _A36_CTX if rx.search(t)), None)
+                if hit:
+                    inc('A36_CTX'); note('NOISE', e, 'в контекст: ' + hit)
+                    if A36_NOISE:
+                        _a3_ctx(e, 'A36 в контекст: ' + hit); continue
+            # пакет 2 - домены
+            to = None
+            if dom == 'geopolitics' and _A36_TECH.search(t) and not _A36_NOT_TECH.search(t): to = 'technology'
+            elif dom == 'geopolitics' and _A36_ECON.search(t): to = 'economy'
+            elif dom in ('geopolitics', 'economy') and _A36_HUM_REPORT.search(t) and not _MIL_OVERRIDE_RE.search(t): to = 'social'
+            elif dom in ('economy', 'social', 'geopolitics') and _A36_HAZ.search(t) and _A36_HARM.search(t) and not _MIL_OVERRIDE_RE.search(t): to = 'climate'
+            elif dom == 'climate' and _A36_ROAD.search(t) and not _A36_HAZ.search(t): to = 'social'
+            elif dom in ('economy', 'climate') and _A36_DEMO.search(t): to = 'social'
+            elif dom == 'climate' and _A36_EPI.search(t): to = 'social'
+            elif dom == 'social' and _A36_POL_PROTEST.search(t): to = 'geopolitics'
+            if to and to != dom and not e.get('domain_lock'):
+                inc('A36_DOM'); note('DOM', e, '%s -> %s' % (dom, to))
+                if A36_DOM:
+                    e.setdefault('domain_audit3_from', dom); e['domain'] = e['canon_domain'] = to
+                    e['domain_lock'] = 'A36_DOM'; e.setdefault('audit3', []).append('A36 домен: %s -> %s' % (dom, to))
+            # пакет 3 - география
+            g = None
+            for rx, c2, reg, la, lo in _A36_GEO:
+                if rx.search(t) and cc != c2:
+                    g = (c2, reg, la, lo); break
+            if not g and _A36_GAZA.search(t) and cc in ('EG', 'IL', ''):
+                g = ('PS', 'Газа', 31.50, 34.47)
+            if g:
+                inc('A36_GEO'); note('GEO', e, '%s/%s -> %s' % (cc or '-', e.get('region') or '-', g[1]))
+                if A36_GEO:
+                    _gr9_set(e, g[0], g[1], g[2], g[3], 'AUDIT36_GEO', sync=True)
+                    e.setdefault('audit3', []).append('A36 гео: ' + g[1])
+            elif _A36_GLOBAL.search(t) and (cc or e.get('region') not in ('Глобально', None, '')):
+                inc('A36_GEO'); note('GEO', e, '%s/%s -> Глобально' % (cc or '-', e.get('region') or '-'))
+                if A36_GEO:
+                    e['region'] = 'Глобально'; e['is_global'] = True; e['map_visible'] = False
+                    e.setdefault('audit3', []).append('A36 гео: глобально')
+        except Exception:
+            continue
+    # пакет 4 - дубли: один циклон (по имени, 72 ч) и одна серия штормов в Газе (48 ч)
+    try:
+        groups = {}
+        for e in events or []:
+            if not vis(e) or e.get('context_only'):
+                continue
+            t = str(e.get('title') or '')
+            d = _d(e.get('date'))
+            m = _A36_CYC_NAME.search(t)
+            if m and (e.get('domain') == 'climate' or e.get('source') == 'JTWC'):
+                nm = m.group(1).lower(); nm = _A36_TRANSLIT.get(nm, nm)
+                if nm not in ('категории', 'category', 'шторм', 'тропический'):
+                    groups.setdefault(('cyc', nm), []).append((d, e))
+            elif _A36_GAZA.search(t) and _A36_HAZ.search(t + ' ' + str(e.get('summary') or '')[:200]) and not _MIL_OVERRIDE_RE.search(t):
+                groups.setdefault(('gaza', 'storm'), []).append((d, e))
+        for e in events or []:
+            if not vis(e) or e.get('context_only') or e.get('domain') != 'climate':
+                continue
+            t = str(e.get('title') or '')
+            if _A36_CYC_NAME.search(t) or not _A36_CYC_ANY.search(t):
+                continue
+            stems = [w[:6] for w in re.findall(r'[А-ЯЁ][а-яё]{4,}', t) if not re.match(r'(?:Циклон|Тайфун|Ураган|Тропич|Шторм|Сильн|Крупн|Мощн)', w)][:6]
+            if not stems:
+                continue
+            for k, lst in groups.items():
+                if k[0] != 'cyc' or any(x[1] is e for x in lst):
+                    continue
+                txt = ' '.join(str(x[1].get('title') or '') + ' ' + str(x[1].get('summary') or '')[:300] for x in lst)
+                if any(st in txt for st in stems):
+                    lst.append((_d(e.get('date')), e)); break
+        for k, lst in groups.items():
+            if len(lst) < 2:
+                continue
+            win = 3 if k[0] == 'cyc' else 2
+            lst.sort(key=lambda x: (-(x[1].get('severity') or 0), str(x[1].get('id'))))
+            lead = lst[0][1]; ld = lst[0][0]
+            for d, e in lst[1:]:
+                if ld and d and abs((ld - d).days) > win:
+                    continue
+                inc('A36_DUP'); note('DUP', e, 'дубль %s -> %s (%s)' % (k[1], lead.get('id'), lead.get('severity')))
+                if A36_DUP:
+                    e['feed_visible'] = False; e['hide_reason'] = 'dupe_story'; e['dup_of'] = lead.get('id')
+                    e.setdefault('hide_reasons', []).append({'code': 'dupe_story', 'src': 'audit36', 'why': 'один сюжет: ' + k[1]})
+                    ms = lead.setdefault('merged_sources', [])
+                    if isinstance(ms, list) and len(ms) < 30:
+                        ms.append({'id': e.get('id'), 'source': e.get('source'), 'date': e.get('date'), 'title': str(e.get('title') or '')[:160]})
+    except Exception:
+        pass
+    print('  [FEED_AUDIT36_1012%s] %s' % ('' if (A36_NOISE or A36_DOM or A36_GEO or A36_DUP) else ' shadow', stat), file=sys.stderr)
+    for x in log:
+        print('    ' + x, file=sys.stderr)
+    return stat
+
 # 10.12.2026 · LEAD_PICK_1012 (аудит ленты 09.12 вечер, решение Мии «Делай»): ведущая карточка склейки.
 # A) в склейке (incident_of / dup_of) в ленте показывается карточка с официальным источником или цифрой
 #    в заголовке, а не со ссылкой на «мониторинговые каналы»; кандидаты - в пределах 3 пунктов severity от ведущей.
@@ -37941,6 +38110,7 @@ def save_enriched(events, previous_snapshot=None):
                 if _dcc: print('  [DC_CLIMATE_0812] %d' % _dcc, file=sys.stderr)
                 _feed_audit34_0812(enriched["events"])   # FEED_AUDIT34_0812: пакет A, гигиена ленты
                 _feed_audit35_0912(enriched["events"])   # FEED_AUDIT35_0912: пакет C, устаревание (shadow)
+                _feed_audit36_1012(enriched["events"])   # FEED_AUDIT36_1012: аудит 10.12 - шум, домены, гео, дубли (shadow при False)
                 _lead_pick_1012(enriched["events"])   # LEAD_PICK_1012: ведущая карточка склейки (shadow при False)
             except Exception:
                 pass
