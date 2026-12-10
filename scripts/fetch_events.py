@@ -8173,6 +8173,13 @@ _DOMAIN_BY_SOURCE_ALL = (
     'Trading Economics','FAO Economy','WFP','FAO News','FEWS NET','Pew Research',
     'Brookings','Carnegie','Freedom House','CDC','ECDC','WHO Outbreaks','The Lancet',
     'ProMED','Oxfam','UNHCR','IDMC')
+# 10.12.2026 · CF_BLOG_TECH_1012 (Мия: «Это технологии» - Cloudflare Zaraz/RUM ушёл в экономику по словам
+# «Европейская экономическая зона», «тарифах»). Блог Cloudflare - технологический источник: домен technology,
+# кроме явного военного признака (как у остальных источников с закреплённым доменом). При False - shadow: журнал.
+# ОТКАТ: CF_BLOG_TECH_1012 = False.
+CF_BLOG_TECH_1012 = False
+_CF_BLOG_TECH_SRC = ('Cloudflare Blog',)
+_CF_BLOG_TECH_LOG = []
 _MIL_OVERRIDE_RE = re.compile(
     r'\b(удар\w*\s+(?:по|сша|рф|израил)|нанес\w*\s+удар|обстрел\w*|ракетн\w*\s+удар'
     r'|бомбардир\w*|авиауд\w*|бпла|беспилотник\w*\s+атак|наступлен\w*\s+войск)', re.I)
@@ -9451,6 +9458,11 @@ def process_events(raw_items):
             domain='economy'
         elif _isrc in ('WFP','FAO News','FEWS NET','Pew Research','Brookings','Carnegie','Freedom House','CDC','ECDC','WHO Outbreaks','The Lancet','ProMED','Oxfam','UNHCR','IDMC') and not _is_nat_hazard(item.get('title',''), item.get('desc','')):
             domain='social'
+        if _isrc in _CF_BLOG_TECH_SRC and domain != 'technology' and not _MIL_OVERRIDE_RE.search(
+                (item.get('title') or '') + ' ' + (item.get('desc') or '')):
+            _CF_BLOG_TECH_LOG.append((domain, (item.get('title') or '')[:80]))
+            if CF_BLOG_TECH_1012:
+                domain = 'technology'
         # ПРИЧИНА ПРИОРИТЕТНЕЕ ИСТОЧНИКА (01.09.2026).
         # Домен, зашитый за источником, перебивал классификацию по содержанию:
         # «Удары США по Ирану возвращают нефть к 100 долларам» от нефтяного
@@ -37945,6 +37957,7 @@ def save_enriched(events, previous_snapshot=None):
             except Exception:
                 pass
             _sev_trace_report()                        # SEV_TRACE_1012: журнал изменений severity (E1)
+            _cf_blog_tech_report()                     # CF_BLOG_TECH_1012: shadow-журнал домена блога Cloudflare
             _sev_finalize(enriched["events"])          # IDR-013: разложение веса
             # HUB_WX_SHADOW_2411 (24.11.2026, Мия): ТОЛЬКО ЖУРНАЛ. Транспортные последствия
             # погоды в крупном хабе («Росавиация: корректировки расписания в московских
@@ -38350,6 +38363,12 @@ def _sev_trace_wrap(fn, name):
     _w.__name__ = getattr(fn, '__name__', name)
     _w._sev_traced = True
     return _w
+
+def _cf_blog_tech_report():
+    try:
+        print('  [CF_BLOG_TECH_1012%s] домен -> technology: %d %s' % ('' if CF_BLOG_TECH_1012 else ' shadow', len(_CF_BLOG_TECH_LOG), _CF_BLOG_TECH_LOG[:10]), file=sys.stderr)
+    except Exception:
+        pass
 
 def _sev_trace_report():
     print('  [SEV_TRACE_1012%s] изменений без записи: %d; по функциям: %s' % (
