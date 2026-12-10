@@ -38294,6 +38294,7 @@ _SEV_TRACE_STAT = {}
 _SEV_TRACE_EX = []
 _SEV_TRACE_CALLS = {}   # 10.12 (рецензия): счётчик вызовов обёрнутых функций - только журнал
 _SEV_TRACE_WRAPPED = []
+_SEV_TRACE_SKIP = [0]   # 10.12: повторы E1, не записанные повторно
 _SEV_TRACE_MARKS = ('severity_audit3_from', 'severity_hygiene_from', 'severity_gs_why', 'severity_floor_why', 'severity_cap_why',
                     'severity_cap92_from')   # 10.12 (рецензия): CAP92 в production с 25-26.11, своя пометка
 
@@ -38334,7 +38335,15 @@ def _sev_trace_wrap(fn, name):
                 if len(_SEV_TRACE_EX) < 40:
                     _SEV_TRACE_EX.append((name, e.get('id'), frm, s1, ','.join(marks) or '-', str(e.get('title') or '')[:70]))
                 if SEV_TRACE_1012:
-                    _sev_log(e, name, frm, s1, why, 'cap' if s1 < frm else 'boost')
+                    # 10.12.2026 (Мия): защита от повторов E1 у переходящих карточек - запись E1 с тем же
+                    # правилом и теми же from/to уже есть в журнале -> не добавлять. Старые записи не удаляются,
+                    # разные правила не объединяются; _sev_log не меняется.
+                    if any(isinstance(x, dict) and x.get('rule') == name and x.get('from') == frm and x.get('to') == s1
+                           and str(x.get('why') or '').startswith('E1:')
+                           for x in ((e.get('severity_decision') or {}).get('applied') or [])):
+                        _SEV_TRACE_SKIP[0] += 1
+                    else:
+                        _sev_log(e, name, frm, s1, why, 'cap' if s1 < frm else 'boost')
         except Exception:
             pass
         return r
@@ -38351,6 +38360,7 @@ def _sev_trace_report():
     _nc = [n for n in _SEV_TRACE_WRAPPED if n not in _SEV_TRACE_CALLS]
     print('  [SEV_TRACE_1012 calls] called_functions: %d/%d; total_calls: %d; not_called: %s' % (
         len(_SEV_TRACE_CALLS), len(_SEV_TRACE_WRAPPED), sum(_SEV_TRACE_CALLS.values()), _nc), file=sys.stderr)
+    print('  [SEV_TRACE_1012 dedup] повторов E1 не записано: %d' % _SEV_TRACE_SKIP[0], file=sys.stderr)
     print('  [SEV_TRACE_1012 calls] calls_by_function: %s' % dict(sorted(_SEV_TRACE_CALLS.items(), key=lambda x: -x[1])), file=sys.stderr)
 
 for _stn in """_accomplished_apply _agri_output _alert_geo_2711 _alert_geo_3011 _alert_geo_fix_0712 _apply_geo_contract _cap92_shadow_2511 _cap_feed_gate _casualty_floor _clim_confirm_shadow_2511 _clim_pulse_floor_2511 _context_feed_gate _decency_filter _delatinize_titles _domain_arbiter _domain_fix _domain_integrity_restore _dupe_toll_2511 _econ_scale _editorial_gate _event_dedup_0911 _feed_audit10_2811 _feed_audit11_2811 _feed_audit12_2911 _feed_audit13_2911 _feed_audit14_2911 _feed_audit15_2911 _feed_audit16_2911 _feed_audit17_3011 _feed_audit18_3011 _feed_audit19_0212 _feed_audit20_0212 _feed_audit21_0312 _feed_audit22_0412 _feed_audit23_0412 _feed_audit24_0512 _feed_audit25_0512 _feed_audit26_0512 _feed_audit27_0512 _feed_audit28_0612 _feed_audit29_0612 _feed_audit30_0712 _feed_audit31_0712 _feed_audit32_0712 _feed_audit33_0712 _feed_audit34_0812 _feed_audit35_0912 _feed_audit3_2611 _feed_audit6_2711 _feed_audit7_2711 _feed_audit8_2811 _feed_audit9_2811 _feed_fix_0112 _feed_fix_dc_0812 _feed_hygiene _gas_storage _geo_repair_0911 _govwarn_geo_0812 _human_scale _incident_collapse _incident_reset _infra_anchor _infra_hits_2511 _lead_pick_1012 _macro_signal _market_shock_2511 _mil_escalation _ndup_collapse _normalize_units _official_event_class _p10_drop_quake_cards _post_arbiter_2611 _retain_critical _ru_pin_2611 _scale_revert _scope_mag_apply _sev_caps_0411 _sev_post_hyg_0511 _signal_quality_pass _story_merge_2611 _strike_merge_2611 _strike_weight _tail_caps _unverified_feed_gate _zone_place _aggregate_series _drop_noise_cards""".split():
