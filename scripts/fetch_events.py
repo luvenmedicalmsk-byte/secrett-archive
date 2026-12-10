@@ -38289,7 +38289,7 @@ def _push_snapshot_to_worker(events):
 # и пометкой источника (severity_audit3_from, severity_hygiene_from и т. п.). Формулы, пороги и сами
 # значения severity не меняются. При False - shadow: только сводка в журнал прогона.
 # ОТКАТ: SEV_TRACE_1012 = False.
-SEV_TRACE_1012 = False
+SEV_TRACE_1012 = True   # 10.12.2026 09:5x UTC: включено по команде Мии после контрольного shadow 08:00
 _SEV_TRACE_STAT = {}
 _SEV_TRACE_EX = []
 _SEV_TRACE_CALLS = {}   # 10.12 (рецензия): счётчик вызовов обёрнутых функций - только журнал
