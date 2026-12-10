@@ -317,6 +317,14 @@ jobs:
         run: |
           python scripts/index_rules_shadow.py || true
 
+      # DOMAIN_RULES_SHADOW_1012 (10.12.2026, Мия FEED_AUDIT_1012): предлагаемый домен по 5 правилам.
+      # Только журнал [DOMAIN-RULES-SHADOW]. events.json и домены не меняются.
+      - name: Домены - правила 10.12 (Shadow)
+        continue-on-error: true
+        timeout-minutes: 1
+        run: |
+          python scripts/domain_rules_shadow.py || true
+
       # Мини-разборы зон риска. Отдельный шаг: скрипту нужен ADMIN_KEY
       # для чтения зон с visibility signal_pro из KV. Внутри чужого шага
       # переменная недоступна — она объявлена в его собственном env.
