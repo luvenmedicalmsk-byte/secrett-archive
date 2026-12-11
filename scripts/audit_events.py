@@ -1972,6 +1972,7 @@ def main():
                     _dd["published"] = _d["recommended"]
                     _dd["published_at"] = "audit_events"
                     _dd["last_writer"] = "AUDIT_DOMAIN_FIX"
+                    _dd["writer"] = "AUDIT_DOMAIN_FIX"  # F4 TRACE_INTEGRITY_1112
                     if _dd.get("final") != _d["recommended"]:
                         _dd["stale"] = True
                     else:

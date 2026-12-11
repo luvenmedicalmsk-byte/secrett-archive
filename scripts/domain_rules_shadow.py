@@ -68,6 +68,9 @@ def domain_rules(e):
 # ОТКАТ: APPLY = False (1 строка).
 APPLY = True
 MAX_CHANGES = 20
+# F4 TRACE_INTEGRITY_1112 (11.12.2026, решение Мии: «F4 - разрешаю production»): только журнал domain_decision,
+# домены не меняются (replay: 0 изменений). ОТКАТ: TRACE_INTEGRITY_APPLY = False (1 строка).
+TRACE_INTEGRITY_APPLY = True
 
 if __name__ == '__main__':
     import json, sys, os
@@ -102,9 +105,20 @@ if __name__ == '__main__':
             dd = e.get('domain_decision')
             if isinstance(dd, dict):
                 dd.setdefault('trace', []).append({'stage': 'DOMAIN_RULES_1112', 'rule': rule, 'from': old, 'to': new, 'why': why})
-                dd['final'] = new
-                if 'published' in dd:
+                if TRACE_INTEGRITY_APPLY:
+                    # F4 TRACE_INTEGRITY_1112: final - итог основного конвейера, не переписывается;
+                    # published / last_writer / stale описывают фактически опубликованный домен.
                     dd['published'] = new
+                    dd['published_at'] = 'domain_rules'
+                    dd['last_writer'] = dd['writer'] = 'DOMAIN_RULES_1112'
+                    if new != dd.get('final'):
+                        dd['stale'] = True
+                    else:
+                        dd.pop('stale', None)
+                else:
+                    dd['final'] = new
+                    if 'published' in dd:
+                        dd['published'] = new
     if mode == 'APPLY' and hits:
         tmp = P + '.dom1112.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:
