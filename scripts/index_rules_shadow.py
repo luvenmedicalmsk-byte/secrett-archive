@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""INDEX_RULES_SHADOW_1012 (10.12.2026, решение Мии FEED_AUDIT_1012).
+"""INDEX_RULES_SHADOW_1012 (10.12.2026, решение Мии FEED_AUDIT_1012); production с 11.12.2026 (INDEX_RULES_APPLY_1112).
 Shadow: предлагаемый индекс по 7 правилам классификации (завершение события, отчёт, военные пуски и удары,
 дипломатия без последствий, личное состояние, локальный эпизод, ущерб без погибших).
 Только журнал [INDEX-RULES-SHADOW] в логе прогона. events.json, формулы, история индексов не меняются.
@@ -134,16 +134,25 @@ def index_rules(e):
     return out
 
 
-# ── запуск: только журнал, events.json не меняется ──
+# ── запуск ──
+# INDEX_RULES_APPLY_1112 (11.12.2026, Мия: «Подтверждаю вывод INDEX_RULES в production»).
+# APPLY=True - индекс записывается в docs/events.json после всех шагов конвейера (снимок стран, GRI и процессы
+# уже посчитаны и не меняются). Запись в severity_decision.applied сохраняет прежнее значение.
+# Предохранитель: если срабатываний больше MAX_CHANGES - ничего не пишется, только журнал.
+# ОТКАТ: APPLY = False (1 строка).
+APPLY = True
+MAX_CHANGES = 30
+
 if __name__ == '__main__':
-    import json, sys
+    import json, sys, os
     _SRC = re.compile(r'\bCAP\b|^GDACS(?:/|\s|$)|^Copernicus\s+EMS$|^MGM\b', re.I)
+    P = 'docs/events.json'
     try:
-        d = json.load(open('docs/events.json', encoding='utf-8'))
+        d = json.load(open(P, encoding='utf-8'))
     except Exception as ex:
         print('[%s] нет docs/events.json: %s' % (TAG, ex)); sys.exit(0)
     ev = d.get('events', d) if isinstance(d, dict) else d
-    n = 0
+    hits = []
     for e in ev:
         if e.get('alerts_only') is True or _SRC.search(str(e.get('source', ''))):
             continue
@@ -151,8 +160,26 @@ if __name__ == '__main__':
             r = index_rules(e)
         except Exception as ex:
             print('[%s] ошибка правила: %s' % (TAG, ex)); continue
-        if not r:
-            continue
-        n += 1
-        print('[%s] %s %s -> %s | %s | %s | %s' % (TAG, r[0][0], e.get('severity'), r[0][1], e.get('domain'), 'лента' if e.get('feed_visible') is not False else 'скрыто', (e.get('title') or '')[:120]))
-    print('[%s] итого: %d из %d записей (без предупреждений служб)' % (TAG, n, len(ev)))
+        if r:
+            hits.append((e, r[0]))
+    mode = 'APPLY' if APPLY else 'SHADOW'
+    if APPLY and len(hits) > MAX_CHANGES:
+        print('[%s] ПРЕДОХРАНИТЕЛЬ: %d срабатываний больше %d - запись отменена, только журнал' % (TAG, len(hits), MAX_CHANGES))
+        mode = 'SHADOW'
+    for e, (rule, new, why) in hits:
+        old = e.get('severity')
+        print('[%s] %s %s %s -> %s | %s | %s | %s' % (TAG, mode, rule, old, new, e.get('domain'), 'лента' if e.get('feed_visible') is not False else 'скрыто', (e.get('title') or '')[:120]))
+        if mode == 'APPLY':
+            e['severity'] = new
+            sd = e.get('severity_decision')
+            if isinstance(sd, dict):
+                sd.setdefault('applied', []).append({'rule': 'INDEX_RULES_1112:' + rule, 'type': 'cap' if new < (old or 0) else 'floor',
+                                                     'from': old, 'to': new, 'delta': new - (old or 0), 'why': why})
+                sd['final'] = new
+    if mode == 'APPLY' and hits:
+        tmp = P + '.idx1112.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False, indent=2)
+        json.load(open(tmp, encoding='utf-8'))
+        os.replace(tmp, P)
+    print('[%s] итого: %d из %d записей (без предупреждений служб), режим %s' % (TAG, len(hits), len(ev), mode))

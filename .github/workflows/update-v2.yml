@@ -309,9 +309,10 @@ jobs:
         run: |
           python scripts/geo_place_shadow.py || true
 
-      # INDEX_RULES_SHADOW_1012 (10.12.2026, Мия FEED_AUDIT_1012): предлагаемый индекс по 7 правилам классификации.
-      # Только журнал [INDEX-RULES-SHADOW]. events.json, severity, формулы и история индексов не меняются.
-      - name: Индексы - правила 10.12 (Shadow)
+      # INDEX_RULES_SHADOW_1012 (10.12.2026, Мия FEED_AUDIT_1012): индекс по 7 правилам классификации.
+      # С 11.12.2026 production (INDEX_RULES_APPLY_1112): пишет severity в docs/events.json после всех шагов.
+      # Снимок стран, GRI, процессы и формулы не меняются. Откат: APPLY = False в scripts/index_rules_shadow.py.
+      - name: Индексы - правила 10.12 (production)
         continue-on-error: true
         timeout-minutes: 1
         run: |
