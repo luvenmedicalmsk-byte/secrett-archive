@@ -152,6 +152,29 @@ DOMAIN_KEYWORDS = {
 }
 
 
+# F1 TOPONYM_GUARD_1112 (11.12.2026, решение Мии: «F1 - разрешаю production»): «Газа» как топоним
+# (Газа/Газе/Газу/Газой/Газы) не считается словом «газ» в словаре экономики audit_domain.
+# Shadow на 62 публикациях с 09.12: 7 исправлений (3 сюжета Газы), 0 ложных срабатываний.
+# ОТКАТ: TOPONYM_GUARD_APPLY = False (1 строка).
+TOPONYM_GUARD_APPLY = True
+# F1 TOPONYM_GUARD: топоним «Газа» (Газа/Газе/Газу/Газой/Газы с заглавной) не считается словом «газ».
+_GAZA = re.compile(r'\bГаз(?:а|е|у|ой|ы)\b')
+_GAZA_CTX = re.compile(r'сектор\w* Газ|Израил|израил|палестин|Палестин|ХАМАС|Хамас|Рафах|Хан-Юнис|ЦАХАЛ')
+_ENERGY_NEXT = re.compile(r'\s+(?:\S+\s+){0,2}?(?:в хранилищ|хранилищ|подорож|подешев|поставк|экспорт|импорт|цен|кубометр|куб\.|млрд|трубопровод|СПГ)', re.I)
+def gaza_neutral(text):
+    ctx = bool(_GAZA_CTX.search(text))
+    def rep(m):
+        i, k = m.start(), m.end()
+        j = i - 1
+        while j >= 0 and text[j] in ' \t\n«"\'(': j -= 1
+        start = j < 0 or text[j] in '.!?:;—-'
+        dateline = bool(re.match(r'\s*[:—–-]', text[k:k+3]))
+        energy = bool(_ENERGY_NEXT.match(text[k:k+60]))
+        topo = dateline or (not start and not energy) or (start and ctx and not energy)
+        return 'ГЗТОПОНИМ' if topo else m.group(0)
+    return _GAZA.sub(rep, text)
+
+
 def audit_domain(events):
     issues = []
     for e in events:
@@ -162,6 +185,8 @@ def audit_domain(events):
                            "issue": "недопустимый домен"})
             continue
         text = str(e.get("title", "")) + " " + str(e.get("summary", ""))
+        if TOPONYM_GUARD_APPLY:  # F1 TOPONYM_GUARD_1112
+            text = gaza_neutral(text)
         hits = {d: len(rx.findall(text)) for d, rx in DOMAIN_KEYWORDS.items()}
         best = max(hits, key=hits.get)
         # Рекомендуем сменить домен только если другой домен явно сильнее текущего
