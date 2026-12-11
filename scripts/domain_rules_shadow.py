@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""DOMAIN_RULES_SHADOW_1012 (10.12.2026, решение Мии FEED_AUDIT_1012).
+"""DOMAIN_RULES_SHADOW_1012 (10.12.2026, решение Мии FEED_AUDIT_1012); production с 11.12.2026 (DOMAIN_RULES_APPLY_1112).
 Shadow: предлагаемый домен по 5 правилам (подстрока «сель» в Брюссель/карусель, денежно-кредитная политика,
 кризис компании, радиационный инцидент с военным контуром, частная жизнь).
 Только журнал [DOMAIN-RULES-SHADOW] в логе прогона. events.json и домены не меняются.
@@ -61,16 +61,24 @@ def domain_rules(e):
         return ('D5_PRIVACY', 'social', 'частная жизнь и бытовое право')
     return None
 
-# ── запуск: только журнал, events.json не меняется ──
+# ── запуск ──
+# DOMAIN_RULES_APPLY_1112 (11.12.2026, Мия: «Подтверждаю вывод ... DOMAIN_RULES ... отдельным коммитом»).
+# APPLY=True - домен записывается в docs/events.json после всех шагов конвейера; прежний домен сохраняется
+# в domain_decision.trace (stage DOMAIN_RULES_1112). Предохранитель: больше MAX_CHANGES - только журнал.
+# ОТКАТ: APPLY = False (1 строка).
+APPLY = True
+MAX_CHANGES = 20
+
 if __name__ == '__main__':
-    import json, sys
+    import json, sys, os
     _SRC = re.compile(r'\bCAP\b|^GDACS(?:/|\s|$)|^Copernicus\s+EMS$|^MGM\b', re.I)
+    P = 'docs/events.json'
     try:
-        d = json.load(open('docs/events.json', encoding='utf-8'))
+        d = json.load(open(P, encoding='utf-8'))
     except Exception as ex:
         print('[%s] нет docs/events.json: %s' % (TAG, ex)); sys.exit(0)
     ev = d.get('events', d) if isinstance(d, dict) else d
-    n = 0
+    hits = []
     for e in ev:
         if e.get('alerts_only') is True or _SRC.search(str(e.get('source', ''))):
             continue
@@ -78,8 +86,29 @@ if __name__ == '__main__':
             r = domain_rules(e)
         except Exception as ex:
             print('[%s] ошибка правила: %s' % (TAG, ex)); continue
-        if not r:
-            continue
-        n += 1
-        print('[%s] %s %s -> %s | %s | %s' % (TAG, r[0], e.get('domain'), r[1], 'лента' if e.get('feed_visible') is not False else 'скрыто', (e.get('title') or '')[:120]))
-    print('[%s] итого: %d из %d записей (без предупреждений служб)' % (TAG, n, len(ev)))
+        if r and r[1] != e.get('domain'):
+            hits.append((e, r))
+    mode = 'APPLY' if APPLY else 'SHADOW'
+    if APPLY and len(hits) > MAX_CHANGES:
+        print('[%s] ПРЕДОХРАНИТЕЛЬ: %d срабатываний больше %d - запись отменена, только журнал' % (TAG, len(hits), MAX_CHANGES))
+        mode = 'SHADOW'
+    for e, (rule, new, why) in hits:
+        old = e.get('domain')
+        print('[%s] %s %s %s -> %s | %s | %s' % (TAG, mode, rule, old, new, 'лента' if e.get('feed_visible') is not False else 'скрыто', (e.get('title') or '')[:120]))
+        if mode == 'APPLY':
+            e['domain'] = new
+            if '_dom_at' in e:
+                e['_dom_at'] = new
+            dd = e.get('domain_decision')
+            if isinstance(dd, dict):
+                dd.setdefault('trace', []).append({'stage': 'DOMAIN_RULES_1112', 'rule': rule, 'from': old, 'to': new, 'why': why})
+                dd['final'] = new
+                if 'published' in dd:
+                    dd['published'] = new
+    if mode == 'APPLY' and hits:
+        tmp = P + '.dom1112.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False, indent=2)
+        json.load(open(tmp, encoding='utf-8'))
+        os.replace(tmp, P)
+    print('[%s] итого: %d из %d записей (без предупреждений служб), режим %s' % (TAG, len(hits), len(ev), mode))

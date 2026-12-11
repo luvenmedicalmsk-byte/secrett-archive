@@ -318,9 +318,10 @@ jobs:
         run: |
           python scripts/index_rules_shadow.py || true
 
-      # DOMAIN_RULES_SHADOW_1012 (10.12.2026, Мия FEED_AUDIT_1012): предлагаемый домен по 5 правилам.
-      # Только журнал [DOMAIN-RULES-SHADOW]. events.json и домены не меняются.
-      - name: Домены - правила 10.12 (Shadow)
+      # DOMAIN_RULES_SHADOW_1012 (10.12.2026, Мия FEED_AUDIT_1012): домен по 5 правилам.
+      # С 11.12.2026 production (DOMAIN_RULES_APPLY_1112): пишет domain в docs/events.json после всех шагов.
+      # Откат: APPLY = False в scripts/domain_rules_shadow.py.
+      - name: Домены - правила 10.12 (production)
         continue-on-error: true
         timeout-minutes: 1
         run: |
