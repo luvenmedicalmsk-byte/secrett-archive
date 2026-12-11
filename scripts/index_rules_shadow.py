@@ -134,6 +134,54 @@ def index_rules(e):
     return out
 
 
+# ───────────────────────── I8 RETRO (shadow) ─────────────────────────
+# I8_RETRO_SHADOW_1112 (11.12.2026, Мия «Да делай»): считается отдельно от index_rules и только пишется в журнал,
+# production-правила I1-I7 не затрагивает. Включение - I8_APPLY = True отдельным коммитом по решению Мии.
+# I8 RETRO (11.12.2026): ретроспективное официальное обновление старого события - не новое бедствие.
+from datetime import date
+
+_MON = {'января': 1, 'февраля': 2, 'марта': 3, 'апреля': 4, 'мая': 5, 'июня': 6, 'июля': 7, 'августа': 8,
+        'сентября': 9, 'октября': 10, 'ноября': 11, 'декабря': 12}
+_DATE_RE = re.compile(r'\b(\d{1,2})\s+(' + '|'.join(_MON) + r')\b(?:\s+(\d{4}))?', re.I)
+_STATUS_RE = re.compile(r'(признал\w*|объявил\w*|объявлен\w*)\W+(?:\S+\W+){0,10}?погибш\w*|'
+                        r'пропавш\w* без вести\W+(?:\S+\W+){0,10}?погибш\w*|'
+                        r'(пересмотр\w*|уточнил\w*|уточнен\w*)\W+(?:\S+\W+){0,4}?(числ\w* )?(жертв|погибш)', re.I)
+_ORIGIN_RE = re.compile(r'(наводнени|землетрясени|оползн|циклон|тайфун|урага|цунами|пожар|катастроф|крушени|обрушени|взрыв)\w*', re.I)
+
+def _ev_date(e):
+    try:
+        y, m, d = (e.get('date') or '')[:10].split('-'); return date(int(y), int(m), int(d))
+    except Exception:
+        return None
+
+def retro_rule(e):
+    """Потолок 65: в заголовке - ссылка на исходное событие старше 30 дней и официальное изменение статуса жертв,
+    или явное признание пропавших погибшими. Индекс 65 и ниже не трогается."""
+    s = int(e.get('severity') or 0)
+    if s <= 65:
+        return None
+    ti = (e.get('title') or '').lower().replace('ё', 'е')
+    ed = _ev_date(e)
+    old_ref = False
+    if ed:
+        for m in _DATE_RE.finditer(ti):
+            try:
+                y = int(m.group(3)) if m.group(3) else ed.year
+                rd = date(y, _MON[m.group(2).lower()], int(m.group(1)))
+                if rd > ed and not m.group(3):
+                    rd = date(ed.year - 1, rd.month, rd.day)
+                if (ed - rd).days > 30:
+                    old_ref = True
+            except Exception:
+                pass
+    status = bool(_STATUS_RE.search(ti))
+    declared = bool(re.search(r'(признал\w*|объявил\w*)\W+(?:\S+\W+){0,6}?погибшими', ti))
+    if declared or (status and (old_ref or 'пропавш' in ti) and _ORIGIN_RE.search(ti)):
+        return ('I8_RETRO', 65, 'ретроспективное официальное обновление по событию старше 30 дней: не новое бедствие')
+    return None
+
+I8_APPLY = False
+
 # ── запуск ──
 # INDEX_RULES_APPLY_1112 (11.12.2026, Мия: «Подтверждаю вывод INDEX_RULES в production»).
 # APPLY=True - индекс записывается в docs/events.json после всех шагов конвейера (снимок стран, GRI и процессы
@@ -163,6 +211,15 @@ if __name__ == '__main__':
         if r:
             hits.append((e, r[0]))
     mode = 'APPLY' if APPLY else 'SHADOW'
+    for e in ev:
+        if e.get('alerts_only') is True or _SRC.search(str(e.get('source', ''))):
+            continue
+        try:
+            rr = retro_rule(e)
+        except Exception as ex:
+            print('[%s] ошибка I8: %s' % (TAG, ex)); continue
+        if rr:
+            print('[%s] SHADOW %s %s -> %s | %s | %s | %s' % (TAG, rr[0], e.get('severity'), rr[1], e.get('domain'), 'лента' if e.get('feed_visible') is not False else 'скрыто', (e.get('title') or '')[:120]))
     if APPLY and len(hits) > MAX_CHANGES:
         print('[%s] ПРЕДОХРАНИТЕЛЬ: %d срабатываний больше %d - запись отменена, только журнал' % (TAG, len(hits), MAX_CHANGES))
         mode = 'SHADOW'
