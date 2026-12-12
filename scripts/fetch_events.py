@@ -24658,8 +24658,12 @@ def fetch_regional():
         # vlast.kz/rss/ (404), inform.kz/ru/rss, informburo.kz/rss и
         # kapital.kz/rss/ (403) убраны. Zakon.kz и Vlast.kz идут через Telegram.
         {"url": "https://tengrinews.kz/news.rss", "source": "Tengri News", "bias": 7},
-        {"url": "https://www.inform.kz/rss/rus.xml", "source": "Kazinform", "bias": 6},
-        {"url": "https://orda.kz/feed/", "source": "Orda.kz", "bias": 7},
+        # KZ_SRC_CLEAN_1212 (12.12.2026, решение Мии): по тени KZ_CAP_SHADOW_1212
+        # лента Kazinform отдаёт записи от 29.04.2024 (адрес не обновляется),
+        # Orda.kz закрылась с 01.09.2026 (последние записи 31.08.2026) - убраны.
+        # Предел 8 записей не поднимается: записи 9-20 Tengri и Kursiv - шум.
+        # {"url": "https://www.inform.kz/rss/rus.xml", "source": "Kazinform", "bias": 6},
+        # {"url": "https://orda.kz/feed/", "source": "Orda.kz", "bias": 7},
         {"url": "https://kursiv.media/feed/", "source": "Kursiv", "bias": 6},
         # Беларусь. BY_SOURCES_1011 (10.11.2026, просьба Мии): прежние адреса
         # reforma.by/rss и spring96.org/rss в sources_health не отдавали ни
@@ -24706,13 +24710,6 @@ def fetch_regional():
     # молчаливым, и мёртвый адрес не отличался от живого, но пустого.
     probe = []
 
-    # KZ_CAP_SHADOW_1212 (12.12.2026, решение Мии): тень повышения предела с 8 до 20
-    # записей для казахстанских RSS-лент. В ленту по-прежнему идут первые 8;
-    # записи 9-20 пишутся только в _regional_probe.json (ключ kz_cap_shadow) для
-    # отчёта: сколько пройдёт фильтры, сколько шума. Production не меняется.
-    KZ_CAP_SHADOW_SRC = {'Tengri News', 'Kazinform', 'Orda.kz', 'Kursiv'}
-    KZ_CAP_SHADOW_LIMIT = 20
-    kz_cap_shadow = []
     for feed in feeds:
         data = None
         for hdrs in ua_list:
@@ -24730,14 +24727,7 @@ def fetch_regional():
                 title = item.findtext('title','').strip()
                 desc = strip_html(item.findtext('description','') or '')[:300]  # L0-fix: strip ДО обрезки (иначе [:300] режет <img> до '>')
                 pub_date = item.findtext('pubDate','') or item.findtext('updated','')
-                if not title: continue
-                if count >= 8:
-                    if feed['source'] in KZ_CAP_SHADOW_SRC and count < KZ_CAP_SHADOW_LIMIT:
-                        kz_cap_shadow.append({'title': title, 'desc': desc,
-                                              'date': parse_date(pub_date), 'source': feed['source'],
-                                              'source_bias': feed['bias'], 'n': count + 1})
-                        count += 1
-                    continue
+                if not title or count >= 8: continue
                 items.append({
                     'title': title,
                     'desc': desc,
@@ -24765,9 +24755,7 @@ def fetch_regional():
             'живых с записями': len(_alive),
             'молчат': len([p for p in probe if p['исход'] == 'не ответил']),
             'ленты': probe,
-            'kz_cap_shadow': {'о чём': 'KZ_CAP_SHADOW_1212: записи 9-20 казахстанских RSS-лент, в ленту не идут',
-                              'записей': len(kz_cap_shadow), 'записи': kz_cap_shadow},
-        }, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+        }, ensure_ascii=False, indent=1), encoding='utf-8')
     except Exception as _re:
         print('  [WARN] regional probe: %s' % str(_re)[:90], file=sys.stderr)
     print(f"  Региональные: {len(items)} событий", file=sys.stderr)
