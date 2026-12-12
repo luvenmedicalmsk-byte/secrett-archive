@@ -41,6 +41,12 @@ def main():
             out['пакеты'][pid] = mod.run(events, fe)
         except Exception as e:
             out['пакеты'][pid] = {'ошибка': str(e)[:300], 'trace': traceback.format_exc()[-800:]}
+    # SHADOW_1212_HISTORY: динамика к прошлому прогону и к базе 13:00 UTC (scripts/shadow_1212/history.py)
+    try:
+        hm = _load(os.path.join(HERE, 'shadow_1212', 'history.py'), 'sh_history')
+        out['история'] = hm.build(out, os.path.join(DOCS, '_shadow_1212.json'))
+    except Exception as e:
+        out['история'] = {'ошибка': str(e)[:300]}
     with open(os.path.join(DOCS, '_shadow_1212.json'), 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1, default=str)
     print('  [SHADOW_1212] пакетов: %d' % len(out['пакеты']), file=sys.stderr)
