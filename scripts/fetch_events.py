@@ -21564,7 +21564,8 @@ KZOFF_LIVE = False
 # 12.12 прогон 07:40: живой и официальный только nationalbankkz (Нацбанк РК). mchs_rk - МЧС
 # Республики Крым, mchskz - спам-канал с утечками учётных данных: убраны немедленно.
 # Остальные адреса не существуют. БНС, АРРФР, МЧС РК, KEGOC - ждут точных адресов от Мии.
-KZOFF_SRC = {'nationalbankkz'}
+# 12.12: МЧС РК - qr_tjm («112 KZ», официальный канал министерства), адрес дала Мия.
+KZOFF_SRC = {'nationalbankkz', 'qr_tjm'}
 _KZOFF_SHADOW = []
 _GOVWARN_REJ = []   # отсечённые посты калининградских каналов - для проверки фильтра
 _GOVWARN_FAKE = re.compile(r'фейк|мошенн|дипфейк|поддельн|фальшив|злоумышленник|ложн\w*\s+(?:информац|сообщен|рассылк|указ|постановлен)|'
@@ -21639,7 +21640,7 @@ def fetch_telegram():
                 # GOVWARN_0812: официальные предупреждения о фейках и мошенниках (shadow, см. GOVWARN_LIVE)
                 'cyberpolice_rus', 'besprozvannih', 'government_kgd',
                 # KZOFF_1212: официальные источники Казахстана (shadow, см. KZOFF_LIVE)
-                'nationalbankkz']
+                'nationalbankkz', 'qr_tjm']
     # 24.10.2026: агитационные каналы отключены — пропаганда и лозунги вместо
     # сигналов («Париж требует голову Макрона», «Эх, барин запретил нам
     # возмущаться»). Откат: TG_AGITPROP_OFF = ().
@@ -21656,7 +21657,7 @@ def fetch_telegram():
                   'alertasdowndetector':'Downdetector','dciber':'Dciber','ctinow':'Cyber Threat','thehackernews':'THN','Cyber_Security_Channel':'Cyber SN','ru_downdetector_su':'Downdetector RU',
                   'cyberpolice_rus':'МВД России',
                   'nationalbank_kz':'Нацбанк РК','nationalbankkz':'Нацбанк РК','statgovkz':'БНС РК','stat_gov_kz':'БНС РК',
-                  'ardfm_kz':'АРРФР','ardfmkz':'АРРФР','mchs_rk':'МЧС РК','mchskz':'МЧС РК','kegoc_kz':'KEGOC','kegockz':'KEGOC','besprozvannih':'Губернатор Калининградской области','government_kgd':'Правительство Калининградской области',
+                  'ardfm_kz':'АРРФР','ardfmkz':'АРРФР','mchs_rk':'МЧС РК','mchskz':'МЧС РК','qr_tjm':'МЧС РК','kegoc_kz':'KEGOC','kegockz':'KEGOC','besprozvannih':'Губернатор Калининградской области','government_kgd':'Правительство Калининградской области',
                   'tengrinews':'Tengri News','zakonkz':'Zakon.kz','ordakz':'Orda.kz','vlastkz':'Vlast.kz','kursivkz':'Kursiv','kazinform_ru':'Kazinform','nashaniva':'Nasha Niva','belsat':'Belsat','viasna96':'Viasna HR'}
     # соц-источники: пропускаем ТОЛЬКО риск-сигналы (пиар/нейтральное отсекаем)
     SOCIAL_SRC = {'minzdrav_ru', 'mintrudrf', 'zdravblog', 'readovkanews', 'bazabazon', 'mash',
