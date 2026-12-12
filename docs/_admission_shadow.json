@@ -1,33 +1,33 @@
 {
-  "generated": "2026-12-12T14:30:05Z",
+  "generated": "2026-12-12T14:51:04Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1021,
-    "UNMATCHED": 418,
-    "DENY_COMMENTARY": 167,
+    "PASS_FACT": 1019,
+    "UNMATCHED": 419,
+    "DENY_COMMENTARY": 168,
     "DENY_BACKGROUND": 11,
     "DENY_FEATURE": 2
   },
   "kpi": {
     "processes_total": 1619,
-    "matched": 1201,
-    "unmatched": 418,
-    "coverage_pct": 74.2,
+    "matched": 1200,
+    "unmatched": 419,
+    "coverage_pct": 74.1,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 85.0,
-    "admission_deny_rate": 15.0,
-    "processes_without_fact": 180,
+    "admission_pass_rate": 84.9,
+    "admission_deny_rate": 15.1,
+    "processes_without_fact": 181,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 331,
-      "sample": 931,
-      "agreement_pct": 85.6,
-      "decision_agreement_pct": 86.0,
+      "processes": 332,
+      "sample": 973,
+      "agreement_pct": 86.2,
+      "decision_agreement_pct": 86.6,
       "critical_errors": 130,
       "truth_ratio_pct": 99.6,
       "error_matrix": {
@@ -39,9 +39,9 @@
     },
     "historical": {
       "processes": 1619,
-      "sample": 2421,
-      "agreement_pct": 86.9,
-      "decision_agreement_pct": 87.2,
+      "sample": 2461,
+      "agreement_pct": 87.1,
+      "decision_agreement_pct": 87.4,
       "critical_errors": 311,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 268,
@@ -55,7 +55,7 @@
       }
     },
     "events_stream": {
-      "sample": 615,
+      "sample": 616,
       "agreement_pct": 89.4,
       "decision_agreement_pct": 89.9,
       "critical_errors": 62,
@@ -77,18 +77,18 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2421,
+    "evidence_sic": 2461,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
       "pass": 196,
-      "unmatched": 64,
+      "unmatched": 65,
       "deny": 27
     },
     "climate": {
-      "pass": 392,
+      "pass": 391,
       "unmatched": 77,
       "deny": 69
     },
@@ -97,15 +97,15 @@
       "unmatched": 58,
       "deny": 27
     },
+    "economy": {
+      "pass": 190,
+      "unmatched": 176,
+      "deny": 42
+    },
     "technology": {
       "pass": 120,
       "unmatched": 43,
       "deny": 16
-    },
-    "economy": {
-      "pass": 191,
-      "unmatched": 176,
-      "deny": 41
     }
   },
   "deny_impact": [
@@ -137,6 +137,21 @@
       },
       "status": "active",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-экономичес-китай-3eea",
+      "title": "Экономический сигнал — Китай",
+      "domain": "economy",
+      "severity": 70,
+      "pressure": 48,
+      "first_seen": "2026-07-05",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "active",
+      "causal_links": 1,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -286,7 +301,7 @@
         "BACKGROUND": 1
       },
       "status": "active",
-      "causal_links": 9,
+      "causal_links": 8,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -993,21 +1008,6 @@
       "status": "fading",
       "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-климатичес-архангел-f823",
-      "title": "Климатический сигнал — Архангельская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-10-04",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
@@ -1023,6 +1023,13 @@
       "signal_id": "clim-климатичес-луганска-e32b",
       "domain": "climate",
       "legacy": 59,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-экономичес-китай-3eea",
+      "domain": "economy",
+      "legacy": 70,
       "shadow": null,
       "delta": null
     },
@@ -1424,19 +1431,12 @@
       "legacy": 77,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "tech-технологич-австрали-6bcd",
-      "domain": "technology",
-      "legacy": 61,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
     "31-50": 97,
-    "51-70": 81,
+    "51-70": 82,
     "71-90": 1,
     "91-100": 0
   }
