@@ -25852,6 +25852,9 @@ def fetch_fao_ffpi():
 # неистёкшим сроком действия (cap:expires). Кэш и отчёт - docs/_ma_carry.json.
 # SHADOW: MA_CARRY_LIVE = False - повтор и перенос только замеряются, лента не меняется.
 MA_CARRY_LIVE = False
+# 12.12.2026, решение Мии «Включай»: повторная загрузка в ленте (прогон 08:00: вернула 8 из 9
+# стран). Перенос из кэша - по-прежнему shadow (MA_CARRY_LIVE). Откат: MA_RETRY_LIVE = False.
+MA_RETRY_LIVE = True
 MA_CARRY_MAX_AGE_H = 24   # старше суток кэш страны не используется, даже без срока действия
 
 
@@ -25885,7 +25888,7 @@ def fetch_meteoalarm():
                 data2 = None
             if data2:
                 _retry_ok.append(cc)
-                if MA_CARRY_LIVE:
+                if MA_RETRY_LIVE or MA_CARRY_LIVE:
                     data = data2
         if not data:
             fail += 1
