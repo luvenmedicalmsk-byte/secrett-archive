@@ -21554,6 +21554,16 @@ GOVWARN_LIVE = False
 GOVWARN_LIVE_SRC = {'cyberpolice_rus'}
 GOVWARN_SRC = {'cyberpolice_rus', 'besprozvannih', 'government_kgd'}
 _GOVWARN_SHADOW = []
+# KZOFF_1212 (12.12.2026, решение Мии): официальные источники Казахстана - Нацбанк, Бюро
+# национальной статистики, АРРФР, МЧС РК, KEGOC. Адреса каналов вероятные (сеть мастерской
+# закрыта, проверить нельзя): несуществующий канал отрабатывает как пустой, живые покажет
+# _tg_debug.json (raw_per_channel). SHADOW: посты, прошедшие обычные фильтры, в ленту НЕ идут,
+# пишутся в _tg_debug.json (ключ kzoff_shadow). Включение в ленту - только по решению Мии,
+# после проверки, что канал действительно официальный.
+KZOFF_LIVE = False
+KZOFF_SRC = {'nationalbank_kz', 'nationalbankkz', 'statgovkz', 'stat_gov_kz', 'ardfm_kz', 'ardfmkz',
+             'mchs_rk', 'mchskz', 'kegoc_kz', 'kegockz'}
+_KZOFF_SHADOW = []
 _GOVWARN_REJ = []   # отсечённые посты калининградских каналов - для проверки фильтра
 _GOVWARN_FAKE = re.compile(r'фейк|мошенн|дипфейк|поддельн|фальшив|злоумышленник|ложн\w*\s+(?:информац|сообщен|рассылк|указ|постановлен)|'
                            r'не\s+соответству\w*\s+действительност|опроверг|дезинформац|провокацион|фишинг|взлом|похищ\w*\s+(?:\w+\s+){0,2}данн|'
@@ -21592,7 +21602,10 @@ def _tg_write_debug(transport, items, error, raw=None):
                'govwarn_shadow': {'live': GOVWARN_LIVE, 'live_src': sorted(GOVWARN_LIVE_SRC), 'passed': len(_GOVWARN_SHADOW),
                                   'по каналам': dict(_C(x['ch'] for x in _GOVWARN_SHADOW)),
                                   'items': [x for c in sorted(GOVWARN_SRC) for x in [y for y in _GOVWARN_SHADOW if y['ch'] == c][:40]],
-                                  'отсечено_калининград': len(_GOVWARN_REJ), 'отсечено_примеры': _GOVWARN_REJ[:80]}}
+                                  'отсечено_калининград': len(_GOVWARN_REJ), 'отсечено_примеры': _GOVWARN_REJ[:80]},
+               'kzoff_shadow': {'live': KZOFF_LIVE, 'passed': len(_KZOFF_SHADOW),
+                                'по каналам': dict(_C(x['ch'] for x in _KZOFF_SHADOW)),
+                                'items': [x for c in sorted(KZOFF_SRC) for x in [y for y in _KZOFF_SHADOW if y['ch'] == c][:40]]}}
         _j.dump(dbg, open('docs/_tg_debug.json','w'), ensure_ascii=False, indent=2)
     except Exception:
         pass
@@ -21622,7 +21635,10 @@ def fetch_telegram():
                 # Telegram. Адреса вероятные, несуществующий канал пуст, журнал покажет.
                 'nashaniva', 'belsat', 'viasna96',
                 # GOVWARN_0812: официальные предупреждения о фейках и мошенниках (shadow, см. GOVWARN_LIVE)
-                'cyberpolice_rus', 'besprozvannih', 'government_kgd']
+                'cyberpolice_rus', 'besprozvannih', 'government_kgd',
+                # KZOFF_1212: официальные источники Казахстана (shadow, см. KZOFF_LIVE)
+                'nationalbank_kz', 'nationalbankkz', 'statgovkz', 'stat_gov_kz', 'ardfm_kz', 'ardfmkz',
+                'mchs_rk', 'mchskz', 'kegoc_kz', 'kegockz']
     # 24.10.2026: агитационные каналы отключены — пропаганда и лозунги вместо
     # сигналов («Париж требует голову Макрона», «Эх, барин запретил нам
     # возмущаться»). Откат: TG_AGITPROP_OFF = ().
@@ -21637,7 +21653,9 @@ def fetch_telegram():
                   'f6_cybersecurity':'Cybersecurity','SecLabNews':'Lab News','Social_engineering':'Engineering',
                   'Russian_OSINT':'R Osint','alexmakus':'Cybersec','xakep_ru':'Xakep IT','sterngang':'Data D','Ateobreaking':'A breaking',
                   'alertasdowndetector':'Downdetector','dciber':'Dciber','ctinow':'Cyber Threat','thehackernews':'THN','Cyber_Security_Channel':'Cyber SN','ru_downdetector_su':'Downdetector RU',
-                  'cyberpolice_rus':'МВД России','besprozvannih':'Губернатор Калининградской области','government_kgd':'Правительство Калининградской области',
+                  'cyberpolice_rus':'МВД России',
+                  'nationalbank_kz':'Нацбанк РК','nationalbankkz':'Нацбанк РК','statgovkz':'БНС РК','stat_gov_kz':'БНС РК',
+                  'ardfm_kz':'АРРФР','ardfmkz':'АРРФР','mchs_rk':'МЧС РК','mchskz':'МЧС РК','kegoc_kz':'KEGOC','kegockz':'KEGOC','besprozvannih':'Губернатор Калининградской области','government_kgd':'Правительство Калининградской области',
                   'tengrinews':'Tengri News','zakonkz':'Zakon.kz','ordakz':'Orda.kz','vlastkz':'Vlast.kz','kursivkz':'Kursiv','kazinform_ru':'Kazinform','nashaniva':'Nasha Niva','belsat':'Belsat','viasna96':'Viasna HR'}
     # соц-источники: пропускаем ТОЛЬКО риск-сигналы (пиар/нейтральное отсекаем)
     SOCIAL_SRC = {'minzdrav_ru', 'mintrudrf', 'zdravblog', 'readovkanews', 'bazabazon', 'mash',
@@ -22005,6 +22023,10 @@ def fetch_telegram():
         if ch in GOVWARN_SRC and not (GOVWARN_LIVE or ch in GOVWARN_LIVE_SRC):
             _GOVWARN_SHADOW.append({'ch': ch, 'date': _out['date'], 'domain': _d, 'title': _out['title']})
             _prej(ch, 'govwarn_shadow')
+            return None
+        if ch in KZOFF_SRC and not KZOFF_LIVE:
+            _KZOFF_SHADOW.append({'ch': ch, 'date': _out['date'], 'domain': _d, 'title': _out['title']})
+            _prej(ch, 'kzoff_shadow')
             return None
         return _out
 
