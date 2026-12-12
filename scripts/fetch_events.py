@@ -21561,8 +21561,10 @@ _GOVWARN_SHADOW = []
 # пишутся в _tg_debug.json (ключ kzoff_shadow). Включение в ленту - только по решению Мии,
 # после проверки, что канал действительно официальный.
 KZOFF_LIVE = False
-KZOFF_SRC = {'nationalbank_kz', 'nationalbankkz', 'statgovkz', 'stat_gov_kz', 'ardfm_kz', 'ardfmkz',
-             'mchs_rk', 'mchskz', 'kegoc_kz', 'kegockz'}
+# 12.12 прогон 07:40: живой и официальный только nationalbankkz (Нацбанк РК). mchs_rk - МЧС
+# Республики Крым, mchskz - спам-канал с утечками учётных данных: убраны немедленно.
+# Остальные адреса не существуют. БНС, АРРФР, МЧС РК, KEGOC - ждут точных адресов от Мии.
+KZOFF_SRC = {'nationalbankkz'}
 _KZOFF_SHADOW = []
 _GOVWARN_REJ = []   # отсечённые посты калининградских каналов - для проверки фильтра
 _GOVWARN_FAKE = re.compile(r'фейк|мошенн|дипфейк|поддельн|фальшив|злоумышленник|ложн\w*\s+(?:информац|сообщен|рассылк|указ|постановлен)|'
@@ -21637,8 +21639,7 @@ def fetch_telegram():
                 # GOVWARN_0812: официальные предупреждения о фейках и мошенниках (shadow, см. GOVWARN_LIVE)
                 'cyberpolice_rus', 'besprozvannih', 'government_kgd',
                 # KZOFF_1212: официальные источники Казахстана (shadow, см. KZOFF_LIVE)
-                'nationalbank_kz', 'nationalbankkz', 'statgovkz', 'stat_gov_kz', 'ardfm_kz', 'ardfmkz',
-                'mchs_rk', 'mchskz', 'kegoc_kz', 'kegockz']
+                'nationalbankkz']
     # 24.10.2026: агитационные каналы отключены — пропаганда и лозунги вместо
     # сигналов («Париж требует голову Макрона», «Эх, барин запретил нам
     # возмущаться»). Откат: TG_AGITPROP_OFF = ().
