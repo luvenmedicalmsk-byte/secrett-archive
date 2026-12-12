@@ -327,6 +327,14 @@ jobs:
         run: |
           python scripts/domain_rules_shadow.py || true
 
+      # SHADOW_1212_PIPELINE (12.12.2026, Мия FEED_AUDIT_1212_DAY): shadow-пакеты по готовому events.json.
+      # Только отчёт docs/_shadow_1212.json, лента не меняется. Пакеты: scripts/shadow_1212/pipeline/*.py
+      - name: Shadow-пакеты 12.12 (Shadow)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          python scripts/shadow_1212_pipeline.py || true
+
       # Мини-разборы зон риска. Отдельный шаг: скрипту нужен ADMIN_KEY
       # для чтения зон с visibility signal_pro из KV. Внутри чужого шага
       # переменная недоступна — она объявлена в его собственном env.
@@ -541,6 +549,7 @@ jobs:
           _add docs/_post_limits.json    # кого убрали лимиты отображения, по источнику
           _add docs/_regional_probe.json # исход каждой ленты регионального фетчера
           _add docs/_ma_carry.json       # MA_CARRY_1212: кэш MeteoAlarm по странам и замер переноса
+          _add docs/_shadow_1212.json    # SHADOW_1212: отчёт shadow-пакетов FEED_AUDIT_1212_DAY
           _add docs/_mgm_probe.json      # разведка ответа метеослужбы Турции
           # История снимков между прогонами. Без неё history_map пуст, trend_direction
           # у всех событий "new", и 55 из 100 очков escalation_score недостижимы.
