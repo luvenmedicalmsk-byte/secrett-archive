@@ -24917,7 +24917,7 @@ def _ma_areas_text(g):
     return 'Районы: ' + ', '.join(areas) + (' и ещё %d' % more if more > 0 else '')
 
 
-def _ma_parse(xml_text, cc, country_name, lat, lng):
+def _ma_parse(xml_text, cc, country_name, lat, lng, exp_out=None):
     """Разбор страновой Atom-ленты MeteoAlarm. Красный, оранжевый и жёлтый.
 
     Записи сводятся по паре страна-явление. Причина замерена на боевом срезе:
@@ -24952,6 +24952,13 @@ def _ma_parse(xml_text, cc, country_name, lat, lng):
         title = (entry.findtext(ns + 'title') or '').strip()
         upd = (entry.findtext(ns + 'updated') or '')[:10]
         g = groups.setdefault(kind, {'level': level, 'n': 0, 'date': '', 'areas': []})
+        # MA_CARRY_1212: срок действия (cap:expires) - только для кэша, в карточку не идёт.
+        _exp = ''
+        for _t in entry.iter():
+            if str(_t.tag).endswith('}expires') and _t.text:
+                _exp = _t.text.strip()
+        if _exp and _exp > g.get('_exp', ''):
+            g['_exp'] = _exp
         g['n'] += 1
         _rank = {'yellow': 1, 'orange': 2, 'red': 3}
         if _rank[level] > _rank[g['level']]:
@@ -25021,6 +25028,8 @@ def _ma_parse(xml_text, cc, country_name, lat, lng):
                       'place': _place, 'service': 'MeteoAlarm', 'areas': _areas[:40],
                       'areas_raw': (g.get('areas_raw') or [])[:5]},
         })
+        if exp_out is not None:
+            exp_out[out[-1]['title']] = g.get('_exp', '')
     return out
 
 
@@ -25834,24 +25843,89 @@ def fetch_fao_ffpi():
     }]
 
 
+# MA_CARRY_1212 (12.12.2026, решение Мии «Да сделай»). С 11.12 ~10:00 UTC часть страновых
+# лент MeteoAlarm не загружается с серверов GitHub: страны мигают между прогонами
+# (Германия есть в 06:46 и пропадает в 07:27), на карте 5-56 предупреждений вместо ~60.
+# Исправление: (1) повторная загрузка неудачной страны после паузы; (2) если страна всё
+# равно не загрузилась - её предупреждения из прошлого удачного прогона, только с
+# неистёкшим сроком действия (cap:expires). Кэш и отчёт - docs/_ma_carry.json.
+# SHADOW: MA_CARRY_LIVE = False - повтор и перенос только замеряются, лента не меняется.
+MA_CARRY_LIVE = False
+MA_CARRY_MAX_AGE_H = 24   # старше суток кэш страны не используется, даже без срока действия
+
+
 def fetch_meteoalarm():
     """Официальные предупреждения европейских метеослужб. Красный, оранжевый, жёлтый."""
     if not METEOALARM:
         return []
     items, ok, fail = [], 0, 0
+    _now = datetime.now(timezone.utc)
+    _cpath = OUTPUT_PATH.parent / '_ma_carry.json'
+    try:
+        _cache = json.loads(_cpath.read_text(encoding='utf-8')).get('cache', {})
+    except Exception:
+        _cache = {}
+    _failed, _retry_ok, _carried, _stale = [], [], [], 0
+    _n_retry = 0
     for slug, cc, name, la, lo in _MA_COUNTRIES:
         url = 'https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-' + slug
         try:
             data = fetch_url(url)
         except Exception:
             data = None
+        if not data and _n_retry < 12:
+            # Повтор: fetch_url кэширует и отказ, поэтому адрес с меткой повтора.
+            # Не больше 12 повторов за прогон, чтобы не затягивать прогон.
+            _n_retry += 1
+            time.sleep(1)
+            try:
+                data2 = fetch_url(url + '?r=1')
+            except Exception:
+                data2 = None
+            if data2:
+                _retry_ok.append(cc)
+                if MA_CARRY_LIVE:
+                    data = data2
         if not data:
             fail += 1
+            _failed.append(cc)
+            _c = _cache.get(cc) or {}
+            try:
+                _age_h = (_now - datetime.fromisoformat(_c.get('ok_at'))).total_seconds() / 3600
+            except Exception:
+                _age_h = 1e9
+            for _it in (_c.get('items') or []):
+                _ex = (_c.get('expires') or {}).get(_it.get('title'), '')
+                try:
+                    _alive = bool(_ex) and datetime.fromisoformat(_ex.replace('Z', '+00:00')) > _now
+                except Exception:
+                    _alive = False
+                if _alive and _age_h <= MA_CARRY_MAX_AGE_H:
+                    _carried.append({'cc': cc, 'title': _it.get('title'), 'expires': _ex,
+                                     'возраст_ч': round(_age_h, 1)})
+                    if MA_CARRY_LIVE:
+                        items.append(_it)
+                else:
+                    _stale += 1
             continue
+        _exp = {}
         got = _ma_parse(data if isinstance(data, str) else data.decode('utf-8', 'ignore'),
-                        cc, name, la, lo)
+                        cc, name, la, lo, exp_out=_exp)
         ok += 1
         items.extend(got)
+        _cache[cc] = {'ok_at': _now.isoformat(), 'items': got, 'expires': _exp}
+    try:
+        _cpath.write_text(json.dumps({
+            'дата': _now.isoformat(),
+            'о чём': 'MA_CARRY_1212: кэш последних удачных загрузок MeteoAlarm по странам и замер переноса',
+            'live': MA_CARRY_LIVE,
+            'стран': len(_MA_COUNTRIES), 'загружено': ok, 'не загружено': len(_failed),
+            'не загружены': _failed, 'повтор помог': _retry_ok,
+            'перенесено бы': len(_carried), 'перенос': _carried, 'отброшено просроченных': _stale,
+            'cache': _cache,
+        }, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
+    except Exception as _ce:
+        print('  [WARN] MA_CARRY: %s' % str(_ce)[:90], file=sys.stderr)
     print('  MeteoAlarm: %d предупреждений, лент прочитано %d, недоступно %d'
           % (len(items), ok, fail), file=sys.stderr)
     return items
