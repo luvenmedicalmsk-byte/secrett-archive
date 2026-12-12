@@ -25861,6 +25861,32 @@ MA_RETRY_LIVE = True
 MA_CARRY_MAX_AGE_H = 24   # старше суток кэш страны не используется, даже без срока действия
 
 
+def _ma_diag_fetch(url, timeout=12):
+    """METEOALARM_DIAGNOSTIC_1212: та же повторная загрузка (2 попытки, таймаут 12 с, тот же
+    User-Agent, что у fetch_url), но с записью исхода каждой попытки: код HTTP, тип ошибки,
+    время, размер ответа. Механизм переноса не меняется."""
+    tries = []
+    for attempt in range(2):
+        t0 = time.time()
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = r.read().decode('utf-8', errors='ignore')
+            tries.append({'исход': 'ok', 'код': 200, 'сек': round(time.time() - t0, 1), 'байт': len(body)})
+            return body, tries
+        except urllib.error.HTTPError as e:
+            tries.append({'исход': 'http', 'код': e.code, 'сек': round(time.time() - t0, 1),
+                          'retry_after': (e.headers.get('Retry-After') if e.headers else None)})
+            if e.code in (429, 503, 502):
+                time.sleep(3)
+                continue
+            break
+        except Exception as e:
+            tries.append({'исход': type(e).__name__, 'ошибка': str(e)[:80], 'сек': round(time.time() - t0, 1)})
+            time.sleep(2)
+    return None, tries
+
+
 def fetch_meteoalarm():
     """Официальные предупреждения европейских метеослужб. Красный, оранжевый, жёлтый."""
     if not METEOALARM:
@@ -25874,6 +25900,7 @@ def fetch_meteoalarm():
         _cache = {}
     _failed, _retry_ok, _carried, _stale = [], [], [], 0
     _n_retry = 0
+    _diag = {}
     for slug, cc, name, la, lo in _MA_COUNTRIES:
         url = 'https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-' + slug
         try:
@@ -25886,9 +25913,10 @@ def fetch_meteoalarm():
             _n_retry += 1
             time.sleep(1)
             try:
-                data2 = fetch_url(url + '?r=1')
-            except Exception:
-                data2 = None
+                data2, _tries = _ma_diag_fetch(url + '?r=1')
+            except Exception as _de:
+                data2, _tries = None, [{'исход': 'exception', 'ошибка': str(_de)[:80]}]
+            _diag[cc] = _tries
             if data2:
                 _retry_ok.append(cc)
                 if MA_RETRY_LIVE or MA_CARRY_LIVE:
@@ -25929,6 +25957,7 @@ def fetch_meteoalarm():
             'стран': len(_MA_COUNTRIES), 'загружено': ok, 'не загружено': len(_failed),
             'не загружены': _failed, 'повтор помог': _retry_ok,
             'перенесено бы': len(_carried), 'перенос': _carried, 'отброшено просроченных': _stale,
+            'диагностика повтора': _diag,
             'cache': _cache,
         }, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
     except Exception as _ce:
