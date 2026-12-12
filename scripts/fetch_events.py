@@ -24706,6 +24706,13 @@ def fetch_regional():
     # молчаливым, и мёртвый адрес не отличался от живого, но пустого.
     probe = []
 
+    # KZ_CAP_SHADOW_1212 (12.12.2026, решение Мии): тень повышения предела с 8 до 20
+    # записей для казахстанских RSS-лент. В ленту по-прежнему идут первые 8;
+    # записи 9-20 пишутся только в _regional_probe.json (ключ kz_cap_shadow) для
+    # отчёта: сколько пройдёт фильтры, сколько шума. Production не меняется.
+    KZ_CAP_SHADOW_SRC = {'Tengri News', 'Kazinform', 'Orda.kz', 'Kursiv'}
+    KZ_CAP_SHADOW_LIMIT = 20
+    kz_cap_shadow = []
     for feed in feeds:
         data = None
         for hdrs in ua_list:
@@ -24723,7 +24730,14 @@ def fetch_regional():
                 title = item.findtext('title','').strip()
                 desc = strip_html(item.findtext('description','') or '')[:300]  # L0-fix: strip ДО обрезки (иначе [:300] режет <img> до '>')
                 pub_date = item.findtext('pubDate','') or item.findtext('updated','')
-                if not title or count >= 8: continue
+                if not title: continue
+                if count >= 8:
+                    if feed['source'] in KZ_CAP_SHADOW_SRC and count < KZ_CAP_SHADOW_LIMIT:
+                        kz_cap_shadow.append({'title': title, 'desc': desc,
+                                              'date': parse_date(pub_date), 'source': feed['source'],
+                                              'source_bias': feed['bias'], 'n': count + 1})
+                        count += 1
+                    continue
                 items.append({
                     'title': title,
                     'desc': desc,
@@ -24751,7 +24765,9 @@ def fetch_regional():
             'живых с записями': len(_alive),
             'молчат': len([p for p in probe if p['исход'] == 'не ответил']),
             'ленты': probe,
-        }, ensure_ascii=False, indent=1), encoding='utf-8')
+            'kz_cap_shadow': {'о чём': 'KZ_CAP_SHADOW_1212: записи 9-20 казахстанских RSS-лент, в ленту не идут',
+                              'записей': len(kz_cap_shadow), 'записи': kz_cap_shadow},
+        }, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
     except Exception as _re:
         print('  [WARN] regional probe: %s' % str(_re)[:90], file=sys.stderr)
     print(f"  Региональные: {len(items)} событий", file=sys.stderr)
