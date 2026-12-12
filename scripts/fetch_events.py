@@ -25949,6 +25949,12 @@ def fetch_meteoalarm():
         ok += 1
         items.extend(got)
         _cache[cc] = {'ok_at': _now.isoformat(), 'items': got, 'expires': _exp}
+    _ages = {}
+    for _cc0, _c0 in _cache.items():
+        try:
+            _ages[_cc0] = round((_now - datetime.fromisoformat(_c0.get('ok_at'))).total_seconds() / 3600, 1)
+        except Exception:
+            _ages[_cc0] = None
     try:
         _cpath.write_text(json.dumps({
             'дата': _now.isoformat(),
@@ -25958,6 +25964,11 @@ def fetch_meteoalarm():
             'не загружены': _failed, 'повтор помог': _retry_ok,
             'перенесено бы': len(_carried), 'перенос': _carried, 'отброшено просроченных': _stale,
             'диагностика повтора': _diag,
+            # MA_AGE_MONITOR_1212 (решение Мии): возраст последней успешной загрузки по странам и
+            # сигнал приближения к 24-часовой границе переноса. Перенос и срок не меняются.
+            'возраст по странам, ч': _ages,
+            'подходят к 24 ч (18 ч и больше)': sorted(c for c, a in _ages.items() if a is not None and 18 <= a < MA_CARRY_MAX_AGE_H),
+            'старше 24 ч, перенос не используется': sorted(c for c, a in _ages.items() if a is not None and a >= MA_CARRY_MAX_AGE_H),
             'cache': _cache,
         }, ensure_ascii=False, indent=1, default=str), encoding='utf-8')
     except Exception as _ce:
