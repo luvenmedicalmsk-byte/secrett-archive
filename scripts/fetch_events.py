@@ -22441,7 +22441,7 @@ def fetch_russia_climate():
         # Русская служба Би-би-си -- климат и катастрофы
         {"url": "https://feeds.bbci.co.uk/russian/rss.xml", "source": "BBC Россия", "bias": 6},
         # RFE/RL по России
-        {"url": "https://www.rferl.org/api/zjrqovec-q_", "source": "RFE/RL", "bias": 6},
+        # {"url": "https://www.rferl.org/api/zjrqovec-q_", "source": "RFE/RL", "bias": 6},  # BLOCKED SRC_CLEAN_1212: Радио Свобода в списке исключённых источников
         # Meduza -- новости из России
         # {"url": "https://meduza.io/rss/all", "source": "Meduza", "bias": 7},  # BLOCKED: анти-канал (редакционный source-блок)
     ]
@@ -24679,8 +24679,11 @@ def fetch_regional():
         {"url": "https://euobserver.com/feed/", "source": "EUobserver", "bias": 7},
         {"url": "https://www.politico.eu/feed/", "source": "Politico EU", "bias": 7},
         # Центральная Азия
-        {"url": "https://eurasianet.org/feed", "source": "Eurasianet", "bias": 8},
-        {"url": "https://www.rferl.org/api/zqpmoruj-q_", "source": "RFE/RL Central Asia", "bias": 7},
+        # SRC_CLEAN_1212 (12.12.2026, решение Мии): Eurasianet не отвечает с 06.12
+        # (_regional_probe: «не ответил», 0 записей) - убран, вернуть с рабочим адресом.
+        # RFE/RL Central Asia - Радио Свобода, источник из списка исключённых.
+        # {"url": "https://eurasianet.org/feed", "source": "Eurasianet", "bias": 8},
+        # {"url": "https://www.rferl.org/api/zqpmoruj-q_", "source": "RFE/RL Central Asia", "bias": 7},  # BLOCKED
     ]
     # РОТАЦИЯ USER-AGENT (28.09.2026). Этот фетчер делал ОДИН запрос с
     # заголовком по умолчанию и при отказе молча сдавался, тогда как
@@ -25895,7 +25898,7 @@ def fetch_europe_latam():
         {"url": "https://www.thelocal.dk/feed.php", "source": "The Local Denmark", "bias": 6},
         {"url": "https://www.thelocal.fi/feed.php", "source": "The Local Finland", "bias": 6},
         {"url": "https://www.irishtimes.com/cmlink/news-world-1.1319492", "source": "Irish Times", "bias": 6},
-        {"url": "https://www.rferl.org/api/zrqpkuvt-q_", "source": "RFE/RL Balkans", "bias": 7},
+        # {"url": "https://www.rferl.org/api/zrqpkuvt-q_", "source": "RFE/RL Balkans", "bias": 7},  # BLOCKED SRC_CLEAN_1212: Радио Свобода в списке исключённых источников
         # Португалия
         {"url": "https://www.theportugalnews.com/rss", "source": "Portugal News", "bias": 6},
         {"url": "https://www.portugalresident.com/feed/", "source": "Portugal Resident", "bias": 6},
