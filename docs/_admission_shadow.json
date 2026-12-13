@@ -1,53 +1,53 @@
 {
-  "generated": "2026-12-13T04:48:05Z",
+  "generated": "2026-12-13T05:11:19Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 1011,
-    "UNMATCHED": 422,
+    "PASS_FACT": 1016,
+    "UNMATCHED": 418,
     "DENY_COMMENTARY": 167,
-    "DENY_BACKGROUND": 13,
+    "DENY_BACKGROUND": 14,
     "DENY_FEATURE": 2
   },
   "kpi": {
-    "processes_total": 1615,
-    "matched": 1193,
-    "unmatched": 422,
-    "coverage_pct": 73.9,
+    "processes_total": 1617,
+    "matched": 1199,
+    "unmatched": 418,
+    "coverage_pct": 74.1,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 84.7,
     "admission_deny_rate": 15.3,
-    "processes_without_fact": 182,
+    "processes_without_fact": 183,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 320,
-      "sample": 950,
-      "agreement_pct": 86.5,
-      "decision_agreement_pct": 86.9,
+      "processes": 330,
+      "sample": 936,
+      "agreement_pct": 86.2,
+      "decision_agreement_pct": 86.8,
       "critical_errors": 124,
       "truth_ratio_pct": 99.6,
       "error_matrix": {
         "BACKGROUND→FACT_EVENT": 13,
+        "COMMENTARY→FACT_EVENT": 6,
         "FACT_EVENT→COMMENTARY": 105,
-        "BACKGROUND→COMMENTARY": 4,
-        "COMMENTARY→FACT_EVENT": 6
+        "BACKGROUND→COMMENTARY": 5
       }
     },
     "historical": {
-      "processes": 1615,
-      "sample": 2411,
-      "agreement_pct": 87.0,
-      "decision_agreement_pct": 87.3,
+      "processes": 1617,
+      "sample": 2394,
+      "agreement_pct": 86.9,
+      "decision_agreement_pct": 87.2,
       "critical_errors": 306,
       "error_matrix": {
-        "BACKGROUND→FACT_EVENT": 18,
         "FACT_EVENT→COMMENTARY": 258,
-        "BACKGROUND→COMMENTARY": 6,
+        "BACKGROUND→FACT_EVENT": 18,
         "COMMENTARY→FACT_EVENT": 26,
+        "BACKGROUND→COMMENTARY": 7,
         "FACT_EVENT→REPORT": 1,
         "FACT_EVENT→BACKGROUND": 2,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
@@ -55,18 +55,18 @@
       }
     },
     "events_stream": {
-      "sample": 598,
-      "agreement_pct": 88.5,
+      "sample": 593,
+      "agreement_pct": 88.4,
       "decision_agreement_pct": 89.0,
-      "critical_errors": 66,
+      "critical_errors": 65,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 53,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
-        "BACKGROUND→FACT_EVENT": 10,
+        "BACKGROUND→FACT_EVENT": 9,
         "STATE_CONFIRMATION→COMMENTARY": 1,
         "COMMENTARY→FEATURE": 1,
         "COMMENTARY→FACT_EVENT": 2,
-        "BACKGROUND→COMMENTARY": 1
+        "BACKGROUND→COMMENTARY": 2
       }
     },
     "gate": {
@@ -77,35 +77,35 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2411,
+    "evidence_sic": 2394,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
       "pass": 197,
-      "unmatched": 62,
+      "unmatched": 63,
       "deny": 27
     },
     "climate": {
       "pass": 389,
-      "unmatched": 73,
+      "unmatched": 74,
       "deny": 73
     },
-    "social": {
-      "pass": 123,
-      "unmatched": 59,
-      "deny": 26
+    "technology": {
+      "pass": 122,
+      "unmatched": 39,
+      "deny": 18
     },
     "economy": {
       "pass": 185,
       "unmatched": 183,
       "deny": 39
     },
-    "technology": {
-      "pass": 117,
-      "unmatched": 45,
-      "deny": 17
+    "social": {
+      "pass": 123,
+      "unmatched": 59,
+      "deny": 26
     }
   },
   "deny_impact": [
@@ -1020,6 +1020,13 @@
       "delta": null
     },
     {
+      "signal_id": "tech-уязвимость-глобальн-d798",
+      "domain": "technology",
+      "legacy": 52,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "clim-наводнение-амурская-df7e",
       "domain": "climate",
       "legacy": 70,
@@ -1424,19 +1431,12 @@
       "legacy": 45,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "geop-военныеуда-китай-d3fb",
-      "domain": "geopolitics",
-      "legacy": 42,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
     "31-50": 96,
-    "51-70": 83,
+    "51-70": 84,
     "71-90": 2,
     "91-100": 0
   }
