@@ -8,7 +8,8 @@
 Понятия разделены: company_country - страна регистрации/штаб-квартиры компании из словаря ниже;
 event_country - страна, где произошло событие (как сейчас в карточке). Для новости о шведской компании
 company_country = SE, а event_country может быть другой (продажи в Китае -> CN допустимо как рынок события).
-Контрольный случай - «Volvo переживает серьёзный кризис…» (CN)."""
+Контрольный случай - «Volvo переживает серьёзный кризис…» (CN).
+Три понятия не подменяют друг друга (Мия, 13.12 вечер): company_country, event_country, source_country."""
 import re
 
 COMPANIES = {
@@ -46,6 +47,8 @@ def run(events, fe):
         adj = [m.group(0) for m in ADJ.finditer(t + ' ' + (e.get('summary') or '')[:300])]
         rows.append({'id': e.get('id'), 'title': t[:140], 'видима': bool(e.get('feed_visible')),
                      'компания': name, 'company_country': ccc, 'event_country': ev_cc,
+                     'source_country': None, 'источник': e.get('source'),
+                     'примечание_source_country': 'в карточке нет поля страны источника; заводить только если оно нужно системе (решение Мии)',
                      'конфликт': bool(ev_cc and ev_cc != ccc),
                      'этап': gd.get('source'), 'почему': gd.get('why_primary'), 'точность': gd.get('precision'),
                      'рассмотрены': gd.get('considered'), 'отклонены': gd.get('rejected'),
