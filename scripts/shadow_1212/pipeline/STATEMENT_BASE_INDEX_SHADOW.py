@@ -81,6 +81,24 @@ def classify(e):
     return 'S3'
 
 
+def _ablation(fe, e, full):
+    """Вклад каждого предложения текста в оценку: оценка без этого предложения. Падение = предложение поднимало базу.
+    Числа и слова тяжести предложения выписываются, чтобы было видно, какие формулировки сводки дали прибавку."""
+    t, s = e.get('title') or '', e.get('summary') or ''
+    sents = [x.strip() for x in re.split(r'(?<=[.!?])\s+', s) if x.strip()]
+    out = []
+    for i, x in enumerate(sents[:12]):
+        rest = ' '.join(sents[:i] + sents[i + 1:])
+        try:
+            v = fe.estimate_severity(t, rest, e.get('source_bias') or 0, e.get('source_weight') or 1.0)
+        except Exception:
+            continue
+        if isinstance(full, (int, float)) and isinstance(v, (int, float)) and full - v > 0:
+            out.append({'предложение': x[:160], 'без_него': v, 'вклад': full - v,
+                        'числа': re.findall(r'\d[\d\s.,]*\d|\d', x)[:6], 'слова_тяжести': _hits(fe, x)})
+    return sorted(out, key=lambda r: -r['вклад'])
+
+
 def run(events, fe):
     rows = []
     for e in events:
@@ -107,6 +125,7 @@ def run(events, fe):
                      'оценка_по_заголовку': est_t, 'оценка_по_полному_тексту': est_f,
                      'слова_тяжести_в_заголовке': _hits(fe, t), 'слова_тяжести_в_тексте': _hits(fe, s),
                      'метрики_текста': {k: v for k, v in (mx or {}).items() if v},
+                     'вклад_предложений': _ablation(fe, e, est_f),
                      'вывод': ('база поднята текстом сводки: по заголовку %s, по полному тексту %s' % (est_t, est_f))
                               if isinstance(est_t, (int, float)) and isinstance(est_f, (int, float)) and est_f - est_t >= 10 else None,
                      'индекс_не_меняется': True})
