@@ -94,7 +94,16 @@ def run(events, fe):
         claimant_cc = {p[1] for p in parties}
         geo_from_claimant = bool(cc and cc in claimant_cc and
                                  (e.get('geo_decision') or {}).get('precision') in ('single_mention', 'centroid', 'none', None))
+        try:
+            from geo_contract_v2 import resolve_geo_v2 as _rg
+            _g = _rg(e.get('title') or '', '', domain=e.get('domain'))
+            place_cc, place = _g.country, _g.region
+        except Exception:
+            place_cc, place = None, None
         rows.append({'id': e.get('id'), 'title': (e.get('title') or '')[:140], 'индекс': e.get('severity'),
+                     'страна_заявителя': sorted(c for c in claimant_cc if c), 'место_по_заголовку': place,
+                     'страна_места_по_заголовку': place_cc,
+                     'страна_карточки_равна_заявителю_а_место_другое': bool(cc and cc in claimant_cc and place_cc and place_cc != cc),
                      'статус': st, 'заявитель': [p[0] for p in parties], 'источники_сюжета': sorted(s for s in srcs if s),
                      'карточек_сюжета': len(cluster), 'страна': cc,
                      'страна_может_быть_по_заявителю': geo_from_claimant,
@@ -102,5 +111,6 @@ def run(events, fe):
     ctrl = next((r for r in rows if 'танкер' in r['title'] and 'Ормуз' in r['title']), 'нет в срезе')
     return {'видимых_геополитика': len(vis), 'по_статусам': cnt, 'карточек_в_отчёте': len(rows),
             'страна_может_быть_по_заявителю': sum(1 for r in rows if r['страна_может_быть_по_заявителю']),
+            'страна_равна_заявителю_а_место_другое': sum(1 for r in rows if r['страна_карточки_равна_заявителю_а_место_другое']),
             'контроль_КСИР_танкеры': ctrl,
             'карточки': sorted(rows, key=lambda r: -(r['индекс'] or 0))}
