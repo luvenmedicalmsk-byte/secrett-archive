@@ -2423,6 +2423,8 @@ _SEV_DEDUP_RULES = ('sev_post_hyg_0511', 'scale_revert', 'retro_damage_cap')
 _SEV_DEDUP_SKIP = [0]
 _SEV_DEDUP_TAIL = [0]
 _SEV_DEDUP_LAST = {}   # id(события) -> последний пропущенный шаг; в событие не пишется
+_SEV_DEDUP_SEQ = {}    # id(события) -> (число подавленных шагов, to последнего); читает E1 (_sev_trace_wrap)
+_SEV_TRACE_DEDUP_EXPECTED = [0]   # E1: изменений, объяснённых намеренным подавлением SEV_TRACE_DEDUP
 
 
 def _sev_log(e, rule, before, after, why, kind='cap'):
@@ -2442,6 +2444,7 @@ def _sev_log(e, rule, before, after, why, kind='cap'):
             # индекс не меняется. Последний пропущенный шаг запоминается: если журнал иначе закончился бы
             # на чужом шаге, _sev_finalize допишет его в конец, чтобы итог журнала совпадал с индексом.
             _SEV_DEDUP_SKIP[0] += 1
+            _SEV_DEDUP_SEQ[id(e)] = (_SEV_DEDUP_SEQ.get(id(e), (0, None))[0] + 1, after)   # для E1: шаг подавлен намеренно
             _SEV_DEDUP_LAST[id(e)] = {'rule': rule, 'from': before, 'to': after}
             return after
         if SEV_TRACE_DEDUP_1312:
@@ -38673,11 +38676,13 @@ def _sev_trace_wrap(fn, name):
         if evs is None:
             return fn(*a, **k)
         before = {}
+        _dq_before = {}
         try:
             for e in evs:
                 if isinstance(e, dict) and e.get('id') is not None:
                     before[e['id']] = (e.get('severity'), len((e.get('severity_decision') or {}).get('applied') or []),
                                        {m: e.get(m) for m in _SEV_TRACE_MARKS})
+                    _dq_before[e['id']] = _SEV_DEDUP_SEQ.get(id(e), (0, None))[0]
         except Exception:
             before = {}
         r = fn(*a, **k)
@@ -38696,6 +38701,14 @@ def _sev_trace_wrap(fn, name):
                 ap = (e.get('severity_decision') or {}).get('applied') or []
                 if len(ap) > n0 and ap[-1].get('to') == s1:
                     continue                      # правило записало изменение само
+                # 13.12.2026 (Мия): шаг к этому значению подавлен SEV_TRACE_DEDUP_1312 как повтор уже записанного
+                # перехода - это ожидаемое поведение, а не изменение без записи. Только для подавленного шага этого
+                # вызова (счётчик вырос и последний подавленный шаг ведёт к текущему индексу); остальные случаи E1
+                # обнаруживаются как раньше.
+                _dq = _SEV_DEDUP_SEQ.get(id(e))
+                if SEV_TRACE_DEDUP_1312 and _dq and _dq[0] > _dq_before.get(e.get('id'), 0) and _dq[1] == s1:
+                    _SEV_TRACE_DEDUP_EXPECTED[0] += 1
+                    continue
                 frm = ap[-1].get('to') if len(ap) > n0 and isinstance(ap[-1].get('to'), (int, float)) else s0
                 marks = [m for m in _SEV_TRACE_MARKS if e.get(m) != m0.get(m)]
                 why = 'E1: изменение без записи в журнал' + ('; поле ' + ', '.join(marks) if marks else '')
@@ -38726,6 +38739,7 @@ def _cf_blog_tech_report():
         pass
 
 def _sev_trace_report():
+    print('  [SEV_TRACE_1012] объяснено подавлением SEV_TRACE_DEDUP (не E1): %d' % _SEV_TRACE_DEDUP_EXPECTED[0], file=sys.stderr)
     print('  [SEV_TRACE_1012%s] изменений без записи: %d; по функциям: %s' % (
         '' if SEV_TRACE_1012 else ' shadow', sum(_SEV_TRACE_STAT.values()),
         dict(sorted(_SEV_TRACE_STAT.items(), key=lambda x: -x[1]))), file=sys.stderr)
