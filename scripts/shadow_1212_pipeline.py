@@ -34,6 +34,8 @@ def main():
     except Exception as e:
         fe = None
         out['ошибка_fe'] = str(e)[:200]
+    if fe is not None:
+        fe._SHADOW_NOW = out.get('срез')   # время среза events.json (UTC) - общее «сейчас» для пакетов учёта наблюдений
     for p in sorted(glob.glob(os.path.join(HERE, 'shadow_1212', 'pipeline', '*.py'))):
         pid = os.path.splitext(os.path.basename(p))[0]
         try:
