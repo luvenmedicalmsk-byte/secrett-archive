@@ -12,8 +12,8 @@ PAGES = ['index.html', 'atlas-intelligence.html', 'country-intel.html', 'escalat
          'risk-matrix.html', 'offer.html', 'privacy.html', 'refund.html',
          'cascade-simulator.js', 'detector-registry.js', 'intelligence-briefings.js',
          'intelligence-engine.js', 'signal-fusion.js',
-         'og-cover.png', 'favicon.svg', 'apple-touch-icon.png', 'CNAME', '.nojekyll']
-DIRS = ['vendor']
+         'og-cover.png', 'og-ews.png', 'favicon.svg', 'apple-touch-icon.png', 'CNAME', '.nojekyll']
+DIRS = ['vendor', 'img', 'reviews']   # 13.12: портрет и скриншоты отзывов лендинга Архива
 FREE_DATA = ['docs/events.json', 'docs/signals_free.json', 'docs/coverage_totals.json',
              'docs/quake_history.json', 'docs/airspace.json', 'docs/climate/state.json',
              'docs/wsd_aggregates.json', 'docs/alerts/latest.json']
