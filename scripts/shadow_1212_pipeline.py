@@ -49,8 +49,20 @@ def main():
         out['история'] = hm.build(out, os.path.join(DOCS, '_shadow_1212.json'))
     except Exception as e:
         out['история'] = {'ошибка': str(e)[:300]}
-    with open(os.path.join(DOCS, '_shadow_1212.json'), 'w', encoding='utf-8') as f:
+    # Состояние наблюдений - отдельный файл (решение Мии 13.12): сначала атомарно состояние, потом отчёт.
+    # Срез у обоих один и тот же (время среза events.json); при расхождении следующий прогон состоянию не поверит.
+    st = (out['пакеты'].get('REAPPEARANCE_TRACKING_SHADOW') or {}).pop('_state', None)
+    if st is not None:
+        try:
+            ob = _load(os.path.join(HERE, 'shadow_1212', 'observe.py'), 'sh_observe_save')
+            out['состояние_учёта'] = ob.save_state(DOCS, st)
+        except Exception as e:
+            out['состояние_учёта'] = {'ошибка': str(e)[:200]}
+    path = os.path.join(DOCS, '_shadow_1212.json')
+    with open(path + '.tmp', 'w', encoding='utf-8') as f:
         json.dump(out, f, ensure_ascii=False, indent=1, default=str)
+        f.flush(); os.fsync(f.fileno())
+    os.replace(path + '.tmp', path)
     print('  [SHADOW_1212] пакетов: %d' % len(out['пакеты']), file=sys.stderr)
 
 if __name__ == '__main__':

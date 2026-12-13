@@ -1,8 +1,10 @@
 """Общий учёт наблюдений Atlas за записями между прогонами (13.12.2026, Мия FEED_AUDIT_1312_MORNING, решение 2,
 пп.5-6). Используется пакетами REAPPEARANCE_TRACKING_SHADOW и FRESHNESS_STALE_LABEL_SHADOW. Только отчёт.
 
-Состояние хранится в docs/_shadow_1212.json (пакеты.REAPPEARANCE_TRACKING_SHADOW.состояние) и читается
-в следующем прогоне. По каждой записи (кроме предупреждений):
+Состояние хранится в отдельном файле docs/_feed_audit_observations_state.json (решение Мии 13.12, п.3):
+версия схемы, срез, контрольная сумма записей; запись атомарная. Срез состояния обязан совпадать со срезом
+отчёта _shadow_1212.json; при отсутствии, повреждении или расхождении состояние не используется, и пакеты
+показывают «наблюдения недостаточно». Возраст события по-прежнему считается по дате события. По каждой записи (кроме предупреждений):
   fp - fingerprint карточки; d - дата события (поле date); sig - подпись содержания (заголовок + начало текста);
   fs - first_seen: первый прогон, в котором Atlas увидел запись (при первом запуске учёта - момент запуска,
        с пометкой boot: до него наблюдений нет); ls - last_seen; la - last_absent (последний прогон без записи);
@@ -39,12 +41,58 @@ def _sig(e):
     return hashlib.md5(((e.get('title') or '') + '|' + (e.get('summary') or '')[:300]).encode('utf-8')).hexdigest()[:10]
 
 
+STATE_FILE = '_feed_audit_observations_state.json'
+SCHEMA_V = 1
+
+
+def _checksum(recs):
+    return hashlib.sha256(json.dumps(recs, ensure_ascii=False, sort_keys=True).encode('utf-8')).hexdigest()[:16]
+
+
 def load_prev(docs):
+    """Состояние наблюдений из отдельного файла (решение Мии 13.12, п.3). Возвращает (состояние, статус).
+    Статус 'ok' или 'перенесено из отчёта' - состоянию можно доверять. Иначе возвращается пустое состояние,
+    а статус объясняет почему: пакеты показывают «наблюдения недостаточно», а не ложные выводы."""
+    path = os.path.join(docs, STATE_FILE)
+    rep_srez = None
     try:
-        d = json.load(open(os.path.join(docs, '_shadow_1212.json'), encoding='utf-8'))
-        return ((d.get('пакеты') or {}).get('REAPPEARANCE_TRACKING_SHADOW') or {}).get('состояние') or {}
+        rep = json.load(open(os.path.join(docs, '_shadow_1212.json'), encoding='utf-8'))
+        rep_srez = _c(rep.get('срез'))
+        legacy = ((rep.get('пакеты') or {}).get('REAPPEARANCE_TRACKING_SHADOW') or {}).get('состояние')
     except Exception:
-        return {}
+        legacy = None
+    if not os.path.exists(path):
+        if legacy and legacy.get('записи'):
+            return legacy, 'перенесено из отчёта'
+        return {}, 'нет файла состояния'
+    try:
+        st = json.load(open(path, encoding='utf-8'))
+    except Exception:
+        return {}, 'файл состояния повреждён'
+    if st.get('v') != SCHEMA_V:
+        return {}, 'другая версия схемы: %s' % st.get('v')
+    recs = st.get('записи')
+    if not isinstance(recs, dict) or st.get('sha256') != _checksum(recs):
+        return {}, 'контрольная сумма не сходится'
+    if rep_srez is not None and _c(st.get('срез')) != rep_srez:
+        return {}, 'срез состояния не совпадает со срезом отчёта'
+    return {'срез': st.get('срез'), 'записи': recs}, 'ok'
+
+
+def save_state(docs, state):
+    """Атомарная запись: временный файл в той же папке + os.replace."""
+    recs = state.get('записи') or {}
+    body = {'v': SCHEMA_V, 'о чём': 'Состояние наблюдений Atlas (first_seen, last_seen, last_absent, fingerprint, подпись '
+                                    'содержания, возвраты). Пишется только shadow-шагом, лента не меняется.',
+            'срез': state.get('срез'), 'записей': len(recs), 'sha256': _checksum(recs), 'записи': recs}
+    path = os.path.join(docs, STATE_FILE)
+    tmp = path + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(body, f, ensure_ascii=False, separators=(',', ':'))
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+    return {'файл': STATE_FILE, 'v': SCHEMA_V, 'срез': iso(body['срез']), 'записей': len(recs), 'sha256': body['sha256']}
 
 
 def compute(events, prev, now):

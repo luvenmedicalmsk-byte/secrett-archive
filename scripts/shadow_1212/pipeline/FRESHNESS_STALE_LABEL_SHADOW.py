@@ -23,7 +23,8 @@ def _obs():
 def run(events, fe):
     ob = _obs()
     now = getattr(fe, '_SHADOW_NOW', None) or datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-    state, _ = ob.compute(events, ob.load_prev(_DOCS), now)
+    prev, status = ob.load_prev(_DOCS)
+    state, _ = ob.compute(events, prev, now)
     recs = state['записи']
     nowd = ob._ts(now)
     rows = []
@@ -45,7 +46,10 @@ def run(events, fe):
                      'дата_события': str(e.get('date') or '')[:10], 'наблюдение_ч': obs_h, 'без_изменений_ч': unch_h,
                      'учёт_с_начала': bool(r.get('boot')), 'официальный_сигнал': official, 'статус': st})
     lab = [x for x in rows if x['статус'] == LABEL]
-    return {'карточек': len(rows), 'с_меткой': len(lab),
+    return {'состояние_учёта': status,
+            'примечание': None if status in ('ok', 'перенесено из отчёта') else
+            'состояние наблюдений недоступно (%s): учёт начат заново, метка не ставится, пока не наберётся 24 ч' % status,
+            'карточек': len(rows), 'с_меткой': len(lab),
             'наблюдения_недостаточно': sum(1 for x in rows if x['статус'] == 'наблюдения недостаточно'),
             'с_изменением_за_24ч': sum(1 for x in rows if x['статус'].startswith('изменение')),
             'метка': LABEL, 'карточки': sorted(rows, key=lambda x: (x['статус'] != LABEL, -(x['индекс'] or 0)))}
