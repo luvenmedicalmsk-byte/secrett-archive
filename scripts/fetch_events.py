@@ -2416,6 +2416,15 @@ def detect_coords(title, desc):
 SEVERITY_DECISION = True
 
 
+# SEV_TRACE_DEDUP_1312: перенос пакета SEV_TRACE_DEDUP из тени в production по решению Мии 13.12.2026
+# (FEED_AUDIT_1312_DAY п.7). Правила и порядок - как в тени scripts/shadow_1212/pipeline/SEV_TRACE_DEDUP.py.
+SEV_TRACE_DEDUP_1312 = True
+_SEV_DEDUP_RULES = ('sev_post_hyg_0511', 'scale_revert', 'retro_damage_cap')
+_SEV_DEDUP_SKIP = [0]
+_SEV_DEDUP_TAIL = [0]
+_SEV_DEDUP_LAST = {}   # id(события) -> последний пропущенный шаг; в событие не пишется
+
+
 def _sev_log(e, rule, before, after, why, kind='cap'):
     """Регистрирует одно изменение веса. Вызывается ИЗ правил, не вместо них.
 
@@ -2425,6 +2434,18 @@ def _sev_log(e, rule, before, after, why, kind='cap'):
         return after
     try:
         _d = e.setdefault('severity_decision', {'applied': [], 'v': 1})
+        if SEV_TRACE_DEDUP_1312 and rule in _SEV_DEDUP_RULES and any(
+                isinstance(x, dict) and x.get('rule') == rule and x.get('from') == before and x.get('to') == after
+                for x in (_d.get('applied') or [])):
+            # 13.12.2026 (Мия, FEED_AUDIT_1312_DAY п.7): повтор того же перехода у переходящей карточки
+            # не записывается второй раз. Старые записи не удаляются, разные правила не объединяются,
+            # индекс не меняется. Последний пропущенный шаг запоминается: если журнал иначе закончился бы
+            # на чужом шаге, _sev_finalize допишет его в конец, чтобы итог журнала совпадал с индексом.
+            _SEV_DEDUP_SKIP[0] += 1
+            _SEV_DEDUP_LAST[id(e)] = {'rule': rule, 'from': before, 'to': after}
+            return after
+        if SEV_TRACE_DEDUP_1312:
+            _SEV_DEDUP_LAST.pop(id(e), None)
         _d.setdefault('applied', []).append({
             'rule': rule, 'type': kind,
             'from': before, 'to': after,
@@ -2453,6 +2474,17 @@ def _sev_finalize(events):
     for e in (events or []):
         _d = e.get('severity_decision') or {'applied': [], 'v': 1}
         _ap = _d.get('applied') or []
+        _dl = _SEV_DEDUP_LAST.pop(id(e), None)
+        if SEV_TRACE_DEDUP_1312 and _dl and _dl.get('to') == e.get('severity'):
+            _last = next((x for x in reversed(_ap) if isinstance(x, dict)), None)
+            if _last is None or (_last.get('rule'), _last.get('from'), _last.get('to')) != (_dl['rule'], _dl['from'], _dl['to']):
+                # последний фактический шаг был повтором - возвращаем его в конец журнала (как в тени)
+                _src = next((x for x in reversed(_ap) if isinstance(x, dict) and
+                             (x.get('rule'), x.get('from'), x.get('to')) == (_dl['rule'], _dl['from'], _dl['to'])), None)
+                if _src is not None:
+                    _ap.append(dict(_src))
+                    _d['applied'] = _ap
+                    _SEV_DEDUP_TAIL[0] += 1
         _forced = bool(e.get('_force_severity') is not None)
         _d['route'] = e.get('_sev_route')
         _d['final'] = e.get('severity')
@@ -2478,6 +2510,8 @@ def _sev_finalize(events):
         if _ap:
             _n += 1
     print(f'[SEVERITY] событий с коррекциями: {_n}/{len(events or [])}', file=sys.stderr)
+    print('  [SEV_TRACE_DEDUP_1312%s] повторов не записано: %d; возвращено в конец журнала: %d' % (
+        '' if SEV_TRACE_DEDUP_1312 else ' off', _SEV_DEDUP_SKIP[0], _SEV_DEDUP_TAIL[0]), file=sys.stderr)
     return events
 
 
