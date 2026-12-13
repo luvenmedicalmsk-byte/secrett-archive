@@ -2422,6 +2422,7 @@ SEV_TRACE_DEDUP_1312 = True
 _SEV_DEDUP_RULES = ('sev_post_hyg_0511', 'scale_revert', 'retro_damage_cap')
 _SEV_DEDUP_SKIP = [0]
 _SEV_DEDUP_TAIL = [0]
+_SEV_DEDUP_TAIL_DROPPED = [0]   # прежних синтетических копий заменено последней
 _SEV_DEDUP_LAST = {}   # id(события) -> последний пропущенный шаг; в событие не пишется
 _SEV_DEDUP_SEQ = {}    # id(события) -> (число подавленных шагов, to последнего); читает E1 (_sev_trace_wrap)
 _SEV_TRACE_DEDUP_EXPECTED = [0]   # E1: изменений, объяснённых намеренным подавлением SEV_TRACE_DEDUP
@@ -2479,15 +2480,28 @@ def _sev_finalize(events):
         _ap = _d.get('applied') or []
         _dl = _SEV_DEDUP_LAST.pop(id(e), None)
         if SEV_TRACE_DEDUP_1312 and _dl and _dl.get('to') == e.get('severity'):
+            _sig = (_dl['rule'], _dl['from'], _dl['to'])
             _last = next((x for x in reversed(_ap) if isinstance(x, dict)), None)
-            if _last is None or (_last.get('rule'), _last.get('from'), _last.get('to')) != (_dl['rule'], _dl['from'], _dl['to']):
-                # последний фактический шаг был повтором - возвращаем его в конец журнала (как в тени)
-                _src = next((x for x in reversed(_ap) if isinstance(x, dict) and
-                             (x.get('rule'), x.get('from'), x.get('to')) == (_dl['rule'], _dl['from'], _dl['to'])), None)
-                if _src is not None:
-                    _ap.append(dict(_src))
-                    _d['applied'] = _ap
-                    _SEV_DEDUP_TAIL[0] += 1
+            if _last is None or (_last.get('rule'), _last.get('from'), _last.get('to')) != _sig:
+                # последний фактический шаг был повтором - возвращаем его в конец журнала (как в тени).
+                # 13.12.2026 (Мия): копия синтетическая и помечается dedup_tail; хранится только последняя такая
+                # копия - прежние синтетические копии удаляются (иначе retain_recompute, который каждый прогон
+                # переносит свою строку в конец, вызывал бы новую копию за прогон). Записи правил, в том числе
+                # retain_recompute и оригинальные scale_revert, не трогаются; tail_of - номер исходной записи.
+                _n_tail = sum(1 for x in _ap if isinstance(x, dict) and x.get('dedup_tail'))
+                _ap = [x for x in _ap if not (isinstance(x, dict) and x.get('dedup_tail'))]
+                _last = next((x for x in reversed(_ap) if isinstance(x, dict)), None)
+                if _last is None or (_last.get('rule'), _last.get('from'), _last.get('to')) != _sig:
+                    _si = next((i for i in range(len(_ap) - 1, -1, -1) if isinstance(_ap[i], dict) and
+                                (_ap[i].get('rule'), _ap[i].get('from'), _ap[i].get('to')) == _sig), None)
+                    if _si is not None:
+                        _cp = dict(_ap[_si])
+                        _cp['dedup_tail'] = True
+                        _cp['tail_of'] = _si
+                        _ap.append(_cp)
+                        _SEV_DEDUP_TAIL[0] += 1
+                _SEV_DEDUP_TAIL_DROPPED[0] += _n_tail
+                _d['applied'] = _ap
         _forced = bool(e.get('_force_severity') is not None)
         _d['route'] = e.get('_sev_route')
         _d['final'] = e.get('severity')
@@ -2513,8 +2527,8 @@ def _sev_finalize(events):
         if _ap:
             _n += 1
     print(f'[SEVERITY] событий с коррекциями: {_n}/{len(events or [])}', file=sys.stderr)
-    print('  [SEV_TRACE_DEDUP_1312%s] повторов не записано: %d; возвращено в конец журнала: %d' % (
-        '' if SEV_TRACE_DEDUP_1312 else ' off', _SEV_DEDUP_SKIP[0], _SEV_DEDUP_TAIL[0]), file=sys.stderr)
+    print('  [SEV_TRACE_DEDUP_1312%s] повторов не записано: %d; возвращено в конец журнала: %d; прежних синтетических копий заменено: %d' % (
+        '' if SEV_TRACE_DEDUP_1312 else ' off', _SEV_DEDUP_SKIP[0], _SEV_DEDUP_TAIL[0], _SEV_DEDUP_TAIL_DROPPED[0]), file=sys.stderr)
     return events
 
 
