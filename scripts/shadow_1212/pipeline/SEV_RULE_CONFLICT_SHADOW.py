@@ -11,8 +11,18 @@
   3. на каком основании ограничивающее правило ставит потолок - причина из журнала;
   4. один ли исходный индекс у обоих правил - from повышения и from ограничения;
   5. есть ли такой же конфликт на других карточках - поиск по журналам всех записей.
-Дополнительно - один прогон двух правил на копии карточки (лента не трогается), чтобы показать цикл."""
+Дополнительно - один прогон двух правил на копии карточки (лента не трогается), чтобы показать цикл.
+
+14.12.2026 (Мия, решение по аудиту 14.12 утро п.3) - два подхода в тени, на копии карточки, 3 прогона подряд:
+  A. идемпотентность strike_weight: если правило уже применило ровно это повышение и следующий потолок
+     sev_caps_0411 вернул индекс к текущему значению, повторное повышение не выполняется;
+  B. разделение базового и итогового индекса: strike_weight сравнивает результат с индексом до потолков
+     (pre-cap), потолок считается от pre-cap; запись в журнал - только если меняется pre-cap или итог.
+Критерий: индекс остаётся прежним (Белгород 78), журнал не растёт повторяющимися переходами, а реальное новое
+изменение (контроль: другое число погибших в заголовке, при котором потолок не действует) записывается.
+Порядок правил, потолок 78 и общая дедупликация не меняются; функции fetch_events вызываются как есть."""
 import copy
+import re
 import io
 import contextlib
 
@@ -56,6 +66,86 @@ def _simulate(fe, e):
     return trace
 
 
+def _jlen(x):
+    return len(((x.get('severity_decision') or {}).get('applied')) or [])
+
+
+def _dry_sw(fe, x):
+    y = copy.deepcopy(x)
+    with contextlib.redirect_stderr(io.StringIO()):
+        fe._strike_weight([y])
+    return y.get('severity')
+
+
+def _last_sw_cap(x):
+    """Последнее повышение strike_weight и следующий за ним потолок sev_caps_0411 из журнала."""
+    ap = ((x.get('severity_decision') or {}).get('applied')) or []
+    for i in range(len(ap) - 1, -1, -1):
+        a = ap[i]
+        if isinstance(a, dict) and a.get('rule') == 'strike_weight':
+            cap = next((b for b in ap[i + 1:] if isinstance(b, dict) and b.get('rule') == 'sev_caps_0411'
+                        and b.get('from') == a.get('to')), None)
+            return a, cap
+    return None, None
+
+
+def _one_run(fe, x, mode):
+    j0, s0 = _jlen(x), x.get('severity')
+    with contextlib.redirect_stderr(io.StringIO()):
+        if mode == 'действующий':
+            fe._strike_weight([x])
+            fe._sev_caps_0411([x])
+        elif mode == 'A':
+            sw, cap = _last_sw_cap(x)
+            new = _dry_sw(fe, x)
+            y = copy.deepcopy(x)
+            y['severity'] = new
+            fe._sev_caps_0411([y])          # потолок по-прежнему вернул бы повышение к текущему индексу?
+            if not (sw and cap and new == sw.get('to') and cap.get('to') == x.get('severity') == y.get('severity')):
+                fe._strike_weight([x])
+            fe._sev_caps_0411([x])
+        elif mode == 'B':
+            if x.get('_pre_cap') is None:
+                sw, cap = _last_sw_cap(x)
+                x['_pre_cap'] = sw.get('to') if (sw and cap and cap.get('to') == x.get('severity')) else x.get('severity')
+            new = _dry_sw(fe, x)
+            if new != x['_pre_cap']:
+                fe._strike_weight([x])
+                x['_pre_cap'] = x.get('severity')
+            y = copy.deepcopy(x)
+            y['severity'] = x['_pre_cap']
+            fe._sev_caps_0411([y])
+            if y.get('severity') != x.get('severity'):
+                fe._sev_caps_0411([x]) if x.get('severity') > y.get('severity') else None
+                if x.get('severity') != y.get('severity'):
+                    x['severity'] = fe._sev_log(x, 'sev_caps_0411', x.get('severity'), y.get('severity'), 'B: итог от pre-cap', 'cap')
+    ap = ((x.get('severity_decision') or {}).get('applied')) or []
+    return {'индекс': x.get('severity'), 'новых_записей': _jlen(x) - j0, 'было': s0,
+            'журнал_кончается_на_индексе': bool(ap) and ap[-1].get('to') == x.get('severity')}
+
+
+def _approaches(fe, e):
+    out = {}
+    for mode in ('действующий', 'A', 'B'):
+        x = copy.deepcopy(e)
+        out[mode] = [_one_run(fe, x, mode) for _ in range(3)]
+    t = e.get('title') or ''
+    m = re.search(r'\d+(?= человек[а]? погиб)', t)
+    ctl = {}
+    if m:
+        for mode in ('действующий', 'A', 'B'):
+            x = copy.deepcopy(e)
+            _one_run(fe, x, mode)
+            x['title'] = t.replace(m.group(0), '25', 1)
+            r = _one_run(fe, x, mode)
+            ctl[mode] = {'заголовок': x['title'][:80], **r,
+                         'изменение_отражено': r['индекс'] != r['было'] and r['журнал_кончается_на_индексе']}
+    ok = {mode: (all(r['индекс'] == e.get('severity') for r in out[mode]) and all(r['новых_записей'] == 0 for r in out[mode][1:])
+                 and (not ctl or ctl[mode]['изменение_отражено'])) for mode in out}
+    return {'3_прогона_на_копии': out, 'контроль_реального_изменения': ctl or 'в заголовке нет числа погибших',
+            'критерий_выполнен': ok}
+
+
 def run(events, fe):
     rows = []
     for e in events:
@@ -90,6 +180,7 @@ def run(events, fe):
                                        'один_исходный_индекс': last[0] == last[1]},
                 'цикл_в_журнале': seq[-4:],
                 'один_прогон_на_копии': _simulate(fe, e),
+                'подходы_A_B': _approaches(fe, e) if (up, cap) == ('strike_weight', 'sev_caps_0411') else 'пара правил другая - подходы A/B для неё не строились',
                 'индекс_не_меняется': True, 'порядок_правил_не_меняется': True})
     pairs = {}
     for r in rows:
