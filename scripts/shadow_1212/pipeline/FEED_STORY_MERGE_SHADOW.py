@@ -11,7 +11,12 @@
 import importlib.util
 import os
 
-VERSION = 'FEED_STORY_MERGE_SHADOW v2 (14.12.2026, lineage и обратимость)'
+VERSION = 'FEED_STORY_MERGE_SHADOW v3 (15.12.2026, выбор основной карточки)'
+# v3 (решение Мии 15.12): выбор основной карточки:
+#   1) больше погибших по заголовку (числа различаются - выбор по числу, не по индексу);
+#   2) при одинаковом числе погибших - меньший индекс;
+#   3) затем больше пострадавших; более позднее обновление преимущества не даёт (последний порядок - по id).
+# Проверка потери содержания: у скрытой карточки нет чисел или мест, которых нет у основной.
 # v2 (решение Мии 14.12, вечер): у каждой скрытой карточки - lineage: в какую карточку объединена, уровень связи,
 # основание (тип, место, даты, числа из STORY_CLUSTER), исходный источник, индекс, домен и first_seen; исходная
 # карточка не удаляется и не меняется. Проверка обратимости: восстановление по lineage возвращает исходный набор
@@ -47,9 +52,12 @@ def run(events, fe):
 
         def key(i):
             n, e = nums.get(i, {}), by[i]
-            return (n.get('погибших') or -1, n.get('пострадавших') or -1,
-                    str(e.get('last_update') or e.get('first_seen') or ''))
-        keep = max(conf, key=key)
+            d = n.get('погибших')
+            return (-(d if d is not None else -1), e.get('severity') or 0,
+                    -(n.get('пострадавших') if n.get('пострадавших') is not None else -1), str(i))
+        keep = min(conf, key=key)
+        kn = nums.get(keep, {})
+        kpl = set(scm.feat(by[keep])['места'])
         gone = [i for i in conf if i != keep]
         hidden.update(gone)
         for i in gone:
@@ -58,13 +66,23 @@ def run(events, fe):
             except Exception as ex:
                 _lv, _why = None, ['ошибка расчёта связи: %s' % str(ex)[:80]]
             pr = {'почему': '; '.join(_why), 'связь_с_остающейся': _lv}
-            lineage[i] = {'объединена_в': keep, 'уровень': lv.get(i), 'связь_с_остающейся': pr['связь_с_остающейся'],
+            hn = nums.get(i, {})
+            loss = []
+            for fld in ('погибших', 'пострадавших'):
+                if hn.get(fld) is not None and (kn.get(fld) is None or hn[fld] > kn[fld]):
+                    loss.append('%s: у скрытой %s, у основной %s' % (fld, hn[fld], kn.get(fld)))
+            AGENCY = {'танюг', 'синьхуа', 'тасс', 'риа', 'рейтер', 'reuters', 'ап', 'афп', 'анадолу', 'интерфакс'}
+            same = set().union(*[g_ for g_ in scm.SAME if g_ & kpl]) if any(g_ & kpl for g_ in scm.SAME) else set()
+            extra = sorted(set(scm.feat(by[i])['места']) - kpl - same - AGENCY)
+            if extra:
+                loss.append('места только у скрытой: ' + ', '.join(extra))
+            lineage[i] = {'объединена_в': keep, 'возможная_потеря_содержания': loss, 'уровень': lv.get(i), 'связь_с_остающейся': pr['связь_с_остающейся'],
                           'тип': g.get('тип'),
                           'основание': pr.get('почему') or pr.get('основание') or
                           'одна группа STORY_CLUSTER, уровень confirmed_same_event у обеих карточек',
                           'источник': by[i].get('source'), 'индекс': by[i].get('severity'), 'домен': by[i].get('domain'),
                           'first_seen': by[i].get('first_seen'), 'title': by[i].get('title', '')[:140],
-                          'остающаяся_выбрана_по': 'больше погибших, затем пострадавших, затем позже обновление'}
+                          'остающаяся_выбрана_по': 'больше погибших; при равном числе - меньший индекс; затем больше пострадавших; время обновления не учитывается'}
         c = lambda i: {'id': i, 'title': by[i].get('title', '')[:110], 'индекс': by[i].get('severity'),
                        'домен': by[i].get('domain'), 'страна': by[i].get('country_code') or None,
                        'источник': by[i].get('source'), 'погибших': nums.get(i, {}).get('погибших'),
@@ -83,4 +101,6 @@ def run(events, fe):
            'исходные_источники_сохранены': all(by[i].get('source') == lineage[i]['источник'] for i in lineage),
            'все_скрытые_указывают_на_видимую': all(lineage[i]['объединена_в'] not in hidden for i in lineage)}
     return {'версия': VERSION, 'lineage': lineage, 'обратимость': rev, 'видимых': len(vis), 'видимых_после_объединения': len(vis) - len(hidden),
-            'скрылось_бы': len(hidden), 'групп_объединено': len(rows), 'группы': rows}
+            'скрылось_бы': len(hidden), 'групп_объединено': len(rows),
+            'скрытых_с_возможной_потерей': sum(1 for v in lineage.values() if v['возможная_потеря_содержания']),
+            'группы': rows}
