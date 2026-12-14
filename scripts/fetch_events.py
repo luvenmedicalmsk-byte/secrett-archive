@@ -36256,6 +36256,41 @@ def _hyg_toks(t):
     return set(w[:5] for w in re.findall(r'[а-яёa-z]{4,}', (t or '').lower()))
 
 
+# 14.12.2026 · HYG_TRACE_1412 (решение Мии по аудиту 14.12: production-перенос HAZARD_SCALE_TRACE_SHADOW).
+# Наблюдаемость, а не расчёт: каждая ветка гигиены ленты, изменившая индекс, записывается в
+# severity_hygiene_trace (шаг, правило, флаг-версия, этап, до, после, входные признаки и числа, причина,
+# время прогона). severity_hygiene_first_from - индекс до первой ветки гигиены, не перезаписывается.
+# severity_hygiene_from оставлен как был (последняя ветка) - для совместимости с E1 и отчётами.
+# Индексы, формулы, пороги и порядок правил не меняются. Повтор того же шага (правило, до, после)
+# в следующих прогонах не дописывается; хранится не больше 12 шагов. ОТКАТ: HYG_TRACE_1412 = False.
+HYG_TRACE_1412 = True
+HYG_TRACE_VER = 'HYG_TRACE_1412 v1'
+_HYG_TRACE_RUN = datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ')
+_HYG_TRACE_STAT = {'шагов': 0, 'повторов': 0, 'карточек': set()}
+
+
+def _hyg_trace(e, rule, flag, before, after, why, inputs=None):
+    if not HYG_TRACE_1412 or before == after:
+        return
+    try:
+        tr = e.get('severity_hygiene_trace')
+        if not isinstance(tr, list):
+            tr = []
+        if 'severity_hygiene_first_from' not in e:
+            e['severity_hygiene_first_from'] = before
+        if any(isinstance(x, dict) and x.get('rule') == rule and x.get('from') == before and x.get('to') == after for x in tr):
+            _HYG_TRACE_STAT['повторов'] += 1
+            return
+        tr.append({'step': len(tr) + 1, 'rule': rule, 'flag': flag, 'ver': HYG_TRACE_VER,
+                   'stage': '_feed_hygiene', 'from': before, 'to': after, 'why': why,
+                   'inputs': inputs or {}, 'run_utc': _HYG_TRACE_RUN})
+        e['severity_hygiene_trace'] = tr[-12:]
+        _HYG_TRACE_STAT['шагов'] += 1
+        _HYG_TRACE_STAT['карточек'].add(e.get('id'))
+    except Exception:
+        pass
+
+
 def _feed_hygiene(events):
     if not FEED_HYGIENE:
         return 0
@@ -36348,6 +36383,8 @@ def _feed_hygiene(events):
         # ретроспективная оценка — сигнал, но не оперативное событие.
         if HYG_STUDY_CAP and (e.get('severity') or 0) > HYG_STUDY_CAP and (
                 _HYG_STUDY.search(t) or _HYG_STUDY.search((e.get('summary') or '').strip()[:60])):
+            _hyg_trace(e, 'исследование → потолок', 'HYG_STUDY_CAP', e.get('severity'), HYG_STUDY_CAP,
+                       'ретроспективное исследование: потолок %s' % HYG_STUDY_CAP)
             e['severity_hygiene_from'] = e.get('severity')
             e['severity'] = HYG_STUDY_CAP
             cnt['исследование → потолок'] = cnt.get('исследование → потолок', 0) + 1
@@ -36371,6 +36408,8 @@ def _feed_hygiene(events):
             hide(e, 'памятный день/фичер'); continue
         if (e.get('severity') or 0) > FEED_STMT_CAP and (
                 _HYG_STMT_STRONG.search(t) or (_HYG_STMT.search(t) and not _HYG_ACT.search(t))):
+            _hyg_trace(e, 'заявление → потолок', 'FEED_STMT_CAP', e.get('severity'), FEED_STMT_CAP,
+                       'заявление без действия: потолок %s' % FEED_STMT_CAP)
             e['severity_hygiene_from'] = e.get('severity')
             e['severity'] = FEED_STMT_CAP
             cnt['заявление → потолок'] = cnt.get('заявление → потолок', 0) + 1
@@ -36380,6 +36419,10 @@ def _feed_hygiene(events):
                 _cur = e.get('severity') or 0
                 _new = max(_hz - 4, min(_cur, _hz + 8))   # вверх до оценки-4, вниз не ниже оценки+8: факты в тексте бывают неполными
                 if _new != _cur:
+                    _hyg_trace(e, 'масштаб ЧС', 'HAZARD_SCALE', _cur, _new,
+                               'оценка масштаба ЧС %s по фактам текста; индекс вне коридора [%s; %s]' % (_hz, _hz - 4, _hz + 8),
+                               {'оценка': _hz, 'коридор': [_hz - 4, _hz + 8],
+                                'погибших': _hyg_deaths(t + ' ' + (e.get('summary') or '')[:600]) or 0})
                     e['severity_hygiene_from'] = _cur
                     e['severity'] = _new
                     cnt['масштаб ЧС'] = cnt.get('масштаб ЧС', 0) + 1
@@ -36400,6 +36443,8 @@ def _feed_hygiene(events):
                 e['domain_hygiene_from'] = e.get('domain')
                 e['domain'] = 'social'
                 e['canon_domain'] = 'social'      # W17 синхронизирует domain из canon_domain
+                _hyg_trace(e, 'ДТП → социум', 'HYG_ROAD', e.get('severity') or 0, min(e.get('severity') or 0, cap),
+                           'ДТП: потолок %s по числу погибших' % cap, {'погибших': d or 0, 'потолок': cap})
                 e['severity'] = min(e.get('severity') or 0, cap)
                 cnt['ДТП → социум'] = cnt.get('ДТП → социум', 0) + 1
             continue
@@ -36407,6 +36452,8 @@ def _feed_hygiene(events):
             floor = ((84 if d >= 100 else 80 if d >= 50 else 68 if d >= 20 else 0) if DEATH_FLOOR_2910
                      else (78 if d >= 100 else 74 if d >= 50 else 68 if d >= 20 else 0))
             if floor and (e.get('severity') or 0) < floor:
+                _hyg_trace(e, 'массовая гибель ↑', 'DEATH_FLOOR_2910' if DEATH_FLOOR_2910 else 'HYG_DEATH_FLOOR',
+                           e.get('severity'), floor, 'погибших %s: нижняя граница %s' % (d, floor), {'погибших': d, 'нижняя_граница': floor})
                 e['severity_hygiene_from'] = e.get('severity')
                 e['severity'] = floor
                 cnt['массовая гибель ↑'] = cnt.get('массовая гибель ↑', 0) + 1
@@ -36638,6 +36685,7 @@ def _feed_hygiene(events):
                     except Exception:
                         pass
             if new != cur:
+                _hyg_trace(e, 'индекс: ' + why, '_crypto_sev_pass', cur, new, why)
                 e['severity_hygiene_from'] = cur
                 e['severity'] = new
                 cnt['индекс: ' + why] = cnt.get('индекс: ' + why, 0) + 1
@@ -36726,6 +36774,9 @@ def _feed_hygiene(events):
                 _groups[k] = {'e': e, 'd': dd, 'n': 1}
     if cnt:
         print('  [HYGIENE] скрыто из ленты: %s' % ', '.join('%s %d' % kv for kv in cnt.items()), file=sys.stderr)
+    if HYG_TRACE_1412:
+        print('  [HYG_TRACE_1412] записано шагов: %d, карточек: %d, повторов не дописано: %d' % (
+            _HYG_TRACE_STAT['шагов'], len(_HYG_TRACE_STAT['карточек']), _HYG_TRACE_STAT['повторов']), file=sys.stderr)
     return sum(cnt.values())
 
 
