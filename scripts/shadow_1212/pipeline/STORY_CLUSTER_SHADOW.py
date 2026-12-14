@@ -155,6 +155,8 @@ def feat(e):
     t = (e.get('title') or '')
     ts = t + ' ' + (e.get('summary') or '')[:400]
     d, h = nums(t)
+    if d is None and h is None:          # в заголовке чисел нет - берутся из начала текста (P7 смотрел только заголовок)
+        d, h = nums((e.get('summary') or '')[:300])
     return {'id': e.get('id'), 'title': t[:140], 'индекс': e.get('severity'), 'домен': e.get('domain'),
             'источник': e.get('source'), 'дата': str(e.get('date') or '')[:10], 'first_seen': str(e.get('first_seen') or '')[:16],
             'видима': bool(e.get('feed_visible')), 'тип': etype(ts), 'места': sorted(places(t, (e.get('summary') or '')[:300])), 'страны': sorted(_countries(e, ts)),
@@ -184,9 +186,13 @@ def pair(a, b):
     if pw:
         why.append(pw)
     else:
-        if (a['погибших'] is None and a['пострадавших'] is None) or (b['погибших'] is None and b['пострадавших'] is None):
+        quake = a['тип'] == 'землетрясение' and a['_d'] and b['_d'] and abs((a['_d'] - b['_d']).days) <= 1 and set(a['страны']) & set(b['страны'])
+        if quake:
+            why.append('землетрясение в той же стране в пределах суток')
+        elif (a['погибших'] is None and a['пострадавших'] is None) or (b['погибших'] is None and b['пострадавших'] is None):
             return False, why + ['место не указано у одной карточки и у неё нет чисел - связь не установлена']
-        why.append('место указано не у обеих карточек; связь по типу, стране, дате и числам')
+        else:
+            why.append('место указано не у обеих карточек; связь по типу, стране, дате и числам')
     ea, eb = a['_e'], b['_e']
     if COORD_OK(ea) and COORD_OK(eb) and _km(ea, eb) > 60:
         return False, why + ['точные координаты дальше 60 км']
