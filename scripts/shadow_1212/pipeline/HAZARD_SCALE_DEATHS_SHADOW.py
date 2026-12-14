@@ -23,18 +23,24 @@ import math
 import os
 import re
 
-VERSION = 'HAZARD_SCALE_DEATHS_SHADOW v2 (14.12.2026)'
+VERSION = 'HAZARD_SCALE_DEATHS_SHADOW v3 (14.12.2026)'
+# v3 (решение Мии 14.12, вечер): фон - общий механизм S1 (BG + объявление пропавших погибшими + пересмотр итога
+# при таком объявлении); агрегированная статистика (S1.is_aggregate: загрязнение воздуха, преждевременные смерти,
+# смертность за период) не даёт погибших ни оценке масштаба, ни нижней границе; основной кандидат - O4:
+# итог = большее из (непрерывный масштаб ЧС в коридоре) и (нижняя граница за гибель), не сумма.
+O4_EXPECTED = {14: 74, 37: 76, 39: 75, 61: 80}   # контрольные значения выборки 14.12 (не универсальная таблица)
 
 
-def _s1_bg():
+def _s1():
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'S1_BACKGROUND_TOTAL.py')
     spec = importlib.util.spec_from_file_location('_s1_bg_for_hazard', p)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    return m.BG
+    return m
 
 
-BG = _s1_bg()
+S1 = _s1()
+BG = S1.BG                      # совместимость; фон снимается S1.strip_background (BG + DECL + REV)
 B = r'(?<![а-яё])'
 KIND = [('землетрясения', B + r'(?:землетрясен|подземн\w+ толч|сейсмическ)'),
         ('циклоны', B + r'(?:циклон|ураган|тайфун|шторм|торнадо|смерч)'),
@@ -128,16 +134,35 @@ def death_floor(fe, title, sev):
     return (fl if fl and sev < fl else sev), (fl or None)
 
 
+def clean(fe, title, t):
+    """(текст без фона, заголовок без фона, агрегат): S1 снимает фон; агрегат - погибшие не событие."""
+    return S1.strip_background(t), S1.strip_background(title), S1.is_aggregate(t)
+
+
+def o4(fe, title, tc, tt, agg, cur):
+    """O4: непрерывный масштаб ЧС в коридоре и нижняя граница за гибель - большее из двух, без сложения."""
+    if agg:
+        txt, ttl = re.sub(r'\d', '', tc), re.sub(r'\d', '', tt)    # агрегат: числа погибших не используются
+    else:
+        txt, ttl = tc, tt
+    hz, parts = score(fe, txt, 'непрерывный')
+    a = clamp(cur, hz)[0] if hz is not None else cur
+    fl_val = death_floor(fe, ttl, 0)[1] if not agg else None
+    return max(a, fl_val or 0), {'масштаб_в_коридоре': a, 'нижняя_граница': fl_val, 'оценка': hz,
+                                 'ветка_не_применяется': hz is None and not fl_val}
+
+
 def card(fe, e):
     title = e.get('title') or ''
     t = title + ' ' + (e.get('summary') or '')[:600]
-    bg = BG.search(t)
-    tc = BG.sub(' ', t) if bg else t
+    tc, tt, agg = clean(fe, title, t)
+    bgp = S1.background_phrase(t)
+    bg = bgp is not None
     cur = e.get('severity_hygiene_first_from', e.get('severity_hygiene_from'))
     if cur is None:
         cur = e.get('severity')
     out = {'показатели': {'погибших': fe._hyg_deaths(tc) or 0, 'раненых': injured(tc), 'эвакуированных': evacuated(fe, tc)},
-           'фоновая_фраза_S1': bg.group(0).strip()[:200] if bg else None,
+           'фоновая_фраза_S1': bgp, 'агрегированная_статистика': agg,
            'погибших_с_фоном': (fe._hyg_deaths(t) or 0) if bg else None,
            'индекс_до_гигиены': cur, 'варианты': {}}
     for mode, inj in (('действующий', False), ('непрерывный', False), ('непрерывный + раненые', True)):
@@ -146,11 +171,14 @@ def card(fe, e):
             out['варианты'][mode] = {'оценка': None, 'примечание': 'без фоновой фразы фактов ЧС нет - ветка не применяется'}
             continue
         after, edge = clamp(cur, hz)
-        fl_after, fl = death_floor(fe, title, after)
+        fl_after, fl = death_floor(fe, tt, after)
         out['варианты'][mode] = {'оценка': hz, 'разбивка': parts, 'после_масштаба_ЧС': after, 'коридор': [hz - 4, hz + 8],
                                  'где': edge, 'итог_ветки_как_сейчас': fl_after, 'нижняя_граница_гибели': fl,
                                  'итог_погибшие_учтены_один_раз': after,
                                  'двойной_учёт': bool(fl and fl_after != after and parts['погибшие'])}
+    v, why = o4(fe, title, tc, tt, agg, cur)
+    out['O4'] = {'итог': v, **why}
+    out['O4_как_сейчас'] = death_floor(fe, title, clamp(cur, score(fe, t, 'действующий')[0])[0])[0] if fe._hazard_scale(t) is not None else None
     return out
 
 
@@ -162,7 +190,7 @@ def run(events, fe):
         title = e.get('title') or ''
         t = title + ' ' + (e.get('summary') or '')[:600]
         k = _kind(t)
-        if not k or not (e.get('domain') == 'climate' and fe._HZ_KIND.search(title)) or fe._hazard_scale(t) is None:
+        if not k or not (e.get('domain') == 'climate' and fe._HZ_KIND.search(title)) or (fe._hazard_scale(t) is None and not S1.is_aggregate(t)):
             continue
         rows.append({'id': e.get('id'), 'title': title[:140], 'тип': k, 'видима': bool(e.get('feed_visible')),
                      'ветка_применялась': ('hazard_scale' in e) or (e.get('severity_hygiene_from') is not None),
@@ -171,7 +199,8 @@ def run(events, fe):
     for n in (1, 5, 14, 39, 61, 100, 500, 1000):
         txt = 'Землетрясение магнитудой 6,1: погибли %d человек' % n
         ctl.append({'погибших': n, 'действующий': clamp(90, score(fe, txt, 'действующий')[0])[0],
-                    'непрерывный': clamp(90, score(fe, txt, 'непрерывный')[0])[0]})
+                    'непрерывный': clamp(90, score(fe, txt, 'непрерывный')[0])[0],
+                    'O4_от_90': o4(fe, txt, txt, txt, None, 90)[0]})
     typ = []
     for k, txt in (('землетрясение', 'Землетрясение магнитудой 6,4: погибли 120 человек, ранены 800'),
                    ('наводнение', 'Наводнения: погибли 52 человека, эвакуированы 20 тысяч жителей'),
@@ -179,9 +208,14 @@ def run(events, fe):
                    ('циклон', 'Тайфун: погибли 230 человек, 1 млн человек остались без света'),
                    ('природный пожар', 'Лесные пожары: погибли 12 человек, эвакуированы 5 тысяч'),
                    ('другое', 'Лавина: погибли 7 человек'),
-                   ('фон S1', 'Тремор возрождает страх: спустя шесть месяцев после землетрясений, в результате которых погибли более 6000 человек, новый толчок')):
-        tb = BG.sub(' ', txt) if BG.search(txt) else txt
-        typ.append({'пример': k, 'текст': txt, 'действующий_без_S1': score(fe, txt, 'действующий')[0],
+                   ('фон S1', 'Тремор возрождает страх: спустя шесть месяцев после землетрясений, в результате которых погибли более 6000 человек, новый толчок'),
+                   ('Непал, пропавшие признаны погибшими', 'В среду правительство Непала официально объявило 3 915 человек, пропавших без вести в результате наводнения 26 августа, погибшими. По данным издания, число жертв наводнения выросло до 5 379 человек.'),
+                   ('агрегат: загрязнение воздуха', 'Более 3,500 человек погибли от загрязнения воздуха из-за лесных пожаров в Индонезии')):
+        tb = S1.strip_background(txt)
+        ag = S1.is_aggregate(txt)
+        if ag:
+            tb = re.sub(r'\d', '', tb)
+        typ.append({'пример': k, 'текст': txt, 'агрегат': ag, 'действующий_без_S1': score(fe, txt, 'действующий')[0],
                     'действующий': score(fe, tb, 'действующий')[0], 'непрерывный': score(fe, tb, 'непрерывный')[0],
                     'непрерывный + раненые': score(fe, tb, 'непрерывный', True)[0]})
     chg = lambda r: r['варианты']['непрерывный'].get('после_масштаба_ЧС') != r['варианты']['действующий'].get('после_масштаба_ЧС')
@@ -190,4 +224,9 @@ def run(events, fe):
             'с_фоновой_фразой_S1': sum(1 for r in rows if r['фоновая_фраза_S1']),
             'двойной_учёт_как_сейчас': sum(1 for r in rows if r['варианты']['действующий'].get('двойной_учёт')),
             'контроль_землетрясение_индекс_90': ctl, 'контроль_по_типам_оценка': typ,
+            'O4_контроль_выборки_14_12': [{'погибших': r['показатели']['погибших'], 'title': r['title'][:70], 'O4': r['O4']['итог'],
+                                           'ожидалось': O4_EXPECTED.get(r['показатели']['погибших']),
+                                           'совпало': O4_EXPECTED.get(r['показатели']['погибших']) in (None, r['O4']['итог'])}
+                                          for r in rows if r['показатели']['погибших'] in O4_EXPECTED],
+            'агрегатов': sum(1 for r in rows if r.get('агрегированная_статистика')),
             'карточки': sorted(rows, key=lambda r: (-(r['показатели']['погибших'] or 0), -(r['индекс_в_ленте'] or 0)))}
