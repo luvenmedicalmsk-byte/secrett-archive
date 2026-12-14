@@ -11,7 +11,10 @@
 import importlib.util
 import os
 
-VERSION = 'FEED_STORY_MERGE_SHADOW v3 (15.12.2026, выбор основной карточки)'
+VERSION = 'FEED_STORY_MERGE_SHADOW v4 (15.12.2026, другие сообщения)'
+# v4 (решение Мии 15.12): число из скрытой карточки, которого нет у основной (или оно больше), показывается
+# у основной отдельной строкой «В других сообщениях: 88 пострадавших (источник)». Это не подтверждённое и не
+# суммарное значение; индекс основной карточки не меняется и не переносится.
 # v3 (решение Мии 15.12): выбор основной карточки:
 #   1) больше погибших по заголовку (числа различаются - выбор по числу, не по индексу);
 #   2) при одинаковом числе погибших - меньший индекс;
@@ -87,7 +90,20 @@ def run(events, fe):
                        'домен': by[i].get('domain'), 'страна': by[i].get('country_code') or None,
                        'источник': by[i].get('source'), 'погибших': nums.get(i, {}).get('погибших'),
                        'пострадавших': nums.get(i, {}).get('пострадавших')}
-        rows.append({'тип': g.get('тип'), 'карточек_в_группе': g.get('карточек'),
+        other = {}
+        for i in gone:
+            hn = nums.get(i, {})
+            for fld, word in (('погибших', 'погибших'), ('пострадавших', 'пострадавших')):
+                v = hn.get(fld)
+                if v is not None and (kn.get(fld) is None or v > kn[fld]):
+                    o = other.setdefault((fld, v), {'число': v, 'что': word, 'источники': [], 'id': []})
+                    if by[i].get('source') not in o['источники']:
+                        o['источники'].append(by[i].get('source'))
+                    o['id'].append(i)
+        other_lines = ['В других сообщениях: %s %s (%s)' % (o['число'], (o['что'][:-2] + 'ий') if (o['число'] % 10 == 1 and o['число'] % 100 != 11) else o['что'], ', '.join(str(x) for x in o['источники']))
+                       for o in sorted(other.values(), key=lambda o: o['что'])]
+        rows.append({'другие_сообщения_у_основной': other_lines,
+                     'тип': g.get('тип'), 'карточек_в_группе': g.get('карточек'),
                      'остаётся': c(keep), 'скрылись_бы': [c(i) for i in gone],
                      'probable_остаются_отдельно': [c(i) for i in prob],
                      'домены_в_группе': sorted({by[i].get('domain') for i in conf + prob}),
@@ -102,5 +118,9 @@ def run(events, fe):
            'все_скрытые_указывают_на_видимую': all(lineage[i]['объединена_в'] not in hidden for i in lineage)}
     return {'версия': VERSION, 'lineage': lineage, 'обратимость': rev, 'видимых': len(vis), 'видимых_после_объединения': len(vis) - len(hidden),
             'скрылось_бы': len(hidden), 'групп_объединено': len(rows),
+            'строк_других_сообщений': sum(len(r['другие_сообщения_у_основной']) for r in rows),
+            'потеря_после_строк': sum(1 for i, v in lineage.items()
+                                      if any(not l.startswith('места') for l in v['возможная_потеря_содержания'])
+                                      and not any(str(by[i].get('source')) in ' '.join(r['другие_сообщения_у_основной']) for r in rows)),
             'скрытых_с_возможной_потерей': sum(1 for v in lineage.values() if v['возможная_потеря_содержания']),
             'группы': rows}
