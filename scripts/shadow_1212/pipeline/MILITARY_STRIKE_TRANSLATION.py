@@ -53,6 +53,51 @@ def _consequences(fe, t, s):
     return out
 
 
+CHAIN = ('_scale_revert', '_strike_weight', '_mil_escalation', '_human_scale', '_casualty_floor', '_sev_caps_0411',
+         '_feed_hygiene', '_sev_post_hyg_0511')
+
+
+def _chain(fe, e, t2, s2, cons):
+    """v2 (Мия 14.12, вечер): изменение домена, типа и индекса проверяется одной цепочкой. Копия карточки с исправленным
+    текстом, доменом и типом проходит те же шаги индекса, что и в production (по порядку прогона), начиная с лексической
+    оценки исправленного текста. Только копия; журнал шагов - из самой копии."""
+    import contextlib, copy, io
+    x = copy.deepcopy(e)
+    x['title'], x['summary'] = t2, s2
+    if isinstance(cons.get('домен'), str):
+        x['domain'] = cons['домен']
+    base = cons.get('оценка')
+    if not isinstance(base, (int, float)):
+        return {'итог': None, 'почему': 'нет лексической оценки исправленного текста'}
+    x['severity'] = base
+    x['severity_decision'] = {'v': 1, 'base': base, 'applied': []}
+    for k in ('severity_hygiene_from', 'severity_hygiene_trace', 'severity_hygiene_first_from'):
+        x.pop(k, None)
+    steps, errs = [], []
+    for fn in CHAIN:
+        f = getattr(fe, fn, None)
+        if not f:
+            continue
+        before = x.get('severity')
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                f([x])
+        except Exception as ex:
+            errs.append('%s: %s' % (fn, str(ex)[:60]))
+            continue
+        if x.get('severity') != before:
+            steps.append({'шаг': fn, 'с': before, 'на': x.get('severity')})
+    prod = e.get('severity_decision') or {}
+    return {'лексическая_оценка': base, 'итог': x.get('severity'), 'шаги': steps, 'ошибки_шагов': errs,
+            'домен': x.get('domain'),
+            'production_сейчас': {'база': prod.get('base'), 'итог': e.get('severity'),
+                                  'шаги': [(a.get('rule'), a.get('from'), a.get('to')) for a in (prod.get('applied') or [])
+                                           if isinstance(a, dict)],
+                                  'гигиена_с': e.get('severity_hygiene_from')},
+            'примечание': 'приближённо: шаги индекса по порядку прогона на одной копии; шаги, зависящие от соседних '
+                          'карточек (кластеры, потолки ленты), на одной копии не воспроизводятся'}
+
+
 def run(events, fe):
     rows = []
     for e in events:
@@ -82,8 +127,11 @@ def run(events, fe):
             row['до_исправления'] = _consequences(fe, t, s)
             row['после_исправления'] = _consequences(fe, t2, s2)
             row['страна'] = 'исправление слова страну не меняет'
+            row['цепочка_индекса'] = _chain(fe, e, t2, s2, row['после_исправления'])
         rows.append(row)
-    return {'карточек': len(rows), 'исправлено_бы': sum(1 for r in rows if r['решение'] == 'удар'),
+    return {'версия': 'MILITARY_STRIKE_TRANSLATION v2 (14.12.2026, единая цепочка индекса)',
+            'неоднозначные_не_меняются': all('цепочка_индекса' not in r for r in rows if r['решение'] != 'удар'),
+            'карточек': len(rows), 'исправлено_бы': sum(1 for r in rows if r['решение'] == 'удар'),
             'забастовка_оставлена': sum(1 for r in rows if r['решение'] == 'забастовка'),
             'неоднозначно': sum(1 for r in rows if r['решение'] == 'неоднозначно'),
             'карточки': rows}
