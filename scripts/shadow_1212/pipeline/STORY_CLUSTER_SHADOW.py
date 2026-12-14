@@ -14,11 +14,22 @@
 Разные домены сами по себе не причина ни для склейки, ни для отказа. Числа не усредняются и не складываются:
 для группы показываются все числа, источники, даты и самая свежая сводка; индекс старой карточки не переносится.
 Для контрольных сюжетов (Сербия «Прва искра», Индия шахта, Китай землетрясение) строится полная карта пар:
-связь или причина отказа для каждой пары."""
+связь или причина отказа для каждой пары.
+
+v2 (решение Мии 14.12): у каждой связи - один из трёх уровней:
+  confirmed_same_event - общее конкретное место у обеих карточек (или места одного объекта), тот же тип, даты рядом;
+                         для землетрясения ещё и та же магнитуда (если указана у обеих);
+  probable_same_event  - место есть не у обеих, но тип, страна, даты и числа в заголовке согласуются;
+                         для землетрясения - та же магнитуда, та же страна, те же сутки, без места;
+  weak_candidate       - связь только по числам из текста (не из заголовка) или землетрясение «та же страна + сутки»
+                         без места и магнитуды.
+Группы строятся только по связям confirmed и probable (полная связь, без транзитивности). Слабые кандидаты
+показываются отдельно и в группы не входят. Только confirmed в будущем может рассматриваться для объединения
+отображения; probable и weak на публикацию не влияют."""
 import math
 import re
 
-VERSION = 'STORY_CLUSTER_SHADOW v1 (14.12.2026)'
+VERSION = 'STORY_CLUSTER_SHADOW v2 (14.12.2026, три уровня связи)'
 WN = {'один': 1, 'одного': 1, 'двое': 2, 'двоих': 2, 'два': 2, 'трое': 3, 'троих': 3, 'три': 3, 'четверо': 4,
       'пятеро': 5, 'пять': 5, 'шесть': 6, 'семь': 7, 'восемь': 8, 'девять': 9, 'десять': 10, 'десятки': 20}
 K = re.compile(r'(\d[\d\s,.]*)\s*(?:\w+\s+){0,6}?(?:погиб|убит|жертв)|(?:убил\w*|убива\w*)\s+(\d[\d\s]*)|(?:до|достигл\w*)\s+(\d[\d\s]*)(?=\D{0,25}$)', re.I)
@@ -151,16 +162,33 @@ def _km(a, b):
     return 2 * R * math.asin(min(1, math.sqrt(x)))
 
 
+MAG = re.compile(r'магнитуд\w*\s*(\d(?:[.,]\d)?)|(?:^|\D)M\s?(\d[.,]\d)', re.I)
+LEVELS = ('confirmed_same_event', 'probable_same_event', 'weak_candidate')
+
+
+def _mag(t):
+    m = MAG.search(t)
+    if not m:
+        return None
+    try:
+        return round(float((m.group(1) or m.group(2)).replace(',', '.')), 1)
+    except ValueError:
+        return None
+
+
 def feat(e):
     t = (e.get('title') or '')
     ts = t + ' ' + (e.get('summary') or '')[:400]
     d, h = nums(t)
+    nums_src = 'заголовок'
     if d is None and h is None:          # в заголовке чисел нет - берутся из начала текста (P7 смотрел только заголовок)
         d, h = nums((e.get('summary') or '')[:300])
+        nums_src = 'текст' if (d is not None or h is not None) else None
     return {'id': e.get('id'), 'title': t[:140], 'индекс': e.get('severity'), 'домен': e.get('domain'),
             'источник': e.get('source'), 'дата': str(e.get('date') or '')[:10], 'first_seen': str(e.get('first_seen') or '')[:16],
             'видима': bool(e.get('feed_visible')), 'тип': etype(ts), 'места': sorted(places(t, (e.get('summary') or '')[:300])), 'страны': sorted(_countries(e, ts)),
-            'погибших': d, 'пострадавших': h, '_e': e, '_d': _date(e)}
+            'погибших': d, 'пострадавших': h, 'числа_из': nums_src, 'места_в_заголовке': sorted(places(t)),
+            'магнитуда': _mag(ts), '_e': e, '_d': _date(e)}
 
 
 def pair(a, b):
@@ -199,13 +227,42 @@ def pair(a, b):
     return True, why
 
 
+def level(a, b, why):
+    """Уровень уже совместимой связи."""
+    shared = any(w.startswith('общее место') or w.startswith('места одного объекта') for w in why)
+    days = abs((a['_d'] - b['_d']).days) if a['_d'] and b['_d'] else None
+    if a['тип'] == 'землетрясение':
+        ma, mb = a['магнитуда'], b['магнитуда']
+        same_mag = ma is not None and mb is not None and abs(ma - mb) < 0.05
+        if shared and (same_mag or ma is None or mb is None) and days is not None and days <= 1:
+            return 'confirmed_same_event', 'общее место' + (' и магнитуда %s' % ma if same_mag else '')
+        if same_mag and days is not None and days <= 1:
+            return 'probable_same_event', 'та же магнитуда %s, та же страна, те же сутки, место есть не у обеих' % ma
+        return 'weak_candidate', 'только страна и сутки: нет общего эпицентра, магнитуды или описания первичного толчка'
+    if shared:
+        if a['числа_из'] == 'текст' and b['числа_из'] == 'текст' and not (a['места_в_заголовке'] and b['места_в_заголовке']):
+            return 'probable_same_event', 'общее место, но числа и место только в тексте'
+        return 'confirmed_same_event', 'общее конкретное место, тот же тип, даты рядом'
+    if a['числа_из'] == 'заголовок' and b['числа_из'] == 'заголовок':
+        return 'probable_same_event', 'место есть не у обеих; тип, страна, даты и числа в заголовках согласуются'
+    return 'weak_candidate', 'связь только по числам из текста, места в заголовке нет'
+
+
+def link(a, b):
+    ok, why = pair(a, b)
+    if not ok:
+        return None, why
+    lv, lw = level(a, b, why)
+    return lv, why + ['уровень: ' + lv + ' - ' + lw]
+
+
 def run(events, fe):
     vis = [feat(e) for e in events if e.get('feed_visible') and not e.get('alerts_only')]
     vis.sort(key=lambda f: f['first_seen'])
     clusters = []
     for f in vis:
         for c in clusters:
-            if all(pair(f, m)[0] for m in c):
+            if all(link(f, m)[0] in ('confirmed_same_event', 'probable_same_event') for m in c):
                 c.append(f)
                 break
         else:
@@ -215,7 +272,18 @@ def run(events, fe):
         if len(c) < 2:
             continue
         fresh = max(c, key=lambda m: (m['first_seen'], m['погибших'] or 0, m['пострадавших'] or 0))
-        groups.append({'карточек': len(c), 'тип': c[0]['тип'],
+        core = []          # подтверждённое ядро: каждая пара внутри - confirmed_same_event
+        for m in sorted(c, key=lambda m: -sum(1 for o in c if o is not m and link(m, o)[0] == 'confirmed_same_event')):
+            if all(link(m, o)[0] == 'confirmed_same_event' for o in core):
+                core.append(m)
+        if len(core) < 2:
+            core = []
+        lv = {m['id']: ('confirmed_same_event' if m in core else 'probable_same_event') for m in c}
+        weak = [{'title': f['title'][:90], 'уровень': 'weak_candidate'} for f in vis if f not in c and
+                any(link(f, m)[0] == 'weak_candidate' for m in c) and all(link(f, m)[0] for m in c)]
+        groups.append({'карточек': len(c), 'тип': c[0]['тип'], 'уровни_участников': lv,
+                       'подтверждённых': sum(1 for v in lv.values() if v == 'confirmed_same_event'),
+                       'слабые_кандидаты_вне_группы': weak,
                        'самая_свежая_сводка': {'id': fresh['id'], 'title': fresh['title'], 'индекс': fresh['индекс'], 'first_seen': fresh['first_seen']},
                        'числа_по_карточкам': [{'id': m['id'], 'погибших': m['погибших'], 'пострадавших': m['пострадавших'],
                                                'источник': m['источник'], 'first_seen': m['first_seen']} for m in c],
@@ -231,8 +299,8 @@ def run(events, fe):
         pairs = []
         for i in range(len(mem)):
             for j in range(i + 1, len(mem)):
-                ok, why = pair(mem[i], mem[j])
-                pairs.append({'a': mem[i]['title'][:70], 'b': mem[j]['title'][:70], 'связь': ok, 'основания': why})
+                lv, why = link(mem[i], mem[j])
+                pairs.append({'a': mem[i]['title'][:70], 'b': mem[j]['title'][:70], 'связь': bool(lv), 'уровень': lv, 'основания': why})
         inc = sorted({p['b'] for p in pairs if not p['связь']} | {p['a'] for p in pairs if not p['связь']})
         cl = [g for g in groups if any(re.search(rx, m['title'], re.I) for m in g['участники'])]
         maps[name] = {'карточек': len(mem), 'карточки': [{k: v for k, v in m.items() if not k.startswith('_')} for m in mem],
