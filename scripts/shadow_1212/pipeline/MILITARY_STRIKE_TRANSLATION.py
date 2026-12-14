@@ -98,6 +98,75 @@ def _chain(fe, e, t2, s2, cons):
                           'карточек (кластеры, потолки ленты), на одной копии не воспроизводятся'}
 
 
+FULL = ('_accomplished_apply', '_unverified_feed_gate', '_scale_revert', '_strike_weight', '_mil_escalation', '_human_scale',
+        '_casualty_floor', '_sev_caps_0411', '_agri_output', '_econ_scale', '_gas_storage', '_macro_signal', '_tail_caps',
+        '_incident_reset', '_decency_filter', '_official_event_class', '_cap_feed_gate', '_context_feed_gate',
+        '_incident_collapse', '_market_shock_2511', '_clim_pulse_floor_2511', '_feed_hygiene', '_sev_post_hyg_0511')
+
+
+def _reset(evs):
+    for x in evs:
+        sd = x.get('severity_decision') if isinstance(x.get('severity_decision'), dict) else None
+        if sd and isinstance(sd.get('base'), (int, float)):
+            x['severity'] = sd['base']
+            x['severity_decision'] = {'v': 1, 'base': sd['base'], 'route': sd.get('route'), 'applied': []}
+        for k in ('severity_hygiene_from', 'severity_hygiene_trace', 'severity_hygiene_first_from'):
+            x.pop(k, None)
+
+
+def _run_full(fe, evs):
+    import contextlib, io
+    errs = []
+    for fn in FULL:
+        f = getattr(fe, fn, None)
+        if not f:
+            continue
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                f(evs)
+        except Exception as ex:
+            errs.append('%s: %s' % (fn, str(ex)[:60]))
+    return errs
+
+
+def _journal(x):
+    return [(a.get('rule'), a.get('from'), a.get('to')) for a in ((x.get('severity_decision') or {}).get('applied') or [])
+            if isinstance(a, dict)]
+
+
+def _chain_full(fe, events, cid, t2, s2, cons):
+    """v3 (Мия 15.12): расчёт на полном наборе карточек. Все карточки возвращаются к базе своего журнала и проходят
+    шаги индекса в порядке прогона дважды: контроль (как есть) и с исправленной карточкой. Контроль сверяется с
+    production (сколько карточек воспроизведено), шаги исправленной карточки - с production-журналом,
+    влияние на соседние карточки - разница контроля и исправленного прогона по всем остальным карточкам."""
+    import copy
+    prod = {x.get('id'): x.get('severity') for x in events}
+    prod_j = next((_journal(x) for x in events if x.get('id') == cid), [])
+    A = copy.deepcopy(events); _reset(A); ea = _run_full(fe, A)
+    B = copy.deepcopy(events); _reset(B)
+    for x in B:
+        if x.get('id') == cid:
+            x['title'], x['summary'] = t2, s2
+            if isinstance(cons.get('домен'), str):
+                x['domain'] = cons['домен']
+            if isinstance(cons.get('оценка'), (int, float)):
+                x['severity'] = cons['оценка']
+                x['severity_decision']['base'] = cons['оценка']
+    eb = _run_full(fe, B)
+    a = {x.get('id'): x for x in A}; b = {x.get('id'): x for x in B}
+    same = sum(1 for i, v in prod.items() if i in a and a[i].get('severity') == v)
+    neigh = [{'id': i, 'title': (a[i].get('title') or '')[:80], 'контроль': a[i].get('severity'), 'с_исправлением': b[i].get('severity')}
+             for i in a if i != cid and i in b and a[i].get('severity') != b[i].get('severity')]
+    return {'production': {'итог': prod.get(cid), 'шаги': prod_j},
+            'контроль_полный_набор': {'итог': a.get(cid, {}).get('severity'), 'шаги': _journal(a.get(cid, {})),
+                                      'совпадает_с_production': a.get(cid, {}).get('severity') == prod.get(cid)},
+            'исправленный_полный_набор': {'итог': b.get(cid, {}).get('severity'), 'шаги': _journal(b.get(cid, {})),
+                                          'домен': b.get(cid, {}).get('domain')},
+            'воспроизведение_production_по_всем_карточкам': '%d из %d' % (same, len(prod)),
+            'соседние_карточки_изменились': neigh[:20], 'соседних_изменилось': len(neigh),
+            'ошибки_шагов': ea + eb}
+
+
 def run(events, fe):
     rows = []
     for e in events:
@@ -128,8 +197,12 @@ def run(events, fe):
             row['после_исправления'] = _consequences(fe, t2, s2)
             row['страна'] = 'исправление слова страну не меняет'
             row['цепочка_индекса'] = _chain(fe, e, t2, s2, row['после_исправления'])
+            try:
+                row['цепочка_полный_набор'] = _chain_full(fe, events, e.get('id'), t2, s2, row['после_исправления'])
+            except Exception as ex:
+                row['цепочка_полный_набор'] = {'ошибка': str(ex)[:200]}
         rows.append(row)
-    return {'версия': 'MILITARY_STRIKE_TRANSLATION v2 (14.12.2026, единая цепочка индекса)',
+    return {'версия': 'MILITARY_STRIKE_TRANSLATION v3 (15.12.2026, полный набор карточек)',
             'неоднозначные_не_меняются': all('цепочка_индекса' not in r for r in rows if r['решение'] != 'удар'),
             'карточек': len(rows), 'исправлено_бы': sum(1 for r in rows if r['решение'] == 'удар'),
             'забастовка_оставлена': sum(1 for r in rows if r['решение'] == 'забастовка'),
