@@ -30200,6 +30200,55 @@ def _story_merge_1512(events):
                  'note': 'число из других сообщений; не подтверждено и не суммировано'}
                 for o in sorted(other.values(), key=lambda o: o['what'])]
     print('  [STORY_MERGE_1512] групп %d, скрыто %d' % (len(res.get('группы', [])), n))
+# TITLE_COUNTRY_1512 (Мия 15.12.2026, аудит ленты 14.12 п.4; shadow TITLE_COUNTRY_GAP_SHADOW v1).
+# Видимым карточкам без страны (не глобальным) страна назначается ТОЛЬКО по явному месту в заголовке:
+#   А) прилагательное страны при месте события («в сербском Крагуеваце», «на сербском оборонном заводе»);
+#   Б) город или регион из короткого списка (Таиз, Сана, Аден, Ходейда, Мариб, Йемен; Крагуевац, Барич, Белград,
+#      Сербия; Бенгалия, Индия; Белуджистан, Пакистан), если в заголовке места только одной страны.
+# «Хуситы + удар» без названного места - НЕ назначается (вероятный случай, только предложение в shadow).
+# Страна по умолчанию не назначается. Координаты, индекс, домен не меняются.
+# Источник и основание: поле country_assign {source, basis, level}.
+TITLE_COUNTRY_1512 = True
+_TC_ADJ = {'сербск': 'RS', 'индийск': 'IN', 'пакистанск': 'PK', 'йеменск': 'YE', 'китайск': 'CN', 'иранск': 'IR',
+           'турецк': 'TR', 'египетск': 'EG', 'нигерийск': 'NG', 'бангладешск': 'BD', 'непальск': 'NP', 'филиппинск': 'PH',
+           'индонезийск': 'ID', 'мексиканск': 'MX', 'бразильск': 'BR', 'колумбийск': 'CO', 'сирийск': 'SY', 'иракск': 'IQ',
+           'ливанск': 'LB', 'суданск': 'SD', 'эфиопск': 'ET', 'кенийск': 'KE', 'конголезск': 'CD', 'афганск': 'AF'}
+_TC_ADJ_RX = re.compile(r'\b(?:в|во|на|под|у)\s+(' + '|'.join(_TC_ADJ) + r')\w*\s+(?:\w+\s+){0,2}?'
+                        r'(?:завод\w*|предприяти\w*|город\w*|посёлк\w*|поселк\w*|сел\w*|шахт\w*|порт\w*|провинци\w*|'
+                        r'регион\w*|област\w*|штат\w*|район\w*|[А-ЯЁ]\w+)', re.I)
+_TC_PLACES = {'YE': r'Таиз\w*|Сан[аеуы]\b|Аден\w*|Ходейд\w*|Мариб\w*|Йемен\w*',
+              'RS': r'Крагуев\w*|Барич\w*|Белград\w*|Серби\w*',
+              'IN': r'Бенгали\w*|Индии|Индия',
+              'PK': r'Белуджистан\w*|Пакистан\w*'}
+
+
+def _title_country_pick_1512(t):
+    m = _TC_ADJ_RX.search(t or '')
+    if m:
+        return _TC_ADJ[m.group(1).lower()], 'прилагательное страны при месте: «%s»' % m.group(0)
+    hits = {cc for cc, rx in _TC_PLACES.items() if re.search(rx, t or '')}
+    if len(hits) == 1:
+        cc = hits.pop()
+        return cc, 'место в заголовке: «%s»' % re.search(_TC_PLACES[cc], t).group(0)
+    return None, None
+
+
+def _title_country_1512(events):
+    if not TITLE_COUNTRY_1512:
+        return
+    n = 0
+    for e in events or []:
+        if e.get('feed_visible') is False or e.get('country_code') or e.get('is_global') or e.get('alerts_only'):
+            continue
+        cc, why = _title_country_pick_1512(e.get('title') or '')
+        if not cc:
+            continue
+        e['country_code'] = cc
+        if not e.get('primary_country'):
+            e['primary_country'] = cc
+        e['country_assign'] = {'source': 'TITLE_COUNTRY_1512', 'basis': why, 'level': 'подтверждено заголовком'}
+        n += 1
+    print('  [TITLE_COUNTRY_1512] назначено стран: %d' % n)
 
 
 def _feed_fix_0112(events):
@@ -38115,6 +38164,10 @@ def save_enriched(events, previous_snapshot=None):
                     _feed_fix_0112(enriched["events"])   # FEED_FIX_0112: аудит ленты 01.12, P1-P8
                 except Exception as _ffe:
                     print('  feed_fix_0112 ошибка:', _ffe)
+                try:
+                    _title_country_1512(enriched["events"])   # TITLE_COUNTRY_1512: страна по явному месту в заголовке
+                except Exception as _tce:
+                    print('  title_country_1512 ошибка:', _tce)
                 try:
                     _statement_country_1512(enriched["events"])   # STATEMENT_COUNTRY_1512: страна заявителя
                 except Exception as _sce:
