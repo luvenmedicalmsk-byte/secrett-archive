@@ -30166,6 +30166,65 @@ def _manual_context_1512(events):
     print('  [MANUAL_CONTEXT_1512] в контекст: %d' % n)
 
 
+# STATEMENT_TITLE_INDEX_1512 и STATEMENT_CANON_DOMAIN_1512 (Мия 15.12.2026, перенос из shadow
+# STATEMENT_TITLE_INDEX_SHADOW и CANON_DOMAIN_STATEMENT_SHADOW). Классы заявлений S1-S4 - из statement_class_1512.py.
+# 1) У заявления индекс считается по заголовку: если в заголовке нет слов высокой тяжести, а текст (сводки за период,
+#    пересказ прошлых событий) поднял оценку на 10+ пунктов, индекс уменьшается на вклад текста, не ниже оценки по
+#    заголовку. Прежний индекс - в поле statement_title_index_1512.
+# 2) У заявления канонический домен не подменяет домен ленты (радар брал «Технологии» по слову «блэкаут»).
+#    Прежний канонический домен - в поле canon_domain_prev_1512.
+STATEMENT_RULES_1512 = True
+
+
+def _statement_rules_1512(events):
+    if not STATEMENT_RULES_1512:
+        return
+    import importlib.util as _ilu
+    _sp = _ilu.spec_from_file_location('statement_class_1512', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'statement_class_1512.py'))
+    sb = _ilu.module_from_spec(_sp); _sp.loader.exec_module(sb)
+    fe = sys.modules[__name__]
+    ni = nd = 0
+    for e in events or []:
+        if not (e.get('feed_visible') is not False or e.get('context_only')):
+            continue
+        if e.get('alerts_only') or e.get('_sev_route') not in (None, 'news'):
+            continue
+        try:
+            cls = sb.classify(e)
+        except Exception:
+            cls = None
+        if not cls:
+            continue
+        cd, d = e.get('canon_domain'), e.get('domain')
+        if cd and d and cd != d and e.get('canon_type') and e.get('canon_type') != 'unknown':
+            e['canon_domain_prev_1512'] = cd
+            e['canon_domain'] = d
+            nd += 1
+        if e.get('statement_title_index_1512'):
+            continue
+        t, s = e.get('title') or '', e.get('summary') or ''
+        try:
+            est_t = estimate_severity(t, '', e.get('source_bias') or 0, e.get('source_weight') or 1.0)
+            est_f = estimate_severity(t, s, e.get('source_bias') or 0, e.get('source_weight') or 1.0)
+            cur = int(e.get('severity'))
+        except Exception:
+            continue
+        if not isinstance(est_t, (int, float)) or not isinstance(est_f, (int, float)) or est_f - est_t < 10:
+            continue
+        try:
+            if sb._hits(fe, t):
+                continue
+        except Exception:
+            continue
+        prop = max(int(est_t), cur - int(est_f - est_t))
+        if prop >= cur:
+            continue
+        e['statement_title_index_1512'] = {'prev': cur, 'class': cls, 'by_title': est_t, 'by_text': est_f}
+        e['severity'] = prop
+        ni += 1
+    print('  [STATEMENT_RULES_1512] индекс по заголовку: %d, домен радара: %d' % (ni, nd))
+
+
 def _story_merge_1512(events):
     if not STORY_MERGE_1512:
         return
@@ -38193,6 +38252,10 @@ def save_enriched(events, previous_snapshot=None):
                     _statement_country_1512(enriched["events"])   # STATEMENT_COUNTRY_1512: страна заявителя
                 except Exception as _sce:
                     print('  statement_country_1512 ошибка:', _sce)
+                try:
+                    _statement_rules_1512(enriched["events"])   # STATEMENT_RULES_1512: индекс заявлений по заголовку, домен радара
+                except Exception as _sr15:
+                    print('  statement_rules_1512 ошибка:', _sr15)
                 try:
                     _story_merge_1512(enriched["events"])   # STORY_MERGE_1512: одно событие - одна карточка (confirmed)
                 except Exception as _sm15:
