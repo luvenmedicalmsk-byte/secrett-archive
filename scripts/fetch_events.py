@@ -30134,6 +30134,72 @@ def _statement_country_1512(events):
         e['mentioned_countries'] = mc
         n += 1
     print('  [STATEMENT_COUNTRY_1512] страна заявителя: %d, пропущено без координат столицы: %d' % (n, skip))
+# STORY_MERGE_1512 (Мия 15.12.2026, аудит ленты 14.12 п.1; shadow FEED_STORY_MERGE_SHADOW v3).
+# Группы - из story_cluster_1512.py (замороженная копия STORY_CLUSTER_SHADOW v2): объединяются только
+# участники уровня confirmed_same_event; probable и weak остаются отдельными карточками.
+# Основная карточка: больше погибших по заголовку; при равном числе - меньший индекс; затем больше пострадавших;
+# время обновления преимущества не даёт. Индексы, числа, домены не переносятся и не складываются.
+# Скрытая карточка не удаляется: feed_visible=False, hide_reason story_merge_1512, lineage в поле merge_1512
+# (куда объединена, основание связи, исходный источник, индекс, домен, first_seen) - восстановление по lineage.
+# Числа скрытых карточек, которых нет у основной, - в поле other_reports_1512 основной карточки (Мия 15.12).
+STORY_MERGE_1512 = True
+
+
+def _story_merge_1512(events):
+    if not STORY_MERGE_1512:
+        return
+    import importlib.util as _ilu
+    _sp = _ilu.spec_from_file_location('story_cluster_1512', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'story_cluster_1512.py'))
+    sc = _ilu.module_from_spec(_sp); _sp.loader.exec_module(sc)
+    res = sc.run(events, None)
+    by = {e.get('id'): e for e in events or []}
+    n = 0
+    for g in res.get('группы', []):
+        lv = g.get('уровни_участников', {})
+        nums = {x['id']: x for x in g.get('числа_по_карточкам', [])}
+        conf = [i for i, l in lv.items() if l == 'confirmed_same_event' and i in by and by[i].get('feed_visible') is not False]
+        if len(conf) < 2:
+            continue
+
+        def key(i):
+            nn, e = nums.get(i, {}), by[i]
+            d, h = nn.get('погибших'), nn.get('пострадавших')
+            return (-(d if d is not None else -1), e.get('severity') or 0, -(h if h is not None else -1), str(i))
+        keep = min(conf, key=key)
+        for i in conf:
+            if i == keep:
+                continue
+            e = by[i]
+            try:
+                _lv, _why = sc.link(sc.feat(e), sc.feat(by[keep]))
+            except Exception as ex:
+                _lv, _why = None, ['ошибка: %s' % str(ex)[:60]]
+            e['merge_1512'] = {'into': keep, 'level': lv.get(i), 'basis': '; '.join(_why)[:300], 'type': g.get('тип'),
+                               'source': e.get('source'), 'severity': e.get('severity'), 'domain': e.get('domain'),
+                               'first_seen': e.get('first_seen'), 'deaths': nums.get(i, {}).get('погибших'),
+                               'injured': nums.get(i, {}).get('пострадавших')}
+            _hide_mark(e, 'story_merge_1512', keep)
+            e['incident_of'] = keep
+            n += 1
+        # Числа из скрытых карточек, которых нет у основной (или больше): отдельная строка у основной.
+        # Не подтверждённое и не суммарное значение; индекс основной не меняется.
+        kn, other = nums.get(keep, {}), {}
+        for i in conf:
+            if i == keep:
+                continue
+            for fld, word in (('погибших', 'погибших'), ('пострадавших', 'пострадавших')):
+                v = nums.get(i, {}).get(fld)
+                if v is not None and (kn.get(fld) is None or v > kn[fld]):
+                    o = other.setdefault((fld, v), {'value': v, 'what': word, 'sources': [], 'ids': []})
+                    if by[i].get('source') not in o['sources']:
+                        o['sources'].append(by[i].get('source'))
+                    o['ids'].append(i)
+        if other:
+            by[keep]['other_reports_1512'] = [
+                {'text': 'В других сообщениях: %s %s' % (o['value'], (o['what'][:-2] + 'ий') if (o['value'] % 10 == 1 and o['value'] % 100 != 11) else o['what']), 'sources': o['sources'], 'ids': o['ids'],
+                 'note': 'число из других сообщений; не подтверждено и не суммировано'}
+                for o in sorted(other.values(), key=lambda o: o['what'])]
+    print('  [STORY_MERGE_1512] групп %d, скрыто %d' % (len(res.get('группы', [])), n))
 
 
 def _feed_fix_0112(events):
@@ -38053,6 +38119,10 @@ def save_enriched(events, previous_snapshot=None):
                     _statement_country_1512(enriched["events"])   # STATEMENT_COUNTRY_1512: страна заявителя
                 except Exception as _sce:
                     print('  statement_country_1512 ошибка:', _sce)
+                try:
+                    _story_merge_1512(enriched["events"])   # STORY_MERGE_1512: одно событие - одна карточка (confirmed)
+                except Exception as _sm15:
+                    print('  story_merge_1512 ошибка:', _sm15)
                 enriched["events"] = _event_dedup_0911(enriched["events"])
                 _sic_shadow_report(enriched["events"], OUTPUT_PATH.parent)
                 _adr039a_shadow_report(enriched["events"], OUTPUT_PATH.parent)
