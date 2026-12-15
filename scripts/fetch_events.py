@@ -30096,6 +30096,13 @@ def _statement_country_1512(events):
     for e in events or []:
         if not (e.get('feed_visible') or e.get('context_only')):
             continue
+        # 15.12 (поправка): заявитель - не контрагент. Первая версия ставила actor_country = страна заявителя,
+        # и сайт показывал «Контрагент: Великобритания». Снимаем это значение у уже исправленных карточек.
+        _ca = e.get('country_assign') if isinstance(e.get('country_assign'), dict) else {}
+        _g0 = e.get('geo') if isinstance(e.get('geo'), dict) else None
+        if _ca.get('source') == 'STATEMENT_COUNTRY_1512' and _g0 and _g0.get('actor_country') == e.get('country_code') \
+                and _g0.get('source') == 'statement_speaker':
+            _g0 = dict(_g0); _g0['actor_country'] = None; e['geo'] = _g0
         who, cc = _statement_speaker_1512(e.get('title'))
         if not cc or e.get('country_code') == cc:
             continue
@@ -30113,7 +30120,7 @@ def _statement_country_1512(events):
         g = e.get('geo') if isinstance(e.get('geo'), dict) else {}
         g = dict(g)
         g.update({'country': cc, 'country_ru': cap[0], 'region': cap[0], 'lat': cap[1], 'lng': cap[2],
-                  'actor_country': cc, 'precision': 'centroid', 'source': 'statement_speaker', 'coord_origin': 'capital'})
+                  'precision': 'centroid', 'source': 'statement_speaker', 'coord_origin': 'capital'})
         e['geo'] = g
         mc = list(e.get('mentioned_countries') or [])
         if prev and prev not in mc:
