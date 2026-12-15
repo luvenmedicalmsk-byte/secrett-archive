@@ -30050,6 +30050,10 @@ _SC_TAIL = r'(?:\s*,\s*[^,]{1,60},)?\s+' + _SC_VERB + r'\b'
 _SC_COLON = r'\s*:\s'   # «Зеленский: ...» - прямая речь, только для лиц («Пакистан: 8 солдат погибли» - не заявление)
 
 
+# 15.12 (поправка 2, перенесена из shadow v2): сообщение о событии - не заявление. «Россия сообщает о 6 погибших — удар…»,
+# «Украина подтверждает, что использовала морские дроны для атаки…»: страна остаётся по месту события.
+_SC_EVENT_REPORT = re.compile(r'^\s*(?:сообщ\w*|подтвержд\w*|подтверди\w*)\b[^.]{0,60}?(?:\d+\s+(?:погибш|убит|ранен|человек)|погибш\w*|убит\w*|'
+                              r'ранен\w*|взрыв\w*|атак\w*|удар\w*|дрон\w*|беспилотник\w*|обстрел\w*)', re.I)
 _SC_CAP = {'RU': ('Россия', 55.75, 37.62), 'UA': ('Украина', 50.45, 30.52), 'US': ('США', 38.9, -77.04),
            'GB': ('Великобритания', 51.5, -0.12), 'DE': ('Германия', 52.52, 13.4), 'FR': ('Франция', 48.86, 2.35),
            'CN': ('Китай', 39.9, 116.4), 'JP': ('Япония', 35.68, 139.7), 'IR': ('Иран', 35.69, 51.39),
@@ -30083,6 +30087,8 @@ def _statement_speaker_1512(t):
     for name, cc in sorted(list(_SC_COUNTRY.items()) + list(_SC_PERSON.items()), key=lambda x: -len(x[0])):
         if t.startswith(name) and (len(t) == len(name) or not t[len(name)].isalpha()):
             rest = t[len(name):]
+            if _SC_EVENT_REPORT.match(rest):
+                return None, None
             if re.match(_SC_TAIL, rest) or (name in _SC_PERSON and re.match(_SC_COLON, rest)):
                 return name, cc
             return None, None
