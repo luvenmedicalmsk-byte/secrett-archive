@@ -1,51 +1,51 @@
 {
-  "generated": "2026-12-15T07:38:15Z",
+  "generated": "2026-12-15T07:50:00Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 998,
-    "DENY_COMMENTARY": 164,
-    "UNMATCHED": 443,
+    "PASS_FACT": 1000,
+    "DENY_COMMENTARY": 163,
+    "UNMATCHED": 444,
     "DENY_BACKGROUND": 19,
     "DENY_FEATURE": 2
   },
   "kpi": {
-    "processes_total": 1626,
-    "matched": 1183,
-    "unmatched": 443,
-    "coverage_pct": 72.8,
+    "processes_total": 1628,
+    "matched": 1184,
+    "unmatched": 444,
+    "coverage_pct": 72.7,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 84.4,
-    "admission_deny_rate": 15.6,
-    "processes_without_fact": 185,
+    "admission_pass_rate": 84.5,
+    "admission_deny_rate": 15.5,
+    "processes_without_fact": 184,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 333,
-      "sample": 864,
-      "agreement_pct": 83.2,
-      "decision_agreement_pct": 84.3,
+      "processes": 332,
+      "sample": 870,
+      "agreement_pct": 83.3,
+      "decision_agreement_pct": 84.4,
       "critical_errors": 136,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 108,
         "FACT_EVENT→BACKGROUND": 2,
+        "BACKGROUND→COMMENTARY": 9,
         "COMMENTARY→FACT_EVENT": 5,
-        "BACKGROUND→FACT_EVENT": 21,
-        "BACKGROUND→COMMENTARY": 9
+        "BACKGROUND→FACT_EVENT": 21
       }
     },
     "historical": {
-      "processes": 1626,
-      "sample": 2320,
-      "agreement_pct": 85.9,
-      "decision_agreement_pct": 86.5,
-      "critical_errors": 314,
+      "processes": 1628,
+      "sample": 2329,
+      "agreement_pct": 86.0,
+      "decision_agreement_pct": 86.6,
+      "critical_errors": 313,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 257,
+        "FACT_EVENT→COMMENTARY": 256,
         "BACKGROUND→FACT_EVENT": 28,
         "BACKGROUND→COMMENTARY": 12,
         "FACT_EVENT→BACKGROUND": 4,
@@ -56,17 +56,17 @@
       }
     },
     "events_stream": {
-      "sample": 567,
-      "agreement_pct": 85.0,
-      "decision_agreement_pct": 86.8,
-      "critical_errors": 75,
+      "sample": 558,
+      "agreement_pct": 84.6,
+      "decision_agreement_pct": 86.4,
+      "critical_errors": 76,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 53,
+        "FACT_EVENT→COMMENTARY": 52,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
-        "BACKGROUND→FACT_EVENT": 17,
+        "BACKGROUND→FACT_EVENT": 20,
         "BACKGROUND→COMMENTARY": 8,
         "FEATURE→COMMENTARY": 2,
-        "COMMENTARY→FACT_EVENT": 4
+        "COMMENTARY→FACT_EVENT": 3
       }
     },
     "gate": {
@@ -77,28 +77,28 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2320,
+    "evidence_sic": 2329,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 195,
+      "pass": 196,
       "unmatched": 71,
       "deny": 26
     },
     "climate": {
-      "pass": 380,
-      "unmatched": 82,
-      "deny": 75
+      "pass": 382,
+      "deny": 74,
+      "unmatched": 83
     },
     "technology": {
       "pass": 116,
-      "unmatched": 45,
-      "deny": 20
+      "deny": 20,
+      "unmatched": 45
     },
     "social": {
-      "pass": 121,
+      "pass": 120,
       "unmatched": 62,
       "deny": 24
     },
@@ -170,10 +170,25 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
+      "signal_id": "tech-отключение-парагвай-241a",
+      "title": "Отключение интернета — Парагвай",
+      "domain": "technology",
+      "severity": 66,
+      "pressure": 46,
+      "first_seen": "2026-12-08",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 1,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
       "signal_id": "econ-рыноктруда-россия-ad91",
       "title": "Рынок труда — Россия",
       "domain": "economy",
-      "severity": 68,
+      "severity": 65,
       "pressure": 51,
       "first_seen": "2026-09-19",
       "evidence_count": 2,
@@ -185,18 +200,18 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "tech-отключение-парагвай-241a",
-      "title": "Отключение интернета — Парагвай",
-      "domain": "technology",
-      "severity": 66,
-      "pressure": 50,
-      "first_seen": "2026-12-08",
+      "signal_id": "econ-финансовый-россия-9284",
+      "title": "Финансовый рынок — Россия",
+      "domain": "economy",
+      "severity": 64,
+      "pressure": 51,
+      "first_seen": "2026-07-14",
       "evidence_count": 1,
       "evidence_classes": {
         "BACKGROUND": 1
       },
       "status": "active",
-      "causal_links": 1,
+      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -211,7 +226,7 @@
         "BACKGROUND": 1
       },
       "status": "active",
-      "causal_links": 1,
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -242,36 +257,6 @@
       },
       "status": "dormant",
       "causal_links": 7,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "tech-уязвимость-глобальн-d798",
-      "title": "Уязвимость ПО — Глобально",
-      "domain": "technology",
-      "severity": 63,
-      "pressure": 62,
-      "first_seen": "2026-06-25",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 1,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "econ-финансовый-россия-9284",
-      "title": "Финансовый рынок — Россия",
-      "domain": "economy",
-      "severity": 63,
-      "pressure": 48,
-      "first_seen": "2026-07-14",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -369,7 +354,7 @@
       "title": "Инфляция — Ближний Восток (системный процесс)",
       "domain": "economy",
       "severity": 61,
-      "pressure": 75,
+      "pressure": 76,
       "first_seen": "2026-07-30",
       "evidence_count": 4,
       "evidence_classes": {
@@ -512,6 +497,21 @@
       },
       "status": "archived",
       "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "tech-уязвимость-глобальн-d798",
+      "title": "Уязвимость ПО — Глобально",
+      "domain": "technology",
+      "severity": 58,
+      "pressure": 63,
+      "first_seen": "2026-06-25",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 1,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1029,7 +1029,7 @@
     {
       "signal_id": "tech-уязвимость-глобальн-d798",
       "domain": "technology",
-      "legacy": 63,
+      "legacy": 58,
       "shadow": null,
       "delta": null
     },
@@ -1041,23 +1041,16 @@
       "delta": null
     },
     {
-      "signal_id": "econ-рыноктруда-россия-ad91",
-      "domain": "economy",
-      "legacy": 68,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "tech-отключение-парагвай-241a",
-      "domain": "technology",
-      "legacy": 66,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "econ-финансовый-россия-9284",
       "domain": "economy",
-      "legacy": 63,
+      "legacy": 64,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-рыноктруда-россия-ad91",
+      "domain": "economy",
+      "legacy": 65,
       "shadow": null,
       "delta": null
     },
@@ -1086,6 +1079,13 @@
       "signal_id": "clim-климатичес-краснояр-ba54",
       "domain": "climate",
       "legacy": 59,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "tech-отключение-парагвай-241a",
+      "domain": "technology",
+      "legacy": 66,
       "shadow": null,
       "delta": null
     },
@@ -1419,23 +1419,23 @@
       "delta": null
     },
     {
-      "signal_id": "clim-вулканичес-глобальн-15d1",
-      "domain": "climate",
-      "legacy": 36,
+      "signal_id": "soci-социальный-китай-266f",
+      "domain": "social",
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
     {
-      "signal_id": "soci-социальный-китай-266f",
-      "domain": "social",
-      "legacy": 56,
+      "signal_id": "econ-топливныйр-казахста-083d",
+      "domain": "economy",
+      "legacy": 62,
       "shadow": null,
       "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
-    "31-50": 87,
+    "31-50": 86,
     "51-70": 96,
     "71-90": 1,
     "91-100": 0
