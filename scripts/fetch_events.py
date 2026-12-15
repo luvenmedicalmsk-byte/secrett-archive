@@ -30145,6 +30145,27 @@ def _statement_country_1512(events):
 STORY_MERGE_1512 = True
 
 
+# MANUAL_CONTEXT_1512 (Мия 15.12.2026): точечный перевод отдельных карточек из ленты в контекст по решению Мии.
+# Карточка не удаляется: feed_visible=False, context_only=True, hide_reason manual_context_1512 с причиной.
+# Индекс, домен и страна не меняются. Список пополняется только по её решению.
+MANUAL_CONTEXT_1512 = {
+    'ec6a07000': 'заявление Зеленского: индекс 92 поднят недельной сводкой и прошлым событием из текста (Мия 15.12)',
+}
+
+
+def _manual_context_1512(events):
+    n = 0
+    for e in events or []:
+        why = MANUAL_CONTEXT_1512.get(e.get('id'))
+        if not why or e.get('feed_visible') is False:
+            continue
+        _hide_mark(e, 'manual_context_1512', why)
+        e['context_only'] = True
+        e['manual_context_1512'] = why
+        n += 1
+    print('  [MANUAL_CONTEXT_1512] в контекст: %d' % n)
+
+
 def _story_merge_1512(events):
     if not STORY_MERGE_1512:
         return
@@ -38176,6 +38197,10 @@ def save_enriched(events, previous_snapshot=None):
                     _story_merge_1512(enriched["events"])   # STORY_MERGE_1512: одно событие - одна карточка (confirmed)
                 except Exception as _sm15:
                     print('  story_merge_1512 ошибка:', _sm15)
+                try:
+                    _manual_context_1512(enriched["events"])   # MANUAL_CONTEXT_1512: точечно в контекст по решению Мии
+                except Exception as _mc15:
+                    print('  manual_context_1512 ошибка:', _mc15)
                 enriched["events"] = _event_dedup_0911(enriched["events"])
                 _sic_shadow_report(enriched["events"], OUTPUT_PATH.parent)
                 _adr039a_shadow_report(enriched["events"], OUTPUT_PATH.parent)
