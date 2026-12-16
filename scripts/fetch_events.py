@@ -30281,6 +30281,23 @@ MANUAL_FIX_1612 = {
     'e789bb241': {'title': ('1 303 млн', '1,303 млн')},
 }
 MANUAL_FIX_1612.pop('e34c80b1f_n', None)
+# id части карточек меняется между прогонами - дубли и шум дополнительно ищутся по фрагменту заголовка
+MANUAL_FIX_1612_TITLE = [
+    ('Россия нанесла ракетный удар по Киеву. Пять человек погибли', {'context': 'дубль: Киев, новое число - 8 погибших'}),
+    ('Три непальских миротворца погибли', {'context': 'дубль: миротворцы ООН в Сирии'}),
+    ('Индия осуждает атаку на миротворцев ООН', {'context': 'дубль: миротворцы ООН в Сирии'}),
+    ("'глубоко опечалены' смертоносным израильским ударом по миротворцам", {'context': 'дубль: миротворцы ООН в Сирии'}),
+    ('по ошибке открыли огонь по посту ООН', {'context': 'дубль: миротворцы ООН в Сирии'}),
+    ('Вспышка: болезнь Эбола, вызванная вирусом Бундибугио', {'feed': 'Эбола ДРК - действующая вспышка'}),
+    ('Глобальные мероприятия по общественному здравоохранению ВОЗ – 2025', {'hide': 'сводка ВОЗ за 2025'}),
+    ('Уязвимость этой недели', {'hide': 'обзор недели'}),
+    ('Гигантский кальмар', {'hide': 'курьёз'}),
+    ('Петарда залетела', {'hide': 'единичное происшествие'}),
+    ('день медведя', {'hide': 'курьёз'}),
+    ('Старейшая жительница планеты', {'hide': 'курьёз'}),
+    ('Богатый папа, бедный папа', {'hide': 'курьёз'}),
+    ('Михаил Мишустин поприветствовал участников', {'hide': 'реклама мероприятия'}),
+]
 # Карнатака ДТП: гео поправлено, но это шум - скрыть
 MANUAL_FIX_1612['e34c80b1f']['hide'] = 'статистика ДТП'
 
@@ -30292,12 +30309,17 @@ def _manual_fix_1612(events):
     for e in events or []:
         fx = MANUAL_FIX_1612.get(e.get('id'))
         if not fx:
+            _t = e.get('title') or ''
+            for _sub, _fx in MANUAL_FIX_1612_TITLE:
+                if _sub in _t:
+                    fx = _fx; break
+        if not fx:
             continue
         log = e.setdefault('feed_fix', [])
         if fx.get('domain') and e.get('domain') != fx['domain']:
             log.append('MANUAL_FIX_1612 domain: %s' % e.get('domain'))
             e['domain'] = fx['domain']; inc('domain')
-        if fx.get('geo'):
+        if fx.get('geo') and (e.get('country_code'), e.get('lat'), e.get('lng')) != tuple(fx['geo']):
             cc, la, ln = fx['geo']
             log.append('MANUAL_FIX_1612 geo: %s %s,%s' % (e.get('country_code'), e.get('lat'), e.get('lng')))
             e['country_code'] = cc
@@ -38894,6 +38916,10 @@ def save_enriched(events, previous_snapshot=None):
                 print('  [WARN] final dedup: %s' % _xde, file=sys.stderr)
             # FEED_S1_0812: после финальной склейки и до записи events.json, поэтому signals.json
             # собирается из тех же исправленных событий. Индексы событий, домены и формулы не меняются.
+            try:
+                _manual_fix_1612(enriched["events"])   # MANUAL_FIX_1612: повтор после финальной склейки - поздние шаги не отменяют решение Мии
+            except Exception as _mf16b:
+                print('  manual_fix_1612 (final) ошибка:', _mf16b)
             if FEED_S1_0812:
                 try:
                     import feed_s1 as _fs1
