@@ -4849,6 +4849,218 @@ _PA5_FX = re.compile(r'курс|рубл|доллар|валют|юан|евро
 _PA5_STRIKE = re.compile(r'после\s+удар|БПЛА|дрон|беспилотник|атак|ракет|обстрел', re.I)
 _PA5_NOT_STRIKE = re.compile(r'[Рр]ынк\w*\s+разрываются|киберг|хакер|CyberAv3ngers|нефтян\w+\s+рынк', re.I)
 
+# 16.12.2026 · PROCESS_AUDIT_1612 (аудит процессов 16.12, решение Мии: «Давай все по очереди» - 5 пакетов через shadow).
+# Все пакеты выключены до отдельного отчёта и решения Мии. Откат: False.
+PROCESS_AUDIT_1612_P1 = False   # системный процесс без новых свидетельств 7 дней -> затухает
+PROCESS_AUDIT_1612_P2 = False   # 1 штатное метеопредупреждение не держит активный процесс; название по явлению
+PROCESS_AUDIT_1612_P3 = True    # тип процесса проверяется по каждому свидетельству
+PROCESS_AUDIT_1612_P4 = False   # одно событие - один процесс; общий процесс без места не собирает разные события
+PROCESS_AUDIT_1612_P5 = False   # место процесса - место события, а не заявитель или океан
+_PA16_STALE_DAYS = 7
+_PA16_WX = re.compile(r'^(?:Угроза\s+|Опасн\w+\s+)?(Сильн\w+\s+)?(Ветер|ветер|Гололёд\w*|Гололедиц\w*|Гололедно\S*|Снег\w*|Туман|Гроз\w*|Ливень|Дожд\w*|Пожарн\w+\s+опасност\w*|Пожароопасн\w*|Аномальн\w+\s+холод|Явления\s+на\s+побережье|Шторм|Зимн\w+\s+шторм\w*|Метел\w*|Очень\s+низк\w+\s+температур\w*|Лавин\w*|Пыльн\w+\s+бур\w*|Заморозк\w*|Обледенени\w*|Жара|Град|Weather|Внезапн\w+\s+паводок|Прочие\s+опасности)[^:]{0,40}:\s', re.I)
+_PA16_PHEN = [(r'^(?:Угроза\s+)?(?:Сильн\w+\s+)?ветер|^Угроза\s+сильного\s+ветра', 'Сильный ветер'), (r'Гололёд|Гололедиц|Гололедно|Обледенени', 'Гололёд'),
+              (r'^Снег|Снегопад|Метел', 'Снегопад'), (r'^Туман', 'Туман'), (r'^Гроз', 'Гроза'), (r'Ливень|Дожд', 'Сильные осадки'),
+              (r'Пожарн\w+\s+опасн|Пожароопасн', 'Пожарная опасность'), (r'холод|низк\w+\s+температур|Заморозк', 'Аномальный холод'),
+              (r'^Жара', 'Тепловая волна'), (r'Пыльн\w+\s+бур', 'Пыльная буря'), (r'Лавин', 'Лавины')]
+_PA16_TYPE_NEED = {
+    'Вулканическая активность': re.compile(r'вулкан|изверж|лав[аыу]\b|пеплов', re.I),
+    'Эпидемиологический риск': re.compile(r'эпидем|вспышк|инфекц|вирус|заболева|грипп|кор[ьи]\b|холер|ковид|COVID|пневмон|Эбол|лихорад|оспа|чум[аы]\b|бешенств|туберкул', re.I),
+    'Климатическая политика': re.compile(r'климат|выброс|углерод|COP\d*|энергопереход|эколог|парников|ВИЭ|возобновля|декарбон', re.I),
+    'Санкционное давление': re.compile(r'санкци(?!онировал)|чёрн\w+\s+спис|черн\w+\s+спис|ограничительн\w+\s+мер|эмбарго|замороз\w+\s+активов|экспортн\w+\s+контрол', re.I),
+    'Шторм': re.compile(r'шторм|побережь|нагон|ураган|тайфун|циклон|ветер|ветр|гроз|ливн|ливень|метел|бур[яи]|град|снег|осадк|дожд|непогод|смерч|торнадо', re.I),
+    'Криминальный инцидент': re.compile(r'задерж|арест|убий|убил|нападени|теракт|стрельб|ограблен|мошенни|похищ|взрыв|поджог|преступ|осуд|приговор|банд', re.I),
+}
+_PA16_TYPE_BAD = {
+    'Эпидемиологический риск': re.compile(r'отсутстви\w+\s+рисков|не\s+выявлен|долг', re.I),
+    'Криминальный инцидент': re.compile(r'медвед|волк|собак\w*\s+напал', re.I),
+    'Геополитический процесс': _PA16_WX,
+    'Экономический сигнал': _PA16_WX,
+    'Социальный процесс': _PA16_WX,
+}
+_PA16_GENERIC = {'Социальный процесс', 'Технологический сигнал', 'Геополитический процесс', 'Экономический сигнал', 'Климатический сигнал', 'Промышленная авария'}
+_PA16_SEA = re.compile(r'океан|море\b|залив|пролив', re.I)
+_PA16_STOP = set('после погибли погибших человек число жертв более менее также снова может могут против были было стали стало года году время который которые которых этого после взрыва взрыв ранены получили'.split())
+
+
+def _process_audit_1612(evolved, events):
+    import re as _re
+    from collections import Counter as _C
+    import datetime as _dt
+    st = {'P1': 0, 'P2_fade': 0, 'P2_name': 0, 'P3': 0, 'P4': 0, 'P5': 0, 'faded': 0}
+    if not any((PROCESS_AUDIT_1612_P1, PROCESS_AUDIT_1612_P2, PROCESS_AUDIT_1612_P3, PROCESS_AUDIT_1612_P4, PROCESS_AUDIT_1612_P5)):
+        return st
+    def _n(t): return _re.sub(r'\s+', ' ', (t or '').strip().lower())[:90]
+    by_t = {}
+    for e in events or []:
+        by_t.setdefault(_n(e.get('title')), e)
+    def _ev(x): return by_t.get(_n(x.get('title'))) if isinstance(x, dict) else None
+    def _cc(m): return str(m.get('country_code') or m.get('primary_country') or '') if m is not None else ''
+    act = lambda: [p for p in evolved if p.get('status') == 'active']
+    def _fade(p, why, key):
+        p['status'] = 'fading'; p['status_reason_1612'] = why
+        if p.get('lifecycle_stage') in ('Развитие', 'Обнаружение', 'Пик', 'Наблюдение', 'Стабилизация'):
+            p['lifecycle_stage_before_1612'] = p.get('lifecycle_stage'); p['lifecycle_stage'] = 'Ослабление'
+        p.setdefault('audit_1612', []).append('%s: %s' % (key, why)); st['faded'] += 1
+    def _merge_into(p, q, key):
+        have = {_n(x.get('title')) for x in (q.get('evidence') or []) if isinstance(x, dict)}
+        add = [x for x in (p.get('evidence') or []) if isinstance(x, dict) and _n(x.get('title')) not in have]
+        q['evidence'] = (q.get('evidence') or []) + add
+        q['evidence_count'] = int(q.get('evidence_count') or 0) + len(add)
+        q.setdefault('audit_1612', []).append('%s: +%d свидетельств из «%s»' % (key, len(add), p.get('title')))
+        _fade(p, 'объединён с «%s»' % q.get('title'), key)
+    def _same_title(p):
+        for q in evolved:
+            if q is not p and q.get('status') == 'active' and not q.get('is_macro') and q.get('title') == p.get('title'):
+                return q
+        return None
+    def _rename(p, title, key):
+        p.setdefault('title_before_1612', p.get('title')); p['title'] = title
+        p.setdefault('audit_1612', []).append('%s: название «%s»' % (key, title))
+        q = _same_title(p)
+        if q is not None: _merge_into(p, q, key)
+    def _drop(p, pred, key):
+        evs = p.get('evidence') or []
+        keep = [x for x in evs if not (isinstance(x, dict) and pred(x))]
+        d = len(evs) - len(keep)
+        if d:
+            p['evidence'] = keep; p['evidence_count'] = max(0, int(p.get('evidence_count') or len(evs)) - d)
+            p.setdefault('audit_1612', []).append('%s: -%d свидетельств' % (key, d)); st[key] += 1
+            if not keep: _fade(p, 'нет свидетельств после аудита 16.12 (%s)' % key, key)
+        return d
+    def _ldate(p):
+        ds = [str(x.get('date') or '')[:10] for x in (p.get('evidence') or []) if isinstance(x, dict) and x.get('date')]
+        return max(ds) if ds else ''
+    today = max((str(p.get('last_seen') or '')[:10] for p in evolved), default='')
+    # P1: системный процесс без новых свидетельств
+    if PROCESS_AUDIT_1612_P1 and today:
+        t0 = _dt.date.fromisoformat(today)
+        for p in act():
+            try:
+                if not p.get('is_macro'): continue
+                ld = _ldate(p)
+                if ld and (t0 - _dt.date.fromisoformat(ld)).days > _PA16_STALE_DAYS:
+                    st['P1'] += 1; _fade(p, 'нет новых свидетельств с %s' % ld, 'P1')
+            except Exception:
+                continue
+    # P3: тип процесса по каждому свидетельству (до P2, чтобы погода не держала чужие типы)
+    if PROCESS_AUDIT_1612_P3:
+        for p in act():
+            try:
+                typ = p.get('process_type') or ''
+                need, bad = _PA16_TYPE_NEED.get(typ), _PA16_TYPE_BAD.get(typ)
+                if not need and not bad: continue
+                def _wrong(x, need=need, bad=bad):
+                    t = (x.get('title') or '') + ' ' + (x.get('summary') or '')[:200]
+                    if bad is not None and bad.search(x.get('title') or ''): return True
+                    if need is not None and not need.search(t): return True
+                    return False
+                _drop(p, _wrong, 'P3')
+            except Exception:
+                continue
+    # P2: метеопредупреждения
+    if PROCESS_AUDIT_1612_P2:
+        for p in act():
+            try:
+                if p.get('is_macro'): continue
+                evs = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
+                if not evs or not all(_PA16_WX.search(x.get('title') or '') for x in evs): continue
+                if len(evs) == 1 and int(evs[0].get('severity') or 0) < 80:
+                    st['P2_fade'] += 1; _fade(p, 'одно штатное метеопредупреждение', 'P2'); continue
+                t = p.get('title') or ''
+                if (p.get('process_type') == 'Климатический сигнал') and ' — ' in t:
+                    ph = set()
+                    for x in evs:
+                        for rx, nm in _PA16_PHEN:
+                            if _re.search(rx, x.get('title') or '', _re.I): ph.add(nm); break
+                        else: ph.add(None)
+                    if len(ph) == 1 and None not in ph:
+                        nm = ph.pop(); p['process_type_before_1612'] = p.get('process_type'); p['process_type'] = nm
+                        st['P2_name'] += 1; _rename(p, nm + ' — ' + t.split(' — ', 1)[1], 'P2')
+            except Exception:
+                continue
+    # P5: место процесса - место события
+    if PROCESS_AUDIT_1612_P5:
+        for p in act():
+            try:
+                t = p.get('title') or ''
+                if p.get('is_macro') or ' — ' not in t: continue
+                place = t.split(' — ', 1)[1]; iso = _PLACE2CC_PA16.get(place) or str(p.get('process_place_iso') or '')
+                evs = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
+                new = None
+                if _PA16_SEA.search(place):
+                    # предупреждение «Явление: районы, Страна» - место по стране в конце заголовка
+                    tails = {(x.get('title') or '').rsplit(',', 1)[-1].strip() for x in evs if _PA16_WX.search(x.get('title') or '')}
+                    if len(tails) == 1 and len(evs) and next(iter(tails)) in _PLACE2CC_PA16: new = next(iter(tails))
+                elif iso and len(iso) == 2:
+                    ccs = [_cc(_ev(x)) for x in evs]; ccs = [c for c in ccs if c]
+                    if ccs and len(ccs) == len(evs) and len(set(ccs)) == 1 and ccs[0] != iso and ccs[0] in _CC2PLACE_PA16:
+                        new = _CC2PLACE_PA16[ccs[0]]
+                if new and new != place:
+                    st['P5'] += 1; p['process_place_before_1612'] = p.get('process_place')
+                    p['process_place'] = new; p['process_place_iso'] = _PLACE2CC_PA16.get(new) or p.get('process_place_iso')
+                    _rename(p, t.split(' — ', 1)[0] + ' — ' + new, 'P5')
+            except Exception:
+                continue
+    # P4: одно событие - один процесс
+    if PROCESS_AUDIT_1612_P4:
+        _plst = {w[:4] for nm in list(_CC2PLACE_PA16.values()) for w in _re.findall(r'[А-Яа-яЁё]{5,}', nm.lower())}
+        def _stems(t):
+            return {w[:4] for w in _re.findall(r'[А-Яа-яЁёA-Za-z]{5,}', (t or '').lower()) if w not in _PA16_STOP and w[:4] not in _plst}
+        def _evset(p): return {_n(x.get('title')) for x in (p.get('evidence') or []) if isinstance(x, dict)}
+        al = [p for p in act() if not p.get('is_macro')]
+        gen = lambda p: (p.get('process_type') or (p.get('title') or '').split(' — ')[0]) in _PA16_GENERIC or ' — ' not in (p.get('title') or '')
+        # а) одинаковые или вложенные наборы свидетельств: общий процесс уступает конкретному
+        for p in al:
+            try:
+                if p.get('status') != 'active': continue
+                sp = _evset(p)
+                if not sp: continue
+                for q in al:
+                    if q is p or q.get('status') != 'active': continue
+                    sq = _evset(q)
+                    if sp <= sq and (gen(p) or not gen(q)) and (sp != sq or gen(p) and not gen(q) or (int(p.get('severity') or 0), str(p.get('signal_id'))) < (int(q.get('severity') or 0), str(q.get('signal_id')))):
+                        st['P4'] += 1; _merge_into(p, q, 'P4'); break
+            except Exception:
+                continue
+        # б) общий процесс одного происшествия переходит в конкретный процесс той же страны (общие ключевые слова в заголовках)
+        for p in al:
+            try:
+                if p.get('status') != 'active' or not gen(p): continue
+                pe = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
+                if any(_PA16_WX.search(x.get('title') or '') for x in pe): continue   # погода - пакет P2
+                ccs = {_cc(_ev(x)) for x in pe} - {''}
+                best = None
+                for q in al:
+                    if q is p or q.get('status') != 'active' or gen(q): continue
+                    if q.get('primary_domain') == 'climate' and p.get('primary_domain') != 'climate': continue
+                    qcc = str(q.get('process_place_iso') or _PLACE2CC_PA16.get(str(q.get('process_place') or ''), '') or '')
+                    if not ccs or not qcc or qcc not in ccs or len(ccs) != 1: continue
+                    qe = [x for x in (q.get('evidence') or []) if isinstance(x, dict)]
+                    if not qe or len(qe) > 30: continue
+                    qst = [_stems(y.get('title')) for y in qe]
+                    if pe and all(any(len(_stems(x.get('title')) & ys) >= 3 for ys in qst) for x in pe):
+                        best = q; break
+                if best is not None:
+                    st['P4'] += 1; _merge_into(p, best, 'P4')
+            except Exception:
+                continue
+        # в) общий процесс без места собирает разные страны - затухает; одна страна - место по ней
+        for p in al:
+            try:
+                if p.get('status') != 'active' or ' — ' in (p.get('title') or ''): continue
+                ccs = [_cc(_ev(x)) for x in (p.get('evidence') or []) if isinstance(x, dict)]
+                cs = {c for c in ccs if c}
+                if len(cs) >= 2 and (p.get('process_type') or p.get('title')) in _PA16_GENERIC:
+                    st['P4'] += 1; _fade(p, 'общий процесс без места из разных стран: %s' % ', '.join(sorted(cs)), 'P4')
+                elif len(cs) == 1 and len(ccs) == len([c for c in ccs if c]) and next(iter(cs)) in _CC2PLACE_PA16:
+                    pl = _CC2PLACE_PA16[next(iter(cs))]; st['P4'] += 1
+                    p['process_place'] = pl; p['process_place_iso'] = next(iter(cs)); _rename(p, (p.get('title') or '') + ' — ' + pl, 'P4')
+            except Exception:
+                continue
+    print('  [PROCESS_AUDIT_1612] %s' % st, file=sys.stderr)
+    return st
+
+
 def _process_audit_0512(evolved, events):
     import re as _re
     from collections import Counter as _C
@@ -5109,6 +5321,8 @@ def _process_audit_0512(evolved, events):
 _CC2PLACE_PA = {'RU':'Россия','US':'США','UA':'Украина','KZ':'Казахстан','CN':'Китай','CA':'Канада'}
 _PLACE2CC_PA = {'Россия':'RU','США':'US','Украина':'UA','Канада':'CA','Мексика':'MX','Китай':'CN','Германия':'DE','Франция':'FR',
                 'Великобритания':'GB','Польша':'PL','Испания':'ES','Италия':'IT','Иран':'IR','Израиль':'IL','Турция':'TR'}
+_CC2PLACE_PA16 = dict(_ISO_RU_FULL); _CC2PLACE_PA16.update({v: k for k, v in _PLACE2CC_PA.items()})
+_PLACE2CC_PA16 = {v: k for k, v in _CC2PLACE_PA16.items()}
 
 def _process_audit_2911(evolved, events):
     """Аудит процессов 29.11.2026.
@@ -5743,6 +5957,10 @@ def write_signals_json(events, path):
         _process_audit_0512(evolved, events)
     except Exception as _pae4:
         print(f'  [PROCESS_AUDIT_0512] skip: {_pae4}', file=sys.stderr)
+    try:
+        _process_audit_1612(evolved, events)
+    except Exception as _pae5:
+        print(f'  [PROCESS_AUDIT_1612] skip: {_pae5}', file=sys.stderr)
     out={'updated':now,'count':len(evolved),'schema':'process-signal-v1.6',
          'global_health':global_health,'patterns_detected':patterns,'report':report,'signals':evolved}
     if _ss_stats is not None:
