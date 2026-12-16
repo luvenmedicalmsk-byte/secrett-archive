@@ -1,19 +1,19 @@
 {
-  "generated": "2026-12-16T03:27:26Z",
+  "generated": "2026-12-16T03:47:39Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 983,
-    "UNMATCHED": 467,
+    "PASS_FACT": 986,
+    "UNMATCHED": 466,
     "DENY_BACKGROUND": 17,
     "DENY_COMMENTARY": 160,
     "DENY_FEATURE": 2
   },
   "kpi": {
-    "processes_total": 1629,
-    "matched": 1162,
-    "unmatched": 467,
-    "coverage_pct": 71.3,
+    "processes_total": 1631,
+    "matched": 1165,
+    "unmatched": 466,
+    "coverage_pct": 71.4,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 84.6,
     "admission_deny_rate": 15.4,
@@ -24,50 +24,50 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 331,
-      "sample": 851,
-      "agreement_pct": 81.1,
-      "decision_agreement_pct": 82.1,
-      "critical_errors": 152,
+      "processes": 333,
+      "sample": 857,
+      "agreement_pct": 81.2,
+      "decision_agreement_pct": 82.4,
+      "critical_errors": 151,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 119,
         "FACT_EVENT→BACKGROUND": 2,
-        "COMMENTARY→FACT_EVENT": 9,
         "BACKGROUND→FACT_EVENT": 22,
-        "BACKGROUND→COMMENTARY": 9
+        "COMMENTARY→FACT_EVENT": 8,
+        "BACKGROUND→COMMENTARY": 10
       }
     },
     "historical": {
-      "processes": 1629,
-      "sample": 2209,
-      "agreement_pct": 84.6,
-      "decision_agreement_pct": 85.2,
-      "critical_errors": 327,
+      "processes": 1631,
+      "sample": 2215,
+      "agreement_pct": 84.7,
+      "decision_agreement_pct": 85.3,
+      "critical_errors": 326,
       "error_matrix": {
         "BACKGROUND→FACT_EVENT": 30,
-        "BACKGROUND→COMMENTARY": 13,
         "FACT_EVENT→COMMENTARY": 266,
+        "BACKGROUND→COMMENTARY": 13,
         "FACT_EVENT→BACKGROUND": 3,
-        "COMMENTARY→FACT_EVENT": 26,
+        "COMMENTARY→FACT_EVENT": 25,
         "FACT_EVENT→REPORT": 1,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "FEATURE→COMMENTARY": 1
       }
     },
     "events_stream": {
-      "sample": 538,
-      "agreement_pct": 84.0,
-      "decision_agreement_pct": 86.6,
+      "sample": 540,
+      "agreement_pct": 84.1,
+      "decision_agreement_pct": 86.7,
       "critical_errors": 72,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 43,
+        "FACT_EVENT→COMMENTARY": 44,
         "BACKGROUND→FACT_EVENT": 23,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "BACKGROUND→COMMENTARY": 10,
         "STATE_CONFIRMATION→COMMENTARY": 1,
         "FEATURE→COMMENTARY": 2,
-        "COMMENTARY→FACT_EVENT": 5,
+        "COMMENTARY→FACT_EVENT": 4,
         "COMMENTARY→FEATURE": 1
       }
     },
@@ -79,7 +79,7 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2209,
+    "evidence_sic": 2215,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
@@ -90,7 +90,7 @@
       "deny": 26
     },
     "climate": {
-      "pass": 376,
+      "pass": 378,
       "unmatched": 91,
       "deny": 71
     },
@@ -105,9 +105,9 @@
       "deny": 24
     },
     "economy": {
-      "pass": 176,
-      "unmatched": 188,
-      "deny": 40
+      "pass": 177,
+      "deny": 40,
+      "unmatched": 187
     }
   },
   "deny_impact": [
@@ -191,7 +191,7 @@
       "title": "Рынок труда — Россия",
       "domain": "economy",
       "severity": 65,
-      "pressure": 46,
+      "pressure": 50,
       "first_seen": "2026-09-19",
       "evidence_count": 1,
       "evidence_classes": {
@@ -251,7 +251,7 @@
       "title": "Финансовый рынок — Россия",
       "domain": "economy",
       "severity": 63,
-      "pressure": 52,
+      "pressure": 65,
       "first_seen": "2026-07-14",
       "evidence_count": 1,
       "evidence_classes": {
@@ -484,6 +484,21 @@
       },
       "status": "active",
       "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-рыноктруда-сша-4674",
+      "title": "Рынок труда — США",
+      "domain": "economy",
+      "severity": 56,
+      "pressure": 44,
+      "first_seen": "2026-08-03",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -967,21 +982,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "econ-рыноктруда-сша-4674",
-      "title": "Рынок труда — США",
-      "domain": "economy",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-08-03",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-климатичес-беларусь-41a2",
       "title": "Климатический сигнал — Беларусь",
       "domain": "climate",
@@ -1015,6 +1015,13 @@
   "report_log": [],
   "severity_delta": [
     {
+      "signal_id": "econ-финансовый-россия-9284",
+      "domain": "economy",
+      "legacy": 63,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "clim-климатичес-глобальн-11a0",
       "domain": "climate",
       "legacy": 32,
@@ -1029,9 +1036,9 @@
       "delta": null
     },
     {
-      "signal_id": "econ-финансовый-россия-9284",
+      "signal_id": "econ-рыноктруда-россия-ad91",
       "domain": "economy",
-      "legacy": 63,
+      "legacy": 65,
       "shadow": null,
       "delta": null
     },
@@ -1046,13 +1053,6 @@
       "signal_id": "econ-экономичес-россия-d74b",
       "domain": "economy",
       "legacy": 64,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "econ-рыноктруда-россия-ad91",
-      "domain": "economy",
-      "legacy": 65,
       "shadow": null,
       "delta": null
     },
@@ -1081,6 +1081,13 @@
       "signal_id": "econ-macroэконо-европа-6663",
       "domain": "economy",
       "legacy": 50,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-рыноктруда-сша-4674",
+      "domain": "economy",
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
@@ -1318,13 +1325,6 @@
     {
       "signal_id": "clim-шторм-бурятия-97d2",
       "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "econ-рыноктруда-сша-4674",
-      "domain": "economy",
       "legacy": 56,
       "shadow": null,
       "delta": null
