@@ -18602,7 +18602,7 @@ def fetch_economy_rss():
         ('https://www.wto.org/library/rss/latest_news_e.xml', 'WTO', 'economy'),
         ('https://unctad.org/rss.xml', 'UNCTAD', 'economy'),
         # Корпоративные риски / рынки
-        ('https://feeds.reuters.com/reuters/businessNews', 'Reuters Business', 'economy'),
+        # REUTERS_GNEWS_1612: мёртвый адрес feeds.reuters.com убран, Reuters бизнес - в fetch_global_rss через Google News.
         # Продовольственная экономика
         ('https://www.fao.org/newsroom/rss/en/', 'FAO Economy', 'economy'),
         # Макро-агрегатор
@@ -22426,8 +22426,12 @@ def fetch_global_rss():
         {"url": "https://blogs.worldbank.org/rss.xml", "source": "World Bank", "bias": 8},
         {"url": "https://feeds.bloomberg.com/markets/news.rss", "source": "Bloomberg Markets", "bias": 8},
         {"url": "https://www.ft.com/rss/home/us", "source": "Financial Times", "bias": 8},
-        {"url": "https://feeds.reuters.com/reuters/businessNews", "source": "Reuters Business", "bias": 8},
-        {"url": "https://feeds.reuters.com/reuters/financialsNews", "source": "Reuters Finance", "bias": 8},
+        # REUTERS_GNEWS_1612 (Мия 16.12.2026): адреса feeds.reuters.com мертвы (0 карточек за всю историю срезов с 15.11,
+        # проверка SOURCE_REUTERS_REPLACE_SHADOW 16.12). Материалы reuters.com через Google News RSS: мир, бизнес, кибератаки.
+        # Хвост « - Reuters» в заголовке и описании снимается при разборе (см. ниже в fetch_global_rss).
+        {"url": "https://news.google.com/rss/search?q=site:reuters.com/world+when:1d&hl=en-US&gl=US&ceid=US:en", "source": "Reuters", "bias": 8, "domain": "geopolitics", "gnews": True},
+        {"url": "https://news.google.com/rss/search?q=site:reuters.com/business+when:1d&hl=en-US&gl=US&ceid=US:en", "source": "Reuters", "bias": 8, "domain": "economy", "gnews": True},
+        {"url": "https://news.google.com/rss/search?q=site:reuters.com+(cyberattack+OR+hackers+OR+breach)+when:3d&hl=en-US&gl=US&ceid=US:en", "source": "Reuters", "bias": 8, "domain": "technology", "gnews": True},
         {"url": "https://www.project-syndicate.org/rss", "source": "Project Syndicate Economy", "bias": 7},
         # Технологии/кибербезопасность -- расширенный пул
         {"url": "https://feeds.feedburner.com/TheHackersNews", "source": "Hacker News Security", "bias": 7},
@@ -22455,7 +22459,7 @@ def fetch_global_rss():
         {"url": "https://www.icrc.org/en/rss.xml", "source": "ICRC", "bias": 9, "domain": "geopolitics"},
     ]
     for feed in feeds:
-        data = fetch_url(feed['url'])
+        data = fetch_url(feed['url'], headers={'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)'}) if feed.get('gnews') else fetch_url(feed['url'])
         if not data: continue
         try:
             root = ET.fromstring(data)
@@ -22463,6 +22467,10 @@ def fetch_global_rss():
             for item in root.findall('.//item'):
                 title = item.findtext('title','').strip()
                 desc = strip_html(item.findtext('description','') or item.findtext('summary','')).strip()[:300]
+                if feed.get('gnews'):
+                    # REUTERS_GNEWS_1612: Google News дописывает « - Reuters»; описание повторяет заголовок - не используется
+                    title = re.sub(r'\s+[-\u2013\u2014]\s+Reuters\s*$', '', title).strip()
+                    desc = ''
                 pub_date = item.findtext('pubDate','') or item.findtext('updated','')
                 if not title or count >= 10: continue
                 items.append({
