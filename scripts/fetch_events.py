@@ -30316,12 +30316,19 @@ def _manual_fix_1612(events):
         if not fx:
             continue
         log = e.setdefault('feed_fix', [])
-        if fx.get('domain') and e.get('domain') != fx['domain']:
-            log.append('MANUAL_FIX_1612 domain: %s' % e.get('domain'))
-            e['domain'] = fx['domain']; inc('domain')
+        if fx.get('domain'):
+            # domain_lock: синхронизация canon_domain -> domain (W17) решение не отменяет
+            if e.get('domain') != fx['domain']:
+                _m = 'MANUAL_FIX_1612 domain: %s' % e.get('domain')
+                if _m not in log:
+                    log.append(_m)
+                inc('domain')
+            e['domain'] = fx['domain']; e['canon_domain'] = fx['domain']; e['domain_lock'] = 'MANUAL_FIX_1612'
         if fx.get('geo') and (e.get('country_code'), e.get('lat'), e.get('lng')) != tuple(fx['geo']):
             cc, la, ln = fx['geo']
-            log.append('MANUAL_FIX_1612 geo: %s %s,%s' % (e.get('country_code'), e.get('lat'), e.get('lng')))
+            _m = 'MANUAL_FIX_1612 geo: %s %s,%s' % (e.get('country_code'), e.get('lat'), e.get('lng'))
+            if _m not in log:
+                log.append(_m)
             e['country_code'] = cc
             if cc:
                 e['primary_country'] = cc; e['country_codes'] = [cc]
@@ -30332,7 +30339,8 @@ def _manual_fix_1612(events):
                 pass
             inc('geo')
         if fx.get('title') and fx['title'][0] in (e.get('title') or ''):
-            log.append('MANUAL_FIX_1612 title')
+            if 'MANUAL_FIX_1612 title' not in log:
+                log.append('MANUAL_FIX_1612 title')
             e['title'] = e['title'].replace(fx['title'][0], fx['title'][1]); inc('title')
         if fx.get('hide'):
             _hide_mark(e, 'feed_fix_noise', fx['hide'])
@@ -30344,7 +30352,8 @@ def _manual_fix_1612(events):
         elif fx.get('feed'):
             e['feed_visible'] = True; e['context_only'] = False
             e['hide_reason'] = None
-            log.append('MANUAL_FIX_1612 feed: из контекста')
+            if 'MANUAL_FIX_1612 feed: из контекста' not in log:
+                log.append('MANUAL_FIX_1612 feed: из контекста')
             e['manual_fix_1612'] = 'feed: ' + fx['feed']; inc('feed')
     print('  [MANUAL_FIX_1612] ' + ', '.join('%s %d' % kv for kv in sorted(cnt.items())))
 
