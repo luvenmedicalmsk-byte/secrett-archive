@@ -30233,6 +30233,100 @@ def _statement_rules_1512(events):
     print('  [STATEMENT_RULES_1512] индекс по заголовку: %d, домен радара: %d' % (ni, nd))
 
 
+# MANUAL_FIX_1612 (Мия 16.12.2026, аудит ленты вечер, решение «Исправляй»): точечные правки отдельных карточек по id.
+# Не формула и не правило - список, как MANUAL_CONTEXT_1512. Пополняется только по её решению.
+# Каждая правка пишет прежнее значение в feed_fix ('MANUAL_FIX_1612 ...'), скрытие - через hide_reasons.
+MANUAL_FIX_1612 = {
+    # домены
+    'e85562ddc': {'domain': 'social', 'why': 'угроза взрыва в Акмолинской - не экономика'},
+    'e6f0b3238': {'domain': 'technology', 'why': 'атака на цепочку поставок ПО - технологии'},
+    'eb1b84599': {'domain': 'technology', 'geo': ('RO', 44.43, 26.10), 'why': 'Akira - кибер, Румыния'},
+    'ec5582e6d': {'domain': 'social', 'why': 'взрыв на заводе, 19 рабочих - социум'},
+    # гео
+    'e9560e556': {'geo': ('HT', 18.54, -72.40), 'why': 'Гаити, Карфур - была точка в Сальвадоре'},
+    'ed8a9a9d1': {'geo': ('', 50.85, 4.35), 'why': 'Европарламент - Брюссель, не Москва'},
+    'e96372b0d': {'geo': ('UA', 47.84, 35.14), 'why': 'Запорожская область - UA'},
+    'e34c80b1f': {'geo': ('IN', 12.97, 77.59), 'why': 'Карнатака - IN'},
+    'e34700bea': {'geo': ('KZ', 43.65, 51.17), 'why': 'Актау - KZ'},
+    'e87abfdda': {'geo': ('YE', 15.35, 44.21), 'why': 'саудовский удар по Йемену - место события YE'},
+    'ee8e969f6': {'geo': ('IN', 23.68, 86.98), 'why': 'шахта в Бенгалии - без координат'},
+    # дубли: основная карточка остаётся, остальные - в контекст
+    'e0ec8f9b5': {'context': 'дубль: Киев, новое число - 8 погибших (e23ecde5a)'},
+    'efb736a11': {'context': 'дубль: миротворцы ООН в Сирии (ed457f3a3)'},
+    'e73c54883': {'context': 'дубль: миротворцы ООН в Сирии (ed457f3a3)'},
+    'e8bd1176d': {'context': 'дубль: миротворцы ООН в Сирии (ed457f3a3)'},
+    'e28c3ca1b': {'context': 'дубль: миротворцы ООН в Сирии (ed457f3a3)'},
+    'e706ca546': {'context': 'дубль: шахта в Бенгалии (ee8e969f6)'},
+    'e09466891': {'domain': 'geopolitics', 'context': 'дубль: Пермский пороховой завод (e4f54276d)'},
+    'ec2ce18bd': {'context': 'дубль: Пермь (e4f54276d)'},
+    'e42b29002': {'context': 'дубль: Кувейт, Али ас-Салем (eb5f432fd)'},
+    # контекст -> лента
+    'e69f7addb': {'feed': 'Эбола ДРК - действующая вспышка'},
+    'e47af47e9': {'feed': 'Сербия - версия саботажа на оборонном заводе', 'domain': 'geopolitics'},
+    'eb3e95b4b': {'feed': 'UK - запрет платить вымогателям'},
+    'e540aa0fa': {'feed': 'армии ЕС отменяют учения - нехватка боеприпасов', 'geo': ('', 50.85, 4.35)},
+    'ec1dc10e3': {'feed': 'Зеленский готов уйти в отставку', 'geo': ('UA', 50.45, 30.52)},
+    # шум - скрыть
+    'ed77855d0': {'hide': 'сводка ВОЗ за 2025'}, 'e42a1f773': {'hide': 'обзор недели'},
+    'e954e80fe': {'hide': 'статистика ДТП'}, 'e34c80b1f_n': {},
+    'e6e404861': {'hide': 'местная сводка'}, 'eaf399a0f': {'hide': 'отчётность одной компании'},
+    'e0f63e393': {'hide': 'курьёз'}, 'e54202b89': {'hide': 'экоярлык'}, 'e2b20e398': {'hide': 'единичное происшествие'},
+    'e55de5013': {'hide': 'протокольная новость'}, 'e83609c1a': {'hide': 'анонс'}, 'e8c37115e': {'hide': 'протокольная новость'},
+    'e40dc8277': {'hide': 'курьёз'}, 'e991fa5c2': {'hide': 'курьёз'}, 'ea2106768': {'hide': 'курьёз'},
+    'eff476972': {'hide': 'продуктовый блог'}, 'e70b117a9': {'hide': 'вне тематики'}, 'e6e3a84ff': {'hide': 'вне тематики'},
+    'ebfd52b00': {'hide': 'обзор'}, 'e1f69b238': {'hide': 'реклама мероприятия'},
+    # формулировки
+    'e1a9c3ce5': {'title': ('Американский военный пропагандист из Института изучения войны Роберт Каган', 'Роберт Каган (Институт изучения войны)')},
+    'ea9fe75eb': {'title': ('пропагандистское агентство новостей Readovka', 'агентство новостей Readovka')},
+    'e789bb241': {'title': ('1 303 млн', '1,303 млн')},
+}
+MANUAL_FIX_1612.pop('e34c80b1f_n', None)
+# Карнатака ДТП: гео поправлено, но это шум - скрыть
+MANUAL_FIX_1612['e34c80b1f']['hide'] = 'статистика ДТП'
+
+
+def _manual_fix_1612(events):
+    cnt = {}
+    def inc(k):
+        cnt[k] = cnt.get(k, 0) + 1
+    for e in events or []:
+        fx = MANUAL_FIX_1612.get(e.get('id'))
+        if not fx:
+            continue
+        log = e.setdefault('feed_fix', [])
+        if fx.get('domain') and e.get('domain') != fx['domain']:
+            log.append('MANUAL_FIX_1612 domain: %s' % e.get('domain'))
+            e['domain'] = fx['domain']; inc('domain')
+        if fx.get('geo'):
+            cc, la, ln = fx['geo']
+            log.append('MANUAL_FIX_1612 geo: %s %s,%s' % (e.get('country_code'), e.get('lat'), e.get('lng')))
+            e['country_code'] = cc
+            if cc:
+                e['primary_country'] = cc; e['country_codes'] = [cc]
+            e['lat'], e['lng'] = la, ln
+            try:
+                e['svgX'], e['svgY'] = coord_to_svg(la, ln)
+            except Exception:
+                pass
+            inc('geo')
+        if fx.get('title') and fx['title'][0] in (e.get('title') or ''):
+            log.append('MANUAL_FIX_1612 title')
+            e['title'] = e['title'].replace(fx['title'][0], fx['title'][1]); inc('title')
+        if fx.get('hide'):
+            _hide_mark(e, 'feed_fix_noise', fx['hide'])
+            e['context_only'] = False; e['manual_fix_1612'] = 'hide: ' + fx['hide']; inc('hide')
+        elif fx.get('context'):
+            if e.get('feed_visible') is not False:
+                _hide_mark(e, 'manual_fix_1612', fx['context'])
+            e['context_only'] = True; e['manual_fix_1612'] = 'context: ' + fx['context']; inc('context')
+        elif fx.get('feed'):
+            e['feed_visible'] = True; e['context_only'] = False
+            e['hide_reason'] = None
+            log.append('MANUAL_FIX_1612 feed: из контекста')
+            e['manual_fix_1612'] = 'feed: ' + fx['feed']; inc('feed')
+    print('  [MANUAL_FIX_1612] ' + ', '.join('%s %d' % kv for kv in sorted(cnt.items())))
+
+
 def _story_merge_1512(events):
     if not STORY_MERGE_1512:
         return
@@ -38272,6 +38366,10 @@ def save_enriched(events, previous_snapshot=None):
                     _manual_context_1512(enriched["events"])   # MANUAL_CONTEXT_1512: точечно в контекст по решению Мии
                 except Exception as _mc15:
                     print('  manual_context_1512 ошибка:', _mc15)
+                try:
+                    _manual_fix_1612(enriched["events"])   # MANUAL_FIX_1612: точечные правки аудита 16.12 по решению Мии
+                except Exception as _mf16:
+                    print('  manual_fix_1612 ошибка:', _mf16)
                 enriched["events"] = _event_dedup_0911(enriched["events"])
                 _sic_shadow_report(enriched["events"], OUTPUT_PATH.parent)
                 _adr039a_shadow_report(enriched["events"], OUTPUT_PATH.parent)
