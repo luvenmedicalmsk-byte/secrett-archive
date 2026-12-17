@@ -4855,7 +4855,16 @@ PROCESS_AUDIT_1612_P1 = True    # системный процесс без но�
 PROCESS_AUDIT_1612_P2 = True    # 1 штатное метеопредупреждение не держит активный процесс; название по явлению
 PROCESS_AUDIT_1612_P3 = True    # тип процесса проверяется по каждому свидетельству
 PROCESS_AUDIT_1612_P4 = True    # одно событие - один процесс; общий процесс без места не собирает разные события
-PROCESS_AUDIT_1612_P5 = True    # место процесса - место события, а не заявитель или океан
+PROCESS_AUDIT_1612_P5 = True 
+PROCESS_AUDIT_1612_P6 = True    # 17.12: точечные правки процессов по названию (MANUAL_PROC_1712)
+MANUAL_PROC_1712 = {
+    'Промышленная авария — Португалия': ('rename', 'Промышленная авария — Сербия'),   # соболезнования Португалии по взрыву в Сербии
+    'Геополитический процесс — Красное море': ('rename', 'Военные удары — Йемен', 'Военные удары'),   # хуситы о саудовском ударе
+    'Взрыв — Бенгальский залив': ('rename', 'Взрыв — Индия'),   # шахта на суше, Западная Бенгалия
+    'Пожарная активность — Индия': ('fade', 'пожар в здании, не природный пожар'),
+    'Геополитический процесс — Калининградская область': ('fade', 'аналитическая статья, не событие'),
+}
+#   # место процесса - место события, а не заявитель или океан
 _PA16_STALE_DAYS = 7
 _PA16_WX = re.compile(r'^(?:Угроза\s+|Опасн\w+\s+)?(Сильн\w+\s+)?(Ветер|ветер|Гололёд\w*|Гололедиц\w*|Гололедно\S*|Снег\w*|Туман|Гроз\w*|Ливень|Дожд\w*|Пожарн\w+\s+опасност\w*|Пожароопасн\w*|Аномальн\w+\s+холод|Явления\s+на\s+побережье|Шторм|Зимн\w+\s+шторм\w*|Метел\w*|Очень\s+низк\w+\s+температур\w*|Лавин\w*|Пыльн\w+\s+бур\w*|Заморозк\w*|Обледенени\w*|Жара|Град|Weather|Внезапн\w+\s+паводок|Прочие\s+опасности)[^:]{0,40}:\s', re.I)
 _PA16_PHEN = [(r'^(?:Угроза\s+)?(?:Сильн\w+\s+)?ветер|^Угроза\s+сильного\s+ветра', 'Сильный ветер'), (r'Гололёд|Гололедиц|Гололедно|Обледенени', 'Гололёд'),
@@ -4896,17 +4905,24 @@ def _process_audit_1612(evolved, events):
     def _ev(x): return by_t.get(_n(x.get('title'))) if isinstance(x, dict) else None
     def _cc(m): return str(m.get('country_code') or m.get('primary_country') or '') if m is not None else ''
     act = lambda: [p for p in evolved if p.get('status') == 'active']
+    def _alog(p, msg):
+        # журнал без повторов (17.12: движок каждый прогон поднимает погашенные процессы, правило гасит снова - запись одна)
+        L = p.setdefault('audit_1612', [])
+        if msg not in L:
+            L.append(msg)
+        if len(L) > 20:
+            del L[:-20]
     def _fade(p, why, key):
         p['status'] = 'fading'; p['status_reason_1612'] = why
         if p.get('lifecycle_stage') in ('Развитие', 'Обнаружение', 'Пик', 'Наблюдение', 'Стабилизация'):
             p['lifecycle_stage_before_1612'] = p.get('lifecycle_stage'); p['lifecycle_stage'] = 'Ослабление'
-        p.setdefault('audit_1612', []).append('%s: %s' % (key, why)); st['faded'] += 1
+        _alog(p, '%s: %s' % (key, why)); st['faded'] += 1
     def _merge_into(p, q, key):
         have = {_n(x.get('title')) for x in (q.get('evidence') or []) if isinstance(x, dict)}
         add = [x for x in (p.get('evidence') or []) if isinstance(x, dict) and _n(x.get('title')) not in have]
         q['evidence'] = (q.get('evidence') or []) + add
         q['evidence_count'] = int(q.get('evidence_count') or 0) + len(add)
-        q.setdefault('audit_1612', []).append('%s: +%d свидетельств из «%s»' % (key, len(add), p.get('title')))
+        _alog(q, '%s: +%d свидетельств из «%s»' % (key, len(add), p.get('title')))
         _fade(p, 'объединён с «%s»' % q.get('title'), key)
     def _same_title(p):
         for q in evolved:
@@ -4915,7 +4931,7 @@ def _process_audit_1612(evolved, events):
         return None
     def _rename(p, title, key):
         p.setdefault('title_before_1612', p.get('title')); p['title'] = title
-        p.setdefault('audit_1612', []).append('%s: название «%s»' % (key, title))
+        _alog(p, '%s: название «%s»' % (key, title))
         q = _same_title(p)
         if q is not None: _merge_into(p, q, key)
     def _drop(p, pred, key):
@@ -4924,12 +4940,33 @@ def _process_audit_1612(evolved, events):
         d = len(evs) - len(keep)
         if d:
             p['evidence'] = keep; p['evidence_count'] = max(0, int(p.get('evidence_count') or len(evs)) - d)
-            p.setdefault('audit_1612', []).append('%s: -%d свидетельств' % (key, d)); st[key] += 1
+            _alog(p, '%s: -%d свидетельств' % (key, d)); st[key] += 1
             if not keep: _fade(p, 'нет свидетельств после аудита 16.12 (%s)' % key, key)
         return d
     def _ldate(p):
         ds = [str(x.get('date') or '')[:10] for x in (p.get('evidence') or []) if isinstance(x, dict) and x.get('date')]
         return max(ds) if ds else ''
+    for _p in evolved:
+        _L = _p.get('audit_1612')
+        if _L:
+            _u = []
+            for _x in _L:
+                if _x not in _u: _u.append(_x)
+            _p['audit_1612'] = _u[-20:]
+    # P6 (17.12, аудит процессов, решение Мии «Делай по очереди»): точечные правки процессов по названию
+    if PROCESS_AUDIT_1612_P6:
+        for p in act():
+            try:
+                fx = MANUAL_PROC_1712.get(p.get('title'))
+                if not fx: continue
+                if fx[0] == 'rename':
+                    st['P6'] = st.get('P6', 0) + 1
+                    if len(fx) > 2: p['process_type_before_1612'] = p.get('process_type'); p['process_type'] = fx[2]
+                    _rename(p, fx[1], 'P6')
+                elif fx[0] == 'fade':
+                    st['P6'] = st.get('P6', 0) + 1; _fade(p, fx[1], 'P6')
+            except Exception:
+                continue
     today = max((str(p.get('last_seen') or '')[:10] for p in evolved), default='')
     # P1: системный процесс без новых свидетельств
     if PROCESS_AUDIT_1612_P1 and today:
