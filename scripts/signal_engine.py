@@ -4857,6 +4857,10 @@ PROCESS_AUDIT_1612_P3 = True    # тип процесса проверяется
 PROCESS_AUDIT_1612_P4 = True    # одно событие - один процесс; общий процесс без места не собирает разные события
 PROCESS_AUDIT_1612_P5 = True 
 PROCESS_AUDIT_1612_P6 = True    # 17.12: точечные правки процессов по названию (MANUAL_PROC_1712)
+PROCESS_AUDIT_1612_P7 = True    # shadow: системный процесс только из погоды не выше 89 (не критический)
+PROCESS_AUDIT_1612_P8 = False   # shadow: склейка процессов одного происшествия в стране - порог 2 общих слова вместо 3
+_PA17_WXNEWS = re.compile(r'снег|снегопад|гололё?д|гололедиц|метел|мороз|холод|ливн|ливень|дожд|ветер|ветр|шторм|туман|наледь|сугроб|замело|паводк|наводнен|жара|зно[йя]|Weather', re.I)
+_PA17_HARM = re.compile(r'погиб|жертв|смерт|эвакуир|разрушен|пропал', re.I)
 MANUAL_PROC_1712 = {
     'Промышленная авария — Португалия': ('rename', 'Промышленная авария — Сербия'),   # соболезнования Португалии по взрыву в Сербии
     'Геополитический процесс — Красное море': ('rename', 'Военные удары — Йемен', 'Военные удары'),   # хуситы о саудовском ударе
@@ -5075,7 +5079,8 @@ def _process_audit_1612(evolved, events):
                     qe = [x for x in (q.get('evidence') or []) if isinstance(x, dict)]
                     if not qe or len(qe) > 30: continue
                     qst = [_stems(y.get('title')) for y in qe]
-                    if pe and all(any(len(_stems(x.get('title')) & ys) >= 3 for ys in qst) for x in pe):
+                    _thr = 2 if (PROCESS_AUDIT_1612_P8 and len(pe) <= 3) else 3
+                    if pe and all(any(len(_stems(x.get('title')) & ys) >= _thr for ys in qst) for x in pe):
                         best = q; break
                 if best is not None:
                     st['P4'] += 1; _merge_into(p, best, 'P4')
@@ -5092,6 +5097,22 @@ def _process_audit_1612(evolved, events):
                 elif len(cs) == 1 and len(ccs) == len([c for c in ccs if c]) and next(iter(cs)) in _CC2PLACE_PA16:
                     pl = _CC2PLACE_PA16[next(iter(cs))]; st['P4'] += 1
                     p['process_place'] = pl; p['process_place_iso'] = next(iter(cs)); _rename(p, (p.get('title') or '') + ' — ' + pl, 'P4')
+            except Exception:
+                continue
+    # P7: системный процесс только из погоды не становится критическим
+    if PROCESS_AUDIT_1612_P7:
+        for p in act():
+            try:
+                if not p.get('is_macro'): continue
+                pr = p.get('pressure')
+                if not isinstance(pr, (int, float)) or pr < 90: continue
+                evs = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
+                if not evs: continue
+                _wx = [x for x in evs if (_PA16_WX.search(x.get('title') or '') or _PA17_WXNEWS.search(x.get('title') or ''))]
+                if any(_PA17_HARM.search(x.get('title') or '') for x in evs): continue
+                if len(_wx) >= 0.9 * len(evs):
+                    p['pressure_before_1612'] = pr; p['pressure'] = 89
+                    st['P7'] = st.get('P7', 0) + 1; _alog(p, 'P7: давление %s -> 89, только погода' % pr)
             except Exception:
                 continue
     print('  [PROCESS_AUDIT_1612] %s' % st, file=sys.stderr)
