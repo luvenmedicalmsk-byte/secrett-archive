@@ -28527,7 +28527,7 @@ _SW_MAX = 95        # верх шкалы остаётся за критичес
 # Замер на 80 прогонах: из 28 записей strike_weight меняются 2 (Смоленск 95 -> 85, МАГАТЭ 92 -> 85),
 # массированный удар по Киеву 95 и 44 погибших у Саны 95 не меняются.
 # Сейчас ТЕНЬ: боевой вес не меняется, отчёт docs/_sw_toll_shadow.json. Включение - SW_TOLL_CAP_APPLY.
-SW_TOLL_CAP_SHADOW = True
+SW_TOLL_CAP_SHADOW = False   # 18.12.2026 (Мия): замер выключен - ошибка подсчёта погибших (4 миротворца считались как 0), пользы нет
 SW_TOLL_CAP_APPLY = False
 _SW_TOLL_MAX = 85
 _SW_TOLL_MIN_DEAD = 10
@@ -30506,6 +30506,11 @@ NOISE_SHADOW_1812 = [
     (r'^[^—\-:]{0,40}: критическая угроза|обзор недели|уязвимость этой недели|итоги года', 'справочный текст или обзор'),
     (r'(?:выделит|выделил\w*) \$?\s?(?:[1-4]?\d) млн', 'малый пакет помощи'),
     (r'криптоуполномоченн|предложили ввести в России', 'инициатива без последствий'),
+    # 18.12 днём: типы шума из аудита
+    (r'\bв 20\d\d году:|итоги (?:20\d\d )?года|год в (?:цифрах|обзоре)|главные события года', 'обзор года'),
+    (r'^[^:—]{3,40}: (?:когда|как|почему) |рубрик\w*|героин\w* рубрики|лица [А-ЯЁ]', 'очерк или рубрика'),
+    (r'(?:спасены|спасли|предотвратили|потушили)\b(?![^.]{0,60}(?:погиб|жертв))', 'местное происшествие без пострадавших'),
+    (r'каждый (?:второй|третий) (?:учител|врач|студент|школьник)|опрос показал', 'опрос, вне тематики'),
 ]
 
 
@@ -31010,6 +31015,9 @@ def _cap92_shadow_2511(events):
 # (Флорида, юг Франции, Бразилия) в ленту не попадают. Отчёт docs/_clim_confirm_shadow.json,
 # лента не меняется. Откат: CLIM_CONFIRM_SHADOW_2511 = False.
 CLIM_CONFIRM_SHADOW_2511 = True
+# 18.12.2026 (Мия: «делай что можно»): в production - подтверждённое предупреждение выходит в ленту
+# (feed_visible), остаётся предупреждением (alerts_only не трогаем). Отчёт сохраняется. Откат: False.
+CLIM_CONFIRM_APPLY_1812 = True
 _CC_HARM = re.compile(r'погиб|жертв|разрушен|ущерб|эвакуир|пострада|пропал\w* без вести|без крова|без электричеств|обесточ|затоплен\w* дом|рекордн\w* уров', re.I)
 _CC_FAM = [('вода', re.compile(r'наводн|паводк|затоплен|ливн|дожд|осадк|разлив|подтоплен|flood', re.I)),
            ('ветер', re.compile(r'ветер|шторм|ураган|смерч|торнадо|циклон|тайфун|гроз|град', re.I)),
@@ -31074,9 +31082,12 @@ def _clim_confirm_shadow_2511(events):
                 continue
             rows.append({'id': e.get('id'), 'title': at[:140], 'source': e.get('source'), 'cc': cc,
                          'sev': sev, 'would': 'в ленту', 'confirm': conf[:3]})
+            if CLIM_CONFIRM_APPLY_1812:
+                e['feed_visible'] = True; e['hide_reason'] = None; e['context_only'] = False
+                e['clim_confirm_1812'] = 'подтверждено: ' + '; '.join((c.get('title') or '')[:60] for c in conf[:2])
     except Exception as _cce:
         rows.append({'error': str(_cce)[:200]})
-    rep = {'generated_utc': datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'mode': 'тень, лента не меняется',
+    rep = {'generated_utc': datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%SZ'), 'mode': ('production с 18.12: подтверждённые выходят в ленту' if CLIM_CONFIRM_APPLY_1812 else 'тень, лента не меняется'),
            'count': len(rows), 'countries': sorted(set(r.get('cc', '') for r in rows if r.get('cc'))), 'items': rows}
     try:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', '_clim_confirm_shadow.json'), 'w', encoding='utf-8') as f:
