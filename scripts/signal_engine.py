@@ -4867,7 +4867,21 @@ MANUAL_PROC_1712 = {
     'Взрыв — Бенгальский залив': ('rename', 'Взрыв — Индия'),   # шахта на суше, Западная Бенгалия
     'Пожарная активность — Индия': ('fade', 'пожар в здании, не природный пожар'),
     'Геополитический процесс — Калининградская область': ('fade', 'аналитическая статья, не событие'),
+    # 18.12 (аудит процессов, Мия: «Включай»)
+    'Геополитический процесс — Европа (системный процесс)': ('fade', 'набор несвязанных новостей, не процесс'),
+    'Эпидемиологический надзор — Россия': ('fade', 'рубрика «Лица Роспотребнадзора», не событие'),
+    'Климатическая политика — США': ('fade', 'аналитическая статья, не событие'),
+    'Геополитический процесс — Европа': ('fade', 'дубль: заявления коллегии Минобороны России'),
+    'Санкционное давление — Ближний Восток': ('rename', 'Экономический сигнал — Иран', 'Экономический сигнал'),
+    'Протесты и беспорядки — Глобально': ('rename', 'Протесты и беспорядки — Индия'),
+    'Технологический сигнал — Индия': ('rename', 'Взрыв — Индия', 'Взрыв'),
 }
+# 18.12 shadow (аудит процессов): P9 - системный процесс из обобщённого типа (сборный) не выше 74;
+# P10 - «Криптоинфраструктура» без крипто-слов в свидетельстве. Только пометки, давление и состав не меняются.
+PROCESS_AUDIT_1812_P9_SHADOW = True
+PROCESS_AUDIT_1812_P10_SHADOW = True
+_PA18_GENERIC = re.compile(r'^(Геополитический процесс|Экономический сигнал|Технологический сигнал|Климатический сигнал|Социальный процесс)\b')
+_PA18_CRYPTO = re.compile(r'крипт|бирж|токен|биткоин|биткойн|bitcoin|crypto|блокчейн|стейблкоин|цифров\w* (рубл|валют|актив)|ЦФА|Binance|Bybit|MEXC|KuCoin|Garantex|USDT|майн|BTC|ETH|Ethereum|Solana|Bitget|Polymarket|Trezor|Ledger|кошел|Бутерин|NFT|DeFi|Tether|Coinbase|OKX|Kraken', re.I)
 #   # место процесса - место события, а не заявитель или океан
 _PA16_STALE_DAYS = 7
 _PA16_WX = re.compile(r'^(?:Угроза\s+|Опасн\w+\s+)?(Сильн\w+\s+)?(Ветер|ветер|Гололёд\w*|Гололедиц\w*|Гололедно\S*|Снег\w*|Туман|Гроз\w*|Ливень|Дожд\w*|Пожарн\w+\s+опасност\w*|Пожароопасн\w*|Аномальн\w+\s+холод|Явления\s+на\s+побережье|Шторм|Зимн\w+\s+шторм\w*|Метел\w*|Очень\s+низк\w+\s+температур\w*|Лавин\w*|Пыльн\w+\s+бур\w*|Заморозк\w*|Обледенени\w*|Жара|Град|Weather|Внезапн\w+\s+паводок|Прочие\s+опасности)[^:]{0,40}:\s', re.I)
@@ -5113,6 +5127,30 @@ def _process_audit_1612(evolved, events):
                 if len(_wx) >= 0.9 * len(evs):
                     p['pressure_before_1612'] = pr; p['pressure'] = 89
                     st['P7'] = st.get('P7', 0) + 1; _alog(p, 'P7: давление %s -> 89, только погода' % pr)
+            except Exception:
+                continue
+    if PROCESS_AUDIT_1812_P9_SHADOW:
+        for p in act():
+            try:
+                p.pop('shadow_1812_p9', None)
+                if not p.get('is_macro'): continue
+                pr = p.get('pressure')
+                if not isinstance(pr, (int, float)) or pr <= 74: continue
+                if _PA18_GENERIC.match(p.get('title') or ''):
+                    p['shadow_1812_p9'] = 'давление %s -> 74: сборный системный процесс обобщённого типа' % pr
+                    st['P9_shadow'] = st.get('P9_shadow', 0) + 1
+            except Exception:
+                continue
+    if PROCESS_AUDIT_1812_P10_SHADOW:
+        for p in act():
+            try:
+                p.pop('shadow_1812_p10', None)
+                if not (p.get('title') or '').startswith('Криптоинфраструктура'): continue
+                evs = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
+                bad = [x for x in evs if not _PA18_CRYPTO.search((x.get('title') or '') + ' ' + (x.get('summary') or '')[:200])]
+                if bad:
+                    p['shadow_1812_p10'] = 'без крипто-слов: %d из %d свидетельств' % (len(bad), len(evs))
+                    st['P10_shadow'] = st.get('P10_shadow', 0) + len(bad)
             except Exception:
                 continue
     print('  [PROCESS_AUDIT_1612] %s' % st, file=sys.stderr)
