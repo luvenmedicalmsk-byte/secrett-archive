@@ -1,18 +1,18 @@
 {
-  "generated": "2026-12-18T06:26:49Z",
+  "generated": "2026-12-18T06:47:06Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 945,
-    "UNMATCHED": 521,
+    "PASS_FACT": 942,
+    "UNMATCHED": 519,
     "DENY_BACKGROUND": 11,
     "DENY_COMMENTARY": 140,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1618,
-    "matched": 1097,
-    "unmatched": 521,
+    "processes_total": 1613,
+    "matched": 1094,
+    "unmatched": 519,
     "coverage_pct": 67.8,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 86.1,
@@ -24,46 +24,46 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 209,
-      "sample": 628,
-      "agreement_pct": 80.1,
-      "decision_agreement_pct": 81.2,
-      "critical_errors": 118,
+      "processes": 208,
+      "sample": 627,
+      "agreement_pct": 79.9,
+      "decision_agreement_pct": 81.0,
+      "critical_errors": 119,
       "truth_ratio_pct": 99.4,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 96,
-        "BACKGROUND→COMMENTARY": 7,
-        "BACKGROUND→FACT_EVENT": 14,
         "COMMENTARY→FACT_EVENT": 7,
+        "BACKGROUND→COMMENTARY": 7,
+        "BACKGROUND→FACT_EVENT": 15,
         "FACT_EVENT→BACKGROUND": 1
       }
     },
     "historical": {
-      "processes": 1618,
-      "sample": 2046,
-      "agreement_pct": 85.1,
-      "decision_agreement_pct": 85.5,
-      "critical_errors": 296,
+      "processes": 1613,
+      "sample": 2040,
+      "agreement_pct": 85.0,
+      "decision_agreement_pct": 85.4,
+      "critical_errors": 297,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 254,
-        "BACKGROUND→COMMENTARY": 9,
-        "BACKGROUND→FACT_EVENT": 17,
         "COMMENTARY→FACT_EVENT": 21,
+        "BACKGROUND→COMMENTARY": 9,
+        "BACKGROUND→FACT_EVENT": 18,
         "FACT_EVENT→BACKGROUND": 2,
         "FACT_EVENT→REPORT": 1,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 561,
-      "agreement_pct": 87.3,
-      "decision_agreement_pct": 88.6,
-      "critical_errors": 64,
+      "sample": 562,
+      "agreement_pct": 87.2,
+      "decision_agreement_pct": 88.4,
+      "critical_errors": 65,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 48,
         "COMMENTARY→FACT_EVENT": 8,
         "BACKGROUND→COMMENTARY": 5,
-        "BACKGROUND→FACT_EVENT": 8,
+        "BACKGROUND→FACT_EVENT": 9,
         "FEATURE→COMMENTARY": 2
       }
     },
@@ -75,33 +75,33 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2046,
+    "evidence_sic": 2040,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 175,
+      "pass": 173,
       "unmatched": 82,
       "deny": 27
     },
     "climate": {
-      "pass": 365,
+      "pass": 362,
       "unmatched": 102,
       "deny": 67
     },
-    "technology": {
-      "pass": 116,
-      "unmatched": 50,
-      "deny": 16
-    },
     "economy": {
-      "pass": 171,
-      "unmatched": 210,
+      "pass": 172,
+      "unmatched": 209,
       "deny": 24
     },
+    "technology": {
+      "pass": 116,
+      "unmatched": 49,
+      "deny": 16
+    },
     "social": {
-      "pass": 118,
+      "pass": 119,
       "unmatched": 77,
       "deny": 18
     }
@@ -285,6 +285,21 @@
       },
       "status": "dormant",
       "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-рыноктруда-сша-4674",
+      "title": "Рынок труда — США",
+      "domain": "economy",
+      "severity": 56,
+      "pressure": 44,
+      "first_seen": "2026-08-03",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -783,21 +798,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "econ-рыноктруда-сша-4674",
-      "title": "Рынок труда — США",
-      "domain": "economy",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-08-03",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-климатичес-катар-02db",
       "title": "Климатический сигнал — Катар",
       "domain": "climate",
@@ -1021,6 +1021,13 @@
       "signal_id": "geop-геополитич-сша-a91e",
       "domain": "geopolitics",
       "legacy": 73,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-рыноктруда-сша-4674",
+      "domain": "economy",
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
@@ -1251,13 +1258,6 @@
     {
       "signal_id": "clim-климатичес-луганска-e32b",
       "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "econ-рыноктруда-сша-4674",
-      "domain": "economy",
       "legacy": 56,
       "shadow": null,
       "delta": null
