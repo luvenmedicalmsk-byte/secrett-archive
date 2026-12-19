@@ -30588,10 +30588,18 @@ NOISE_SHADOW_1812 = [
 ]
 
 
+# NOISE_APPLY_1912 (решение Мии 19.12.2026 «Давай включим»): совпадения NOISE_SHADOW_1812 скрываются из ленты
+# тем же механизмом, что ручные правки (feed_fix_noise). Предохранители: индекс от 70 не скрывается
+# (остаётся пометка тени), и не скрывается заголовок с признаками реального события (санкции, жертвы, атаки).
+# Выключатель: NOISE_APPLY_1912 = False - снова только тень.
+NOISE_APPLY_1912 = True
+_NOISE_GUARD_1912 = r'санкц|отстран|запрет|допинг|погиб|убит|ранен|жертв|взрыв|теракт|атак|удар|обстрел|арест|задерж'
+
+
 def _noise_shadow_1812(events):
     import re as _re
     pats = [(_re.compile(rx, _re.I), why) for rx, why in NOISE_SHADOW_1812]
-    hit = {}
+    hit = {}; hid = {}
     for e in events or []:
         e.pop('noise_shadow_1812', None)
         if e.get('feed_visible') is False or e.get('context_only'):
@@ -30601,8 +30609,12 @@ def _noise_shadow_1812(events):
             if rx.search(t):
                 e['noise_shadow_1812'] = why
                 hit[why] = hit.get(why, 0) + 1
+                if NOISE_APPLY_1912 and (e.get('severity') or 0) < 70 and not _re.search(_NOISE_GUARD_1912, t, _re.I) and not e.get('hide_reason'):
+                    _hide_mark(e, 'feed_fix_noise', why)
+                    e['context_only'] = False; e['noise_apply_1912'] = why
+                    hid[why] = hid.get(why, 0) + 1
                 break
-    print('  [NOISE_SHADOW_1812] тень, из ленты не убрано: ' + (', '.join('%s %d' % kv for kv in sorted(hit.items())) or '0'))
+    print('  [NOISE_SHADOW_1812] совпадений: ' + (', '.join('%s %d' % kv for kv in sorted(hit.items())) or '0') + ' | скрыто (NOISE_APPLY_1912): ' + (', '.join('%s %d' % kv for kv in sorted(hid.items())) or '0'))
 
 
 def _story_merge_1512(events):
@@ -39183,7 +39195,7 @@ def save_enriched(events, previous_snapshot=None):
             except Exception as _mf16b:
                 print('  manual_fix_1612 (final) ошибка:', _mf16b)
             try:
-                _noise_shadow_1812(enriched["events"])   # NOISE_SHADOW_1812: тень фильтра шума, ничего не скрывает
+                _noise_shadow_1812(enriched["events"])   # NOISE_SHADOW_1812 + NOISE_APPLY_1912: фильтр шума, скрывает при индексе ниже 70
             except Exception as _ns18:
                 print('  noise_shadow_1812 ошибка:', _ns18)
             if FEED_S1_0812:
