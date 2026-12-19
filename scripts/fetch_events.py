@@ -30283,6 +30283,7 @@ MANUAL_FIX_1612 = {
 MANUAL_FIX_1612.pop('e34c80b1f_n', None)
 # id части карточек меняется между прогонами - дубли и шум дополнительно ищутся по фрагменту заголовка
 MANUAL_FIX_1612_TITLE = [
+    ('Заморозки:', {'severity': 56}),   # 19.12: заморозки по предупреждению NWS - не 74
     ('Угроза заморозков:', {'severity': 56}),   # 19.12: заморозки по предупреждению NWS - не 74
     ('Россия нанесла ракетный удар по Киеву. Пять человек погибли', {'context': 'дубль: Киев, новое число - 8 погибших'}),
     ('Три непальских миротворца погибли', {'context': 'дубль: миротворцы ООН в Сирии'}),
@@ -30493,6 +30494,21 @@ MANUAL_FIX_1612['eaf583318'] = {'domain': 'geopolitics'}
 MANUAL_FIX_1612['ea13cab3e'] = {'severity': 72}
 MANUAL_FIX_1612['e2ef66c65'] = {'hide': 'мнение, не событие'}
 MANUAL_FIX_1612['e35b20101'] = {'hide': 'аналитический отчёт, не событие'}
+# --- аудит ленты 19.12 день ---
+MANUAL_FIX_1612['e7dafc1b1'] = {'geo': ('PE', -8.0, -74.9)}
+MANUAL_FIX_1612['efb519421'] = {'geo': ('IR', 26.57, 56.25)}
+MANUAL_FIX_1612['e31ba7589'] = {'severity': 62}
+MANUAL_FIX_1612['e740079cc'] = {'context': 'дубль: продажа оружия Израилю'}
+MANUAL_FIX_1612['ef9ef70a8'] = {'context': 'дубль: атака на суда у Румынии', 'geo': ('RO', 44.2, 28.9)}
+MANUAL_FIX_1612['ee9313b7a'] = {'domain': 'social', 'severity': 52}
+MANUAL_FIX_1612['ecbf1920e'] = {'severity': 66}
+MANUAL_FIX_1612['e826eb56a'] = {'severity': 62}
+MANUAL_FIX_1612['e5aca9734'] = {'domain': 'geopolitics'}
+MANUAL_FIX_1612['e8d2aeca0'] = {'geo': ('RU', 55.75, 37.62), 'severity': 52}
+MANUAL_FIX_1612['e57af8110'] = {'severity': 50}
+MANUAL_FIX_1612['ecd7c416c'] = {'severity': 76}
+MANUAL_FIX_1612['e124e9c8b'] = {'hide': 'модельный прогноз, гроза в Москве в декабре не подтверждена'}
+MANUAL_FIX_1612['ec4677f4d'] = {'hide': 'сезонная норма для Якутска'}
 
 
 def _manual_fix_1612(events):
