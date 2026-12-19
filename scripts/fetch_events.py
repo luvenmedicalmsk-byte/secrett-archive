@@ -30509,6 +30509,9 @@ MANUAL_FIX_1612['e57af8110'] = {'severity': 50}
 MANUAL_FIX_1612['ecd7c416c'] = {'severity': 76}
 MANUAL_FIX_1612['e124e9c8b'] = {'hide': 'модельный прогноз, гроза в Москве в декабре не подтверждена'}
 MANUAL_FIX_1612['ec4677f4d'] = {'hide': 'сезонная норма для Якутска'}
+# --- 19.12 вечер, решение Мии «Делай» ---
+MANUAL_FIX_1612['efbdb3947'] = {'severity': 74, 'hide': 'предупреждение службы - место в «Рисках»; последствия - карточка Copernicus (e9b9bcb6b)', 'alerts_only': True}
+MANUAL_FIX_1612['efb519421']['title'] = ('Корабли — Хормуз подвергся ударам, а не минным атакам: источники, анализ AFP', 'Суда в Ормузском проливе поражены ударами, а не минами - анализ AFP')
 
 
 def _manual_fix_1612(events):
@@ -30559,6 +30562,8 @@ def _manual_fix_1612(events):
         if fx.get('hide'):
             _hide_mark(e, 'feed_fix_noise', fx['hide'])
             e['context_only'] = False; e['manual_fix_1612'] = 'hide: ' + fx['hide']; inc('hide')
+            if fx.get('alerts_only'):
+                e['alerts_only'] = True
         elif fx.get('context'):
             if e.get('feed_visible') is not False:
                 _hide_mark(e, 'manual_fix_1612', fx['context'])
@@ -31054,6 +31059,9 @@ CAP92_WEAK_PROD_2511 = True
 CAP92_STRONG_PROD_2611 = True
 _C92_WEAK = re.compile(r'туман|мгла|гололёд|гололед|гололедиц|заморозк|изморозь|fog|frost', re.I)
 _C92_HARM = re.compile(r'погиб|жертв|разрушен|ущерб|эвакуир|пострада', re.I)
+# CAP92_HARM_SHADOW_1912 (19.12.2026, Мия): только тень, severity не меняется. Откат: False.
+CAP92_HARM_SHADOW_1912 = True
+
 def _cap92_shadow_2511(events):
     if not CAP92_SHADOW_2511:
         return
@@ -31085,6 +31093,10 @@ def _cap92_shadow_2511(events):
             ev = str(m.get('event') or e.get('title') or '')
             if cc in harm_cc:
                 would, why = sev, 'есть сигнал о последствиях в той же стране за 48 ч'
+                if CAP92_HARM_SHADOW_1912:
+                    # 19.12 (Мия): тень - последствия видны отдельной карточкой, предупреждение не должно оставаться 92
+                    e['shadow_1912_cap92_harm'] = 'было бы 80: последствия - отдельной карточкой'
+                    why += '; тень 19.12: было бы 80'
             elif _C92_WEAK.search(ev):
                 would, why = 74, 'слабое явление'
                 if CAP92_WEAK_PROD_2511:
