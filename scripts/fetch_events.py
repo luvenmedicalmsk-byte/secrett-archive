@@ -2332,23 +2332,31 @@ def _fetch_url_raw(url, timeout=20, headers=None, retries=1):
     return None
 
 def parse_date(s):
-    if not s: return datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    # DATE_UTC_2012 (Мия 20.12: «Включай»): даты с часовым поясом приводятся к UTC;
+    # дата позже текущего дня UTC заменяется текущим днём UTC (CNA Asia +08:00 давал «завтра»).
+    _today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    def _out(dt):
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc)
+        d = dt.strftime('%Y-%m-%d')
+        return _today if d > _today else d
+    if not s: return _today
     s = str(s).strip()
     if s.isdigit():                                   # эпоха (сек или мс)
         try:
             v = int(s); v = v/1000.0 if v > 1e11 else float(v)
-            return datetime.fromtimestamp(v, timezone.utc).strftime('%Y-%m-%d')
+            return _out(datetime.fromtimestamp(v, timezone.utc))
         except: pass
     for fmt in ['%a, %d %b %Y %H:%M:%S %z','%a, %d %b %Y %H:%M:%S %Z',
                 '%Y-%m-%dT%H:%M:%S.%f%z','%Y-%m-%dT%H:%M:%S.%fZ',
                 '%Y-%m-%dT%H:%M:%S%z','%Y-%m-%dT%H:%M:%SZ','%Y-%m-%d']:
         try:
-            return datetime.strptime(s, fmt).strftime('%Y-%m-%d')
+            return _out(datetime.strptime(s, fmt))
         except: pass
     try:                                              # общий ISO-фолбэк (Z -> +00:00)
-        return datetime.fromisoformat(s.replace('Z','+00:00')).strftime('%Y-%m-%d')
+        return _out(datetime.fromisoformat(s.replace('Z','+00:00')))
     except: pass
-    return datetime.now(timezone.utc).strftime('%Y-%m-%d')
+    return _today
 
 
 
