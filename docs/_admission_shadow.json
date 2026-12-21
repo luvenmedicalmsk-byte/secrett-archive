@@ -1,33 +1,33 @@
 {
-  "generated": "2026-12-21T20:48:20Z",
+  "generated": "2026-12-21T21:08:09Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 936,
+    "PASS_FACT": 937,
     "UNMATCHED": 553,
-    "DENY_BACKGROUND": 14,
+    "DENY_BACKGROUND": 15,
     "DENY_COMMENTARY": 134,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1638,
-    "matched": 1085,
+    "processes_total": 1640,
+    "matched": 1087,
     "unmatched": 553,
-    "coverage_pct": 66.2,
+    "coverage_pct": 66.3,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 86.3,
-    "admission_deny_rate": 13.7,
-    "processes_without_fact": 149,
+    "admission_pass_rate": 86.2,
+    "admission_deny_rate": 13.8,
+    "processes_without_fact": 150,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 190,
-      "sample": 666,
-      "agreement_pct": 83.2,
-      "decision_agreement_pct": 84.4,
+      "processes": 191,
+      "sample": 670,
+      "agreement_pct": 83.3,
+      "decision_agreement_pct": 84.5,
       "critical_errors": 104,
       "truth_ratio_pct": 99.4,
       "error_matrix": {
@@ -39,29 +39,29 @@
       }
     },
     "historical": {
-      "processes": 1638,
-      "sample": 2112,
-      "agreement_pct": 84.3,
-      "decision_agreement_pct": 85.0,
-      "critical_errors": 316,
+      "processes": 1640,
+      "sample": 2137,
+      "agreement_pct": 84.4,
+      "decision_agreement_pct": 85.1,
+      "critical_errors": 319,
       "error_matrix": {
         "COMMENTARY→FACT_EVENT": 52,
         "FACT_EVENT→COMMENTARY": 241,
         "BACKGROUND→COMMENTARY": 15,
-        "BACKGROUND→FACT_EVENT": 19,
+        "BACKGROUND→FACT_EVENT": 22,
         "FACT_EVENT→BACKGROUND": 2,
         "FACT_EVENT→FEATURE": 1,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 575,
-      "agreement_pct": 83.5,
-      "decision_agreement_pct": 85.7,
-      "critical_errors": 82,
+      "sample": 582,
+      "agreement_pct": 83.2,
+      "decision_agreement_pct": 85.4,
+      "critical_errors": 85,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 59,
-        "BACKGROUND→FACT_EVENT": 13,
+        "BACKGROUND→FACT_EVENT": 16,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "COMMENTARY→FACT_EVENT": 8,
         "BACKGROUND→COMMENTARY": 12,
@@ -77,13 +77,13 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2112,
+    "evidence_sic": 2137,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 175,
+      "pass": 176,
       "unmatched": 93,
       "deny": 24
     },
@@ -92,19 +92,19 @@
       "unmatched": 54,
       "deny": 17
     },
-    "climate": {
-      "pass": 364,
-      "unmatched": 113,
-      "deny": 66
-    },
     "economy": {
       "pass": 167,
       "unmatched": 219,
-      "deny": 22
+      "deny": 23
+    },
+    "climate": {
+      "pass": 363,
+      "unmatched": 114,
+      "deny": 66
     },
     "social": {
-      "pass": 116,
-      "unmatched": 74,
+      "pass": 117,
+      "unmatched": 73,
       "deny": 20
     }
   },
@@ -152,6 +152,21 @@
       },
       "status": "active",
       "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-финансовый-россия-9284",
+      "title": "Финансовый рынок — Россия",
+      "domain": "economy",
+      "severity": 65,
+      "pressure": 45,
+      "first_seen": "2026-12-16",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -993,21 +1008,6 @@
       "status": "fading",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-климатичес-забайкал-87c7",
-      "title": "Климатический сигнал — Забайкальский край",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-10-10",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 5,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
@@ -1030,6 +1030,13 @@
       "signal_id": "clim-климатичес-филиппин-dd46",
       "domain": "climate",
       "legacy": 70,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-финансовый-россия-9284",
+      "domain": "economy",
+      "legacy": 65,
       "shadow": null,
       "delta": null
     },
@@ -1424,19 +1431,12 @@
       "legacy": 56,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "clim-тепловаяво-новосиби-3b49",
-      "domain": "climate",
-      "legacy": 54,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
     "31-50": 72,
-    "51-70": 74,
+    "51-70": 75,
     "71-90": 2,
     "91-100": 0
   }
