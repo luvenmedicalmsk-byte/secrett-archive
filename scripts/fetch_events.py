@@ -6675,7 +6675,8 @@ def _is_news_not_signal(title, summary, domain, source=None):
     if _is_digest(b):
         return True
     _b_sig = _PRICE_TAG_RE.sub(' ', _PROD_LEGAL_RE.sub(' ', b))
-    if domain in ('geopolitics','economy','social','technology') and not _SIG_RE.search(_b_sig):
+    if domain in ('geopolitics','economy','social','technology') and not _SIG_RE.search(_b_sig) \
+            and not (TECH_SIG_2112 and domain == 'technology' and _TECH_SIG_2112_RE.search(_b_sig)):
         return True
     # ЗАКРЫТИЕ ДЫРЫ (Admission): climate ранее НЕ требовал сигнал-маркер -> нериск-контент,
     # ошибочно попавший в climate (напр. «Telegram тестирует редактор»), проходил свободно.
@@ -7079,6 +7080,45 @@ def _tc_is_stop(t):
 # Отсечение по счётчику темы его не различает.
 TOPIC_CAP_EXEMPT_SEVERITY = 60
 
+
+# 21.12.2026 · TECH_SIG_2112 (Мия: «Делай»): кибер-сигналы, которых не было в _SIG_RE, - червь, перебои,
+# эксплуатация уязвимости, вымогатели, нулевой день, бэкдор, шпионское ПО. Кампания NemesIIS 20-21.12
+# целиком уходила в S43 «новость, а не сигнал». Только домен technology. ОТКАТ: TECH_SIG_2112 = False.
+TECH_SIG_2112 = True
+_TECH_SIG_2112_RE = re.compile(
+    r'(?<![а-яё])черв[ьяеюи]|самораспростран|перебо|эксплуатац\w*|активно эксплуат|вымогател|ransomware|'
+    r'нулев\w*\s+(?:дн|клик)|zero-?day|0-day|бэкдор|backdoor|шпионск\w*\s+по|spyware|nemesiis|немезиис', re.I)
+
+# 21.12.2026 · NEMESIIS_STORY_2112 (Мия: «Делай»): один сюжет - одна карточка. Все записи о кампании NemesIIS
+# склеиваются в ведущую (сначала записи о последствиях: червь, взлом, перебои; затем по severity), остальные
+# уходят в merged_sources. Пол severity ведущей - 78, домен technology. Лимит темы ведущую не режет (78 >= 60).
+# ОТКАТ: NEMESIIS_STORY_2112 = False.
+NEMESIIS_STORY_2112 = True
+_NEMESIIS_RE = re.compile(r'nemesiis|немезиис', re.I)
+_NEMESIIS_LEAD_RE = re.compile(r'(?<![а-яё])черв|взлом|перебо|атак', re.I)
+
+def _nemesiis_story_2112(events):
+    if not NEMESIIS_STORY_2112:
+        return events
+    grp = [e for e in events if _NEMESIIS_RE.search((e.get('title') or '') + ' ' + (e.get('summary') or ''))]
+    if len(grp) < 1:
+        return events
+    grp.sort(key=lambda e: (0 if _NEMESIIS_LEAD_RE.search(e.get('title') or '') else 1, -(e.get('severity') or 0)))
+    head = grp[0]
+    head['domain'] = 'technology'
+    if (head.get('severity') or 0) < 78:
+        head['severity'] = 78
+    ms = list(head.get('merged_sources') or [])
+    if not ms:
+        ms.append({'id': head.get('id'), 'source': head.get('source'), 'title': head.get('title'), 'date': head.get('date'),
+                   'severity': head.get('severity'), 'url': head.get('url') or head.get('link'), 'role': 'основная'})
+    for e in grp[1:]:
+        ms.append({'id': e.get('id'), 'source': e.get('source'), 'title': e.get('title'), 'date': e.get('date'),
+                   'severity': e.get('severity'), 'url': e.get('url') or e.get('link'), 'role': 'склеено'})
+    head['merged_sources'] = ms
+    drop = {id(e) for e in grp[1:]}
+    print('  [NEMESIIS_STORY_2112] записей %d, ведущая: %s' % (len(grp), (head.get('title') or '')[:80]), file=sys.stderr)
+    return [e for e in events if id(e) not in drop]
 
 def _topic_cap(events, N=5):
     df = {}
@@ -10434,6 +10474,10 @@ def process_events(raw_items):
                   and len(re.findall(r'[іїєґІЇЄҐ]', (e.get('title') or '') + (e.get('summary') or ''))) < 3)]
     _post_lost('S43_новость_не_сигнал', _s43_in, top_events)
     _lin_exact(_s43_in, top_events, 'S43', 's43_news_not_signal')
+    try:
+        top_events = _nemesiis_story_2112(top_events)
+    except Exception as _ne:
+        print('  [NEMESIIS_STORY_2112] ошибка: %s' % _ne, file=sys.stderr)
     # S44: домен по содержанию -- переназначаем неверно-доменные сигналы (политика из экономики и т.п.)
     _dom_trace(top_events, 'CLASSIFIER')          # TASK-278 · точка 1
     _moved = 0
@@ -35194,8 +35238,91 @@ FEED_AUDIT35 = True
 A35_DAYS = 3
 A35_DAYS_WHO = 14
 
+# 21.12.2026 · A35_SHADOW_2112 (Мия: «Делай», только тень): два варианта устаревания, лента не меняется.
+#   B - 72 часа от момента, когда конвейер впервые увидел последнее развитие (вместо календарных суток);
+#   A - технологии с severity от 70: 5 суток.
+# Состояние «когда впервые увидено» - docs/migration/a35_seen_state.json, отчёт - docs/migration/a35-shadow.json.
+A35_SHADOW_2112 = True
+
+def _a35_shadow_2112(events):
+    if not A35_SHADOW_2112:
+        return
+    import json as _js
+    from datetime import date as _dd, timedelta as _td
+    now = datetime.now(timezone.utc)
+    today = now.date()
+    mdir = OUTPUT_PATH.parent / 'migration'
+    stp = mdir / 'a35_seen_state.json'
+    try:
+        st = _js.loads(stp.read_text(encoding='utf-8'))
+    except Exception:
+        st = {}
+    def _d(x):
+        try: return _dd.fromisoformat(str(x)[:10])
+        except Exception: return None
+    cur, var_b, var_a, nst = [], [], [], {}
+    for e in events or []:
+        try:
+            if e.get('alerts_only') or e.get('feed_visible') is False or e.get('context_only'):
+                continue
+            ds = [_d(e.get('date'))] + [_d(m.get('date')) for m in (e.get('merged_sources') or []) if isinstance(m, dict)]
+            ds = [x for x in ds if x]
+            if not ds:
+                continue
+            last = max(ds); eid = str(e.get('id'))
+            key = '%s|%d' % (last.isoformat(), len(e.get('merged_sources') or []))
+            prev = st.get(eid) or {}
+            if prev.get('k') == key and prev.get('seen'):
+                seen = prev['seen']; est = prev.get('est', False)
+            else:
+                if prev.get('k', '').split('|')[0] == last.isoformat() and prev.get('seen'):
+                    seen = prev['seen']; est = prev.get('est', False)
+                elif not st:
+                    seen = (datetime(last.year, last.month, last.day, 12, tzinfo=timezone.utc)).isoformat(); est = True
+                else:
+                    seen = now.isoformat(); est = False
+            nst[eid] = {'k': key, 'seen': seen, 'est': est}
+            lim = A35_DAYS_WHO if str(e.get('source') or '').startswith('WHO') else A35_DAYS
+            age = (today - last).days
+            row = {'id': eid, 'sev': e.get('severity'), 'dom': e.get('domain'), 'last': last.isoformat(), 'title': (e.get('title') or '')[:90]}
+            if age >= lim:
+                cur.append(row)
+            hrs = (now - datetime.fromisoformat(seen)).total_seconds() / 3600.0
+            if hrs >= lim * 24:
+                var_b.append(dict(row, hours=round(hrs, 1), est=est))
+            lim_a = 5 if (e.get('domain') == 'technology' and (e.get('severity') or 0) >= 70) else lim
+            if age >= lim_a:
+                var_a.append(row)
+        except Exception:
+            continue
+    ci = {r['id'] for r in cur}; bi = {r['id'] for r in var_b}; ai = {r['id'] for r in var_a}
+    rep = {'generated': now.isoformat(), 'в_контекст_сейчас': len(ci),
+           'B_72ч': {'в_контекст': len(bi), 'вернулись_бы_в_ленту': [r for r in cur if r['id'] not in bi],
+                     'ушли_бы_раньше': [r for r in var_b if r['id'] not in ci]},
+           'A_тех70_5сут': {'в_контекст': len(ai), 'вернулись_бы_в_ленту': [r for r in cur if r['id'] not in ai]}}
+    try:
+        mdir.mkdir(parents=True, exist_ok=True)
+        stp.write_text(_js.dumps(nst, ensure_ascii=False), encoding='utf-8')
+        rp = mdir / 'a35-shadow.json'
+        try:
+            hist = _js.loads(rp.read_text(encoding='utf-8')).get('history', [])
+        except Exception:
+            hist = []
+        hist.append({'t': now.strftime('%Y-%m-%dT%H:%M'), 'сейчас': len(ci), 'B': len(bi), 'A': len(ai),
+                     'B_вернулись': len(rep['B_72ч']['вернулись_бы_в_ленту']), 'B_раньше': len(rep['B_72ч']['ушли_бы_раньше']),
+                     'A_вернулись': len(rep['A_тех70_5сут']['вернулись_бы_в_ленту'])})
+        rep['history'] = hist[-150:]
+        rp.write_text(_js.dumps(rep, ensure_ascii=False, indent=1), encoding='utf-8')
+    except Exception as _we:
+        print('  [A35_SHADOW_2112] запись: %s' % _we, file=sys.stderr)
+    print('  [A35_SHADOW_2112] сейчас %d, B %d, A %d' % (len(ci), len(bi), len(ai)), file=sys.stderr)
+
 def _feed_audit35_0912(events):
     stat = {}
+    try:
+        _a35_shadow_2112(events)
+    except Exception as _se:
+        print('  [A35_SHADOW_2112] ошибка: %s' % _se, file=sys.stderr)
     if not FEED_AUDIT35:
         return stat
     from datetime import date as _dd
