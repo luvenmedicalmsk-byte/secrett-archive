@@ -1,23 +1,23 @@
 {
-  "generated": "2026-12-22T10:53:42Z",
+  "generated": "2026-12-22T11:07:47Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 936,
-    "UNMATCHED": 558,
-    "DENY_BACKGROUND": 16,
+    "PASS_FACT": 934,
+    "UNMATCHED": 563,
+    "DENY_BACKGROUND": 17,
     "DENY_COMMENTARY": 131,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1642,
-    "matched": 1084,
-    "unmatched": 558,
-    "coverage_pct": 66.0,
+    "processes_total": 1646,
+    "matched": 1083,
+    "unmatched": 563,
+    "coverage_pct": 65.8,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 86.3,
-    "admission_deny_rate": 13.7,
-    "processes_without_fact": 148,
+    "admission_pass_rate": 86.2,
+    "admission_deny_rate": 13.8,
+    "processes_without_fact": 149,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
@@ -25,23 +25,24 @@
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
       "processes": 206,
-      "sample": 485,
-      "agreement_pct": 88.0,
-      "decision_agreement_pct": 90.1,
-      "critical_errors": 48,
-      "truth_ratio_pct": 100.0,
+      "sample": 689,
+      "agreement_pct": 83.6,
+      "decision_agreement_pct": 85.2,
+      "critical_errors": 102,
+      "truth_ratio_pct": 99.4,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 40,
-        "BACKGROUND→COMMENTARY": 10,
-        "COMMENTARY→FACT_EVENT": 4,
-        "BACKGROUND→FACT_EVENT": 4
+        "FACT_EVENT→COMMENTARY": 87,
+        "BACKGROUND→COMMENTARY": 11,
+        "COMMENTARY→FACT_EVENT": 8,
+        "FACT_EVENT→BACKGROUND": 1,
+        "BACKGROUND→FACT_EVENT": 6
       }
     },
     "historical": {
-      "processes": 1642,
-      "sample": 2057,
-      "agreement_pct": 85.3,
-      "decision_agreement_pct": 86.1,
+      "processes": 1646,
+      "sample": 2077,
+      "agreement_pct": 85.5,
+      "decision_agreement_pct": 86.2,
       "critical_errors": 286,
       "error_matrix": {
         "BACKGROUND→FACT_EVENT": 19,
@@ -54,13 +55,13 @@
       }
     },
     "events_stream": {
-      "sample": 557,
+      "sample": 556,
       "agreement_pct": 83.8,
       "decision_agreement_pct": 85.6,
       "critical_errors": 80,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 55,
-        "BACKGROUND→FACT_EVENT": 16,
+        "FACT_EVENT→COMMENTARY": 56,
+        "BACKGROUND→FACT_EVENT": 15,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "COMMENTARY→FACT_EVENT": 8,
         "BACKGROUND→COMMENTARY": 10
@@ -74,35 +75,35 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2057,
+    "evidence_sic": 2077,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
-    "climate": {
-      "pass": 367,
-      "unmatched": 115,
-      "deny": 64
-    },
     "geopolitics": {
-      "pass": 175,
+      "pass": 177,
       "unmatched": 90,
       "deny": 24
     },
+    "climate": {
+      "pass": 366,
+      "unmatched": 117,
+      "deny": 64
+    },
     "technology": {
-      "pass": 114,
-      "unmatched": 53,
+      "pass": 113,
+      "unmatched": 54,
       "deny": 18
     },
     "social": {
-      "pass": 115,
-      "unmatched": 77,
+      "pass": 113,
+      "unmatched": 79,
       "deny": 20
     },
     "economy": {
       "pass": 165,
       "unmatched": 223,
-      "deny": 22
+      "deny": 23
     }
   },
   "deny_impact": [
@@ -134,6 +135,21 @@
       },
       "status": "active",
       "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-финансовый-россия-9284",
+      "title": "Финансовый рынок — Россия",
+      "domain": "economy",
+      "severity": 65,
+      "pressure": 44,
+      "first_seen": "2026-12-16",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -298,7 +314,7 @@
         "BACKGROUND": 1
       },
       "status": "active",
-      "causal_links": 2,
+      "causal_links": 3,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -321,7 +337,7 @@
       "title": "Эпидемиологический риск — Россия (системный процесс)",
       "domain": "social",
       "severity": 57,
-      "pressure": 54,
+      "pressure": 51,
       "first_seen": "2026-07-01",
       "evidence_count": 1,
       "evidence_classes": {
@@ -572,21 +588,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "clim-пожарнаяак-рязанска-d828",
-      "title": "Климатический сигнал — Рязанская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-09-06",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-климатичес-владимир-2fa3",
       "title": "Климатический сигнал — Владимирская область",
       "domain": "climate",
@@ -623,6 +624,21 @@
       "severity": 56,
       "pressure": 39,
       "first_seen": "2026-07-28",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "fading",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-пожарнаяак-рязанска-d828",
+      "title": "Климатический сигнал — Рязанская область",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 39,
+      "first_seen": "2026-09-06",
       "evidence_count": 1,
       "evidence_classes": {
         "COMMENTARY": 1
@@ -990,21 +1006,6 @@
       "status": "fading",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-климатичес-санктпет-e96f",
-      "title": "Климатический сигнал — Санкт-Петербург",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-07-04",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
@@ -1024,6 +1025,13 @@
       "delta": null
     },
     {
+      "signal_id": "econ-финансовый-россия-9284",
+      "domain": "economy",
+      "legacy": 65,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "tech-коммерческ-глобальн-12c5",
       "domain": "technology",
       "legacy": 58,
@@ -1031,16 +1039,16 @@
       "delta": null
     },
     {
-      "signal_id": "econ-macroэконо-европа-6663",
-      "domain": "economy",
-      "legacy": 52,
+      "signal_id": "soci-эпидемиоло-россия-1c84",
+      "domain": "social",
+      "legacy": 47,
       "shadow": null,
       "delta": null
     },
     {
-      "signal_id": "soci-эпидемиоло-россия-1c84",
-      "domain": "social",
-      "legacy": 47,
+      "signal_id": "econ-macroэконо-европа-6663",
+      "domain": "economy",
+      "legacy": 52,
       "shadow": null,
       "delta": null
     },
@@ -1178,13 +1186,6 @@
       "delta": null
     },
     {
-      "signal_id": "clim-пожарнаяак-рязанска-d828",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "clim-климатичес-владимир-2fa3",
       "domain": "climate",
       "legacy": 56,
@@ -1200,6 +1201,13 @@
     },
     {
       "signal_id": "clim-климатичес-дагестан-184b",
+      "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-пожарнаяак-рязанска-d828",
       "domain": "climate",
       "legacy": 56,
       "shadow": null,
@@ -1421,19 +1429,12 @@
       "legacy": 54,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "clim-шторм-ростовск-5304",
-      "domain": "climate",
-      "legacy": 51,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
     "31-50": 71,
-    "51-70": 75,
+    "51-70": 76,
     "71-90": 1,
     "91-100": 0
   }
