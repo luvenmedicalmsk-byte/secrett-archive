@@ -1,19 +1,20 @@
 {
-  "generated": "2026-12-22T16:26:50Z",
+  "generated": "2026-12-22T16:46:34Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 924,
-    "UNMATCHED": 568,
-    "DENY_COMMENTARY": 134,
+    "PASS_FACT": 923,
+    "UNMATCHED": 571,
+    "DENY_COMMENTARY": 133,
     "DENY_BACKGROUND": 17,
+    "DENY_STATE_ONLY": 1,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1644,
-    "matched": 1076,
-    "unmatched": 568,
-    "coverage_pct": 65.5,
+    "processes_total": 1646,
+    "matched": 1075,
+    "unmatched": 571,
+    "coverage_pct": 65.3,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 85.9,
     "admission_deny_rate": 14.1,
@@ -24,47 +25,47 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 207,
+      "processes": 205,
       "sample": 694,
-      "agreement_pct": 83.7,
-      "decision_agreement_pct": 85.2,
-      "critical_errors": 103,
+      "agreement_pct": 83.3,
+      "decision_agreement_pct": 84.7,
+      "critical_errors": 106,
       "truth_ratio_pct": 99.4,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 85,
+        "FACT_EVENT→COMMENTARY": 87,
         "BACKGROUND→COMMENTARY": 10,
-        "COMMENTARY→FACT_EVENT": 8,
+        "COMMENTARY→FACT_EVENT": 9,
         "BACKGROUND→FACT_EVENT": 9,
         "FACT_EVENT→BACKGROUND": 1
       }
     },
     "historical": {
-      "processes": 1644,
+      "processes": 1646,
       "sample": 2076,
-      "agreement_pct": 85.4,
-      "decision_agreement_pct": 86.0,
-      "critical_errors": 291,
+      "agreement_pct": 85.2,
+      "decision_agreement_pct": 85.9,
+      "critical_errors": 293,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 245,
-        "BACKGROUND→COMMENTARY": 13,
-        "COMMENTARY→FACT_EVENT": 20,
+        "FACT_EVENT→COMMENTARY": 246,
+        "BACKGROUND→COMMENTARY": 14,
         "BACKGROUND→FACT_EVENT": 22,
         "FACT_EVENT→BACKGROUND": 2,
+        "COMMENTARY→FACT_EVENT": 21,
         "FACT_EVENT→FEATURE": 1,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 568,
-      "agreement_pct": 83.6,
-      "decision_agreement_pct": 85.0,
-      "critical_errors": 85,
+      "sample": 563,
+      "agreement_pct": 82.6,
+      "decision_agreement_pct": 84.2,
+      "critical_errors": 89,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 58,
-        "BACKGROUND→FACT_EVENT": 15,
+        "FACT_EVENT→COMMENTARY": 60,
+        "BACKGROUND→FACT_EVENT": 17,
         "STATE_CONFIRMATION→FACT_EVENT": 2,
         "COMMENTARY→FACT_EVENT": 9,
-        "BACKGROUND→COMMENTARY": 8,
+        "BACKGROUND→COMMENTARY": 9,
         "FACT_EVENT→BACKGROUND": 1
       }
     },
@@ -87,12 +88,12 @@
       "deny": 23
     },
     "climate": {
-      "pass": 358,
-      "deny": 69,
-      "unmatched": 116
+      "pass": 357,
+      "deny": 70,
+      "unmatched": 118
     },
     "social": {
-      "pass": 117,
+      "pass": 118,
       "unmatched": 78,
       "deny": 20
     },
@@ -102,9 +103,9 @@
       "deny": 18
     },
     "economy": {
-      "pass": 161,
-      "unmatched": 228,
-      "deny": 22
+      "pass": 160,
+      "unmatched": 229,
+      "deny": 21
     }
   },
   "deny_impact": [
@@ -172,8 +173,8 @@
       "signal_id": "econ-финансовый-россия-9284",
       "title": "Финансовый рынок — Россия",
       "domain": "economy",
-      "severity": 65,
-      "pressure": 44,
+      "severity": 66,
+      "pressure": 49,
       "first_seen": "2026-12-16",
       "evidence_count": 1,
       "evidence_classes": {
@@ -859,6 +860,21 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
+      "signal_id": "clim-шторм-канада-9d22",
+      "title": "Шторм — Канада",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 25,
+      "first_seen": "2026-12-10",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "STATE_CONFIRMATION": 1
+      },
+      "status": "fading",
+      "causal_links": 1,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
       "signal_id": "clim-климатичес-иркутска-9160",
       "title": "Климатический сигнал — Иркутская область",
       "domain": "climate",
@@ -992,21 +1008,6 @@
       "status": "fading",
       "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-наводнение-амурская-df7e",
-      "title": "Климатический сигнал — Амурская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-07-30",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 0,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
@@ -1040,16 +1041,16 @@
       "delta": null
     },
     {
-      "signal_id": "econ-macroэконо-европа-6663",
+      "signal_id": "econ-финансовый-россия-9284",
       "domain": "economy",
-      "legacy": 52,
+      "legacy": 66,
       "shadow": null,
       "delta": null
     },
     {
-      "signal_id": "econ-финансовый-россия-9284",
+      "signal_id": "econ-macroэконо-европа-6663",
       "domain": "economy",
-      "legacy": 65,
+      "legacy": 52,
       "shadow": null,
       "delta": null
     },
@@ -1355,6 +1356,13 @@
       "delta": null
     },
     {
+      "signal_id": "clim-шторм-канада-9d22",
+      "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "clim-климатичес-филиппин-dd46",
       "domain": "climate",
       "legacy": 70,
@@ -1423,19 +1431,12 @@
       "legacy": 56,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "clim-наводнение-амурская-df7e",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
-    "31-50": 71,
-    "51-70": 78,
+    "31-50": 70,
+    "51-70": 79,
     "71-90": 2,
     "91-100": 0
   }
