@@ -1,19 +1,19 @@
 {
-  "generated": "2026-12-22T21:08:56Z",
+  "generated": "2026-12-22T21:27:47Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 927,
+    "PASS_FACT": 924,
+    "UNMATCHED": 570,
     "DENY_COMMENTARY": 135,
-    "UNMATCHED": 568,
     "DENY_BACKGROUND": 16,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1647,
-    "matched": 1079,
-    "unmatched": 568,
-    "coverage_pct": 65.5,
+    "processes_total": 1646,
+    "matched": 1076,
+    "unmatched": 570,
+    "coverage_pct": 65.4,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 85.9,
     "admission_deny_rate": 14.1,
@@ -24,46 +24,46 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 214,
-      "sample": 717,
-      "agreement_pct": 83.3,
-      "decision_agreement_pct": 84.5,
+      "processes": 215,
+      "sample": 712,
+      "agreement_pct": 83.1,
+      "decision_agreement_pct": 84.4,
       "critical_errors": 111,
       "truth_ratio_pct": 99.4,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 92,
         "BACKGROUND→COMMENTARY": 9,
-        "COMMENTARY→FACT_EVENT": 10,
         "BACKGROUND→FACT_EVENT": 8,
+        "COMMENTARY→FACT_EVENT": 10,
         "FACT_EVENT→BACKGROUND": 1
       }
     },
     "historical": {
-      "processes": 1647,
-      "sample": 2096,
-      "agreement_pct": 85.3,
+      "processes": 1646,
+      "sample": 2087,
+      "agreement_pct": 85.2,
       "decision_agreement_pct": 85.9,
-      "critical_errors": 296,
+      "critical_errors": 294,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 249,
-        "BACKGROUND→COMMENTARY": 13,
-        "COMMENTARY→FACT_EVENT": 22,
+        "FACT_EVENT→COMMENTARY": 247,
+        "BACKGROUND→COMMENTARY": 14,
         "BACKGROUND→FACT_EVENT": 21,
+        "COMMENTARY→FACT_EVENT": 22,
         "FACT_EVENT→BACKGROUND": 2,
         "FACT_EVENT→FEATURE": 1,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 578,
-      "agreement_pct": 82.7,
-      "decision_agreement_pct": 84.1,
-      "critical_errors": 92,
+      "sample": 583,
+      "agreement_pct": 82.3,
+      "decision_agreement_pct": 84.0,
+      "critical_errors": 93,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 63,
-        "BACKGROUND→FACT_EVENT": 15,
+        "FACT_EVENT→COMMENTARY": 62,
+        "BACKGROUND→FACT_EVENT": 17,
         "STATE_CONFIRMATION→FACT_EVENT": 2,
-        "BACKGROUND→COMMENTARY": 8,
+        "BACKGROUND→COMMENTARY": 10,
         "COMMENTARY→FACT_EVENT": 11,
         "FACT_EVENT→BACKGROUND": 1
       }
@@ -76,7 +76,7 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2096,
+    "evidence_sic": 2087,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
@@ -87,9 +87,9 @@
       "deny": 23
     },
     "climate": {
-      "pass": 359,
-      "deny": 70,
-      "unmatched": 115
+      "pass": 357,
+      "unmatched": 117,
+      "deny": 70
     },
     "social": {
       "pass": 118,
@@ -102,7 +102,7 @@
       "deny": 18
     },
     "economy": {
-      "pass": 161,
+      "pass": 160,
       "unmatched": 230,
       "deny": 21
     }
@@ -158,7 +158,7 @@
       "title": "Климатический сигнал — Китай",
       "domain": "climate",
       "severity": 70,
-      "pressure": 34,
+      "pressure": 38,
       "first_seen": "2026-07-19",
       "evidence_count": 1,
       "evidence_classes": {
@@ -383,7 +383,7 @@
       "title": "Климатический сигнал — Makkah region - Al Kamil : The entire governorate",
       "domain": "climate",
       "severity": 56,
-      "pressure": 45,
+      "pressure": 46,
       "first_seen": "2026-12-22",
       "evidence_count": 1,
       "evidence_classes": {
@@ -466,6 +466,21 @@
       },
       "status": "active",
       "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-климатичес-австрали-1fcc",
+      "title": "Климатический сигнал — Австралия",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 40,
+      "first_seen": "2026-10-28",
+      "evidence_count": 2,
+      "evidence_classes": {
+        "COMMENTARY": 2
+      },
+      "status": "active",
+      "causal_links": 1,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -799,21 +814,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "clim-климатичес-австрали-1fcc",
-      "title": "Климатический сигнал — Австралия",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-10-28",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 1,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-климатичес-хмао-5343",
       "title": "Климатический сигнал — ХМАО",
       "domain": "climate",
@@ -1033,16 +1033,16 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-глобальн-9a2a",
+      "signal_id": "clim-климатичес-саудовск-980a",
       "domain": "climate",
-      "legacy": 55,
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-саудовск-980a",
+      "signal_id": "clim-климатичес-глобальн-9a2a",
       "domain": "climate",
-      "legacy": 56,
+      "legacy": 55,
       "shadow": null,
       "delta": null
     },
@@ -1099,6 +1099,13 @@
       "signal_id": "tech-коммерческ-глобальн-12c5",
       "domain": "technology",
       "legacy": 58,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-климатичес-австрали-1fcc",
+      "domain": "climate",
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
@@ -1264,13 +1271,6 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-австрали-1fcc",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "clim-климатичес-хмао-5343",
       "domain": "climate",
       "legacy": 56,
@@ -1295,6 +1295,13 @@
       "signal_id": "clim-пожарнаяак-хабаровс-4756",
       "domain": "climate",
       "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-климатичес-китай-6396",
+      "domain": "climate",
+      "legacy": 70,
       "shadow": null,
       "delta": null
     },
@@ -1330,13 +1337,6 @@
       "signal_id": "soci-социальный-санктпет-7295",
       "domain": "social",
       "legacy": 50,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "clim-климатичес-китай-6396",
-      "domain": "climate",
-      "legacy": 70,
       "shadow": null,
       "delta": null
     },
