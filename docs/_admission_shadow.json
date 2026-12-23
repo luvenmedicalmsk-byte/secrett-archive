@@ -1,52 +1,52 @@
 {
-  "generated": "2026-12-23T13:27:15Z",
+  "generated": "2026-12-23T13:45:56Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 924,
-    "UNMATCHED": 572,
+    "PASS_FACT": 927,
+    "UNMATCHED": 573,
+    "DENY_BACKGROUND": 15,
     "DENY_COMMENTARY": 129,
-    "DENY_BACKGROUND": 16,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1642,
-    "matched": 1070,
-    "unmatched": 572,
+    "processes_total": 1645,
+    "matched": 1072,
+    "unmatched": 573,
     "coverage_pct": 65.2,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 86.4,
-    "admission_deny_rate": 13.6,
-    "processes_without_fact": 146,
+    "admission_pass_rate": 86.5,
+    "admission_deny_rate": 13.5,
+    "processes_without_fact": 145,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 221,
-      "sample": 732,
+      "processes": 222,
+      "sample": 731,
       "agreement_pct": 83.9,
       "decision_agreement_pct": 84.7,
       "critical_errors": 112,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 93,
+        "FACT_EVENT→COMMENTARY": 94,
         "COMMENTARY→FACT_EVENT": 7,
-        "BACKGROUND→FACT_EVENT": 11,
-        "FACT_EVENT→BACKGROUND": 1,
-        "BACKGROUND→COMMENTARY": 6
+        "BACKGROUND→COMMENTARY": 6,
+        "BACKGROUND→FACT_EVENT": 10,
+        "FACT_EVENT→BACKGROUND": 1
       }
     },
     "historical": {
-      "processes": 1642,
+      "processes": 1645,
       "sample": 2093,
       "agreement_pct": 85.5,
       "decision_agreement_pct": 86.0,
       "critical_errors": 293,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 246,
-        "BACKGROUND→FACT_EVENT": 25,
+        "FACT_EVENT→COMMENTARY": 247,
+        "BACKGROUND→FACT_EVENT": 24,
         "BACKGROUND→COMMENTARY": 11,
         "FACT_EVENT→BACKGROUND": 2,
         "COMMENTARY→FACT_EVENT": 18,
@@ -55,13 +55,13 @@
       }
     },
     "events_stream": {
-      "sample": 549,
-      "agreement_pct": 80.5,
-      "decision_agreement_pct": 82.0,
-      "critical_errors": 99,
+      "sample": 547,
+      "agreement_pct": 81.0,
+      "decision_agreement_pct": 82.4,
+      "critical_errors": 96,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 63,
-        "BACKGROUND→FACT_EVENT": 25,
+        "FACT_EVENT→COMMENTARY": 61,
+        "BACKGROUND→FACT_EVENT": 24,
         "STATE_CONFIRMATION→FACT_EVENT": 2,
         "BACKGROUND→COMMENTARY": 8,
         "COMMENTARY→FACT_EVENT": 8,
@@ -82,29 +82,29 @@
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 179,
-      "unmatched": 90,
+      "pass": 180,
+      "unmatched": 91,
       "deny": 22
     },
     "climate": {
-      "pass": 358,
+      "pass": 357,
       "unmatched": 118,
       "deny": 67
-    },
-    "social": {
-      "pass": 116,
-      "unmatched": 84,
-      "deny": 15
     },
     "technology": {
       "pass": 110,
       "unmatched": 56,
       "deny": 17
     },
+    "social": {
+      "pass": 117,
+      "unmatched": 84,
+      "deny": 15
+    },
     "economy": {
-      "pass": 161,
+      "pass": 163,
       "unmatched": 224,
-      "deny": 25
+      "deny": 24
     }
   },
   "deny_impact": [
@@ -154,6 +154,21 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
+      "signal_id": "econ-финансовый-россия-9284",
+      "title": "Финансовый рынок — Россия",
+      "domain": "economy",
+      "severity": 69,
+      "pressure": 55,
+      "first_seen": "2026-12-16",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 8,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
       "signal_id": "econ-рыноктруда-россия-ad91",
       "title": "Рынок труда — Россия",
       "domain": "economy",
@@ -166,21 +181,6 @@
       },
       "status": "active",
       "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "econ-финансовый-россия-9284",
-      "title": "Финансовый рынок — Россия",
-      "domain": "economy",
-      "severity": 65,
-      "pressure": 44,
-      "first_seen": "2026-12-16",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 8,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1012,6 +1012,13 @@
   "report_log": [],
   "severity_delta": [
     {
+      "signal_id": "econ-финансовый-россия-9284",
+      "domain": "economy",
+      "legacy": 69,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "clim-климатичес-краснояр-ba54",
       "domain": "climate",
       "legacy": 56,
@@ -1022,13 +1029,6 @@
       "signal_id": "clim-климатичес-атлантич-f8fb",
       "domain": "climate",
       "legacy": 70,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "econ-экономичес-сша-7b87",
-      "domain": "economy",
-      "legacy": 44,
       "shadow": null,
       "delta": null
     },
@@ -1050,13 +1050,6 @@
       "signal_id": "clim-климатичес-омскаяоб-9b6f",
       "domain": "climate",
       "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "econ-финансовый-россия-9284",
-      "domain": "economy",
-      "legacy": 65,
       "shadow": null,
       "delta": null
     },
@@ -1430,11 +1423,18 @@
       "legacy": 51,
       "shadow": null,
       "delta": null
+    },
+    {
+      "signal_id": "tech-технологич-великобр-9611",
+      "domain": "technology",
+      "legacy": 47,
+      "shadow": null,
+      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
-    "31-50": 67,
+    "31-50": 66,
     "51-70": 77,
     "71-90": 1,
     "91-100": 0
