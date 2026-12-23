@@ -1,19 +1,19 @@
 {
-  "generated": "2026-12-23T20:40:29Z",
+  "generated": "2026-12-23T20:55:56Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 923,
-    "UNMATCHED": 575,
+    "PASS_FACT": 925,
+    "UNMATCHED": 577,
     "DENY_COMMENTARY": 132,
     "DENY_BACKGROUND": 15,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1646,
-    "matched": 1071,
-    "unmatched": 575,
-    "coverage_pct": 65.1,
+    "processes_total": 1650,
+    "matched": 1073,
+    "unmatched": 577,
+    "coverage_pct": 65.0,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 86.2,
     "admission_deny_rate": 13.8,
@@ -24,47 +24,48 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 231,
-      "sample": 717,
-      "agreement_pct": 83.4,
-      "decision_agreement_pct": 84.2,
-      "critical_errors": 113,
-      "truth_ratio_pct": 99.4,
+      "processes": 230,
+      "sample": 732,
+      "agreement_pct": 83.7,
+      "decision_agreement_pct": 84.4,
+      "critical_errors": 114,
+      "truth_ratio_pct": 99.5,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 97,
+        "BACKGROUND→FACT_EVENT": 10,
         "COMMENTARY→FACT_EVENT": 6,
-        "BACKGROUND→COMMENTARY": 6,
-        "BACKGROUND→FACT_EVENT": 9,
-        "FACT_EVENT→BACKGROUND": 1
+        "FACT_EVENT→BACKGROUND": 1,
+        "BACKGROUND→COMMENTARY": 5
       }
     },
     "historical": {
-      "processes": 1646,
-      "sample": 2074,
+      "processes": 1650,
+      "sample": 2101,
       "agreement_pct": 85.4,
       "decision_agreement_pct": 85.9,
-      "critical_errors": 292,
+      "critical_errors": 296,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 249,
-        "BACKGROUND→FACT_EVENT": 23,
-        "BACKGROUND→COMMENTARY": 10,
+        "FACT_EVENT→COMMENTARY": 250,
+        "BACKGROUND→FACT_EVENT": 25,
+        "BACKGROUND→COMMENTARY": 11,
+        "FACT_EVENT→BACKGROUND": 2,
         "COMMENTARY→FACT_EVENT": 17,
-        "FACT_EVENT→BACKGROUND": 1,
         "FACT_EVENT→FEATURE": 1,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 539,
-      "agreement_pct": 82.6,
-      "decision_agreement_pct": 84.0,
-      "critical_errors": 86,
+      "sample": 559,
+      "agreement_pct": 81.6,
+      "decision_agreement_pct": 83.0,
+      "critical_errors": 95,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 61,
-        "BACKGROUND→FACT_EVENT": 15,
+        "FACT_EVENT→COMMENTARY": 66,
+        "BACKGROUND→FACT_EVENT": 19,
         "STATE_CONFIRMATION→FACT_EVENT": 2,
         "BACKGROUND→COMMENTARY": 8,
-        "COMMENTARY→FACT_EVENT": 8
+        "COMMENTARY→FACT_EVENT": 7,
+        "FACT_EVENT→BACKGROUND": 1
       }
     },
     "gate": {
@@ -75,34 +76,34 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2074,
+    "evidence_sic": 2101,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 178,
-      "unmatched": 92,
+      "pass": 181,
+      "unmatched": 91,
       "deny": 21
     },
     "climate": {
       "pass": 351,
       "deny": 72,
-      "unmatched": 123
+      "unmatched": 122
+    },
+    "technology": {
+      "pass": 111,
+      "unmatched": 56,
+      "deny": 16
     },
     "social": {
       "pass": 120,
-      "unmatched": 82,
+      "unmatched": 83,
       "deny": 15
     },
-    "technology": {
-      "pass": 113,
-      "unmatched": 54,
-      "deny": 16
-    },
     "economy": {
-      "pass": 161,
-      "unmatched": 224,
+      "pass": 162,
+      "unmatched": 225,
       "deny": 24
     }
   },
@@ -183,21 +184,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "econ-финансовый-россия-9284",
-      "title": "Финансовый рынок — Россия",
-      "domain": "economy",
-      "severity": 69,
-      "pressure": 53,
-      "first_seen": "2026-12-16",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "BACKGROUND": 1
-      },
-      "status": "active",
-      "causal_links": 8,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "econ-рыноктруда-россия-ad91",
       "title": "Рынок труда — Россия",
       "domain": "economy",
@@ -210,6 +196,21 @@
       },
       "status": "active",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-финансовый-россия-9284",
+      "title": "Финансовый рынок — Россия",
+      "domain": "economy",
+      "severity": 65,
+      "pressure": 44,
+      "first_seen": "2026-12-16",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 8,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -318,21 +319,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "clim-климатичес-омскаяоб-9b6f",
-      "title": "Климатический сигнал — Омская область",
-      "domain": "climate",
-      "severity": 59,
-      "pressure": 45,
-      "first_seen": "2026-07-05",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "econ-финансовый-ближнийв-f5f0",
       "title": "Финансовый рынок — Ближний Восток",
       "domain": "economy",
@@ -375,6 +361,21 @@
       },
       "status": "dormant",
       "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-климатичес-омскаяоб-9b6f",
+      "title": "Климатический сигнал — Омская область",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 44,
+      "first_seen": "2026-07-05",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "fading",
+      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1025,13 +1026,6 @@
       "delta": null
     },
     {
-      "signal_id": "econ-финансовый-россия-9284",
-      "domain": "economy",
-      "legacy": 69,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "econ-рыноктруда-россия-ad91",
       "domain": "economy",
       "legacy": 65,
@@ -1046,9 +1040,16 @@
       "delta": null
     },
     {
+      "signal_id": "econ-финансовый-россия-9284",
+      "domain": "economy",
+      "legacy": 65,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "clim-климатичес-омскаяоб-9b6f",
       "domain": "climate",
-      "legacy": 59,
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
