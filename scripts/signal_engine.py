@@ -5771,6 +5771,68 @@ def _process_audit_2711(evolved, events):
     print('  [PROCESS_AUDIT_2711] %s' % st, file=sys.stderr)
     return st
 
+# FADE_SHADOW_2412 (24.12.2026, решение Мии «Давай делай»): только тень, production не меняется. Откат: False.
+# C: дата жизни процесса = дата последнего свидетельства; процесс без свидетельств дату не продлевает
+#    (сейчас last_seen обновляется каждым прогоном, и пустой процесс считается живым).
+#    Статус в тени - по действующим порогам затухания (48 ч / 7 сут / 30 сут), не мягче production.
+# A: процесс, который в тени не active, не может быть в фазе escalating/emerging/active.
+# Пишет только поле fade_shadow_2412 у процессов и сводку fade_shadow_2412_summary в signals.json (приватный файл).
+FADE_SHADOW_2412 = True
+_FS_RANK = {'active': 0, 'fading': 1, 'dormant': 2, 'archived': 3}
+
+def _fade_shadow_2412(evolved, previous, now):
+    prev = {s.get('signal_id'): s for s in (previous or []) if isinstance(s, dict)}
+    st = {'checked': 0, 'init_empty': 0, 'status_prod': {}, 'status_shadow': {}, 'transitions': {},
+          'contradictions_prod': 0, 'contradictions_shadow': 0, 'false_decay': 0, 'false_decay_list': [],
+          'prod_active_shadow_not': [], 'empty_with_pressure50': [], 'critical_prod': [], 'critical_shadow': []}
+    for p in evolved:
+        if not isinstance(p, dict) or p.get('is_macro'): continue
+        ps = p.get('status')
+        if ps not in ('active', 'fading'): continue
+        st['checked'] += 1
+        ev = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
+        dates = sorted(str(x.get('date') or '')[:10] for x in ev if str(x.get('date') or '')[:4].isdigit())
+        old = (prev.get(p.get('signal_id')) or {}).get('fade_shadow_2412') or {}
+        init = False
+        if dates:
+            ls = min(dates[-1] + 'T23:59:59Z', now)
+        elif old.get('ls'):
+            ls = old['ls']
+        else:
+            ls = now; init = True; st['init_empty'] += 1
+        hi = _hours(ls, now)
+        ds = 'archived' if hi >= 720 else 'dormant' if hi >= 168 else 'fading' if hi >= 48 else 'active'
+        ss = ds if _FS_RANK[ds] > _FS_RANK.get(ps, 0) else ps
+        ph = p.get('phase'); stg = p.get('lifecycle_stage')
+        sph, sstg = ph, stg
+        if ss != 'active' and ph in ('escalating', 'emerging', 'active'):
+            vc = str((p.get('velocity') or {}).get('category') or '') if isinstance(p.get('velocity'), dict) else ''
+            sph = 'de-escalating' if ('сниж' in vc or 'затух' in vc or 'падает' in vc) else 'stabilizing'
+        if ss != 'active' and stg in ('Развитие', 'Обнаружение', 'Пик'):
+            sstg = 'Ослабление'
+        pr = p.get('pressure') or 0
+        spr = pr
+        if _FS_RANK[ds] > _FS_RANK.get(ps, 0):
+            spr = int(round(pr * (0.82 if ds == 'fading' else 0.6)))
+        p['fade_shadow_2412'] = {'ls': ls, 'hours_idle': round(hi, 1), 'status': ss, 'phase': sph,
+                                 'lifecycle_stage': sstg, 'pressure': spr, 'init_empty': init}
+        st['status_prod'][ps] = st['status_prod'].get(ps, 0) + 1
+        st['status_shadow'][ss] = st['status_shadow'].get(ss, 0) + 1
+        k = '%s>%s' % (ps, ss); st['transitions'][k] = st['transitions'].get(k, 0) + 1
+        if ps != 'active' and ph in ('escalating', 'emerging'): st['contradictions_prod'] += 1
+        if ss != 'active' and sph in ('escalating', 'emerging'): st['contradictions_shadow'] += 1
+        t = str(p.get('title') or '')[:80]
+        if ps == 'active' and ss != 'active':
+            st['prod_active_shadow_not'].append([t, ss, round(hi, 1), len(ev)])
+            if dates and _hours(dates[-1] + 'T00:00:00Z', now) < 48:
+                st['false_decay'] += 1; st['false_decay_list'].append(t)
+        if not ev and pr >= 50: st['empty_with_pressure50'].append([t, pr, spr, ss])
+        if pr >= 90: st['critical_prod'].append(t)
+        if spr >= 90: st['critical_shadow'].append(t)
+    for k in ('prod_active_shadow_not', 'empty_with_pressure50', 'false_decay_list'):
+        st[k] = st[k][:60]
+    return st
+
 def write_signals_json(events, path):
     import os
     now=_now_iso()
@@ -6084,8 +6146,17 @@ def write_signals_json(events, path):
         _process_audit_1612(evolved, events)
     except Exception as _pae5:
         print(f'  [PROCESS_AUDIT_1612] skip: {_pae5}', file=sys.stderr)
+    _fs_stats = None
+    if FADE_SHADOW_2412:
+        try:
+            _fs_stats = _fade_shadow_2412(evolved, previous, now)
+            print('  [FADE_SHADOW_2412] %s' % json.dumps({k: v for k, v in _fs_stats.items() if not isinstance(v, list)}, ensure_ascii=False)[:400], file=sys.stderr)
+        except Exception as _fse:
+            print(f'  [FADE_SHADOW_2412] skip: {_fse}', file=sys.stderr)
     out={'updated':now,'count':len(evolved),'schema':'process-signal-v1.6',
          'global_health':global_health,'patterns_detected':patterns,'report':report,'signals':evolved}
+    if _fs_stats is not None:
+        out['fade_shadow_2412_summary'] = _fs_stats   # FADE_SHADOW_2412: только тень
     if _ss_stats is not None:
         out['state_shadow_summary'] = _ss_stats   # этап C: сводка прогона хранится в истории signals.json
     if TOMBSTONE_CONSERVATION:
