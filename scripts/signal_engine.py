@@ -5778,10 +5778,21 @@ def _process_audit_2711(evolved, events):
 # A: процесс, который в тени не active, не может быть в фазе escalating/emerging/active.
 # Пишет только поле fade_shadow_2412 у процессов и сводку fade_shadow_2412_summary в signals.json (приватный файл).
 FADE_SHADOW_2412 = True
+# скрытия «шум / штатное / неподтверждённое» живость не продлевают; скрытия по порогу, контексту, склейке - продлевают
+_FS_NOISE_HIDE = {'warn_kinds', 'hygiene', 'feed_fix_noise', 'manual_fix_1612', 'ioda_long_unconfirmed', 'unverified', 'feature_format', 'opinion_format', 'obs_mark'}
 _FS_RANK = {'active': 0, 'fading': 1, 'dormant': 2, 'archived': 3}
 
-def _fade_shadow_2412(evolved, previous, now):
+def _fade_shadow_2412(evolved, previous, now, events=None):
     prev = {s.get('signal_id'): s for s in (previous or []) if isinstance(s, dict)}
+    # 24.12 (проверка первого прогона): живость и по событиям, закреплённым за процессом (process_id),
+    # даже если они не вошли в свидетельства; скрытые как шум/дубль не считаются.
+    _evd = {}
+    for _e in events or []:
+        if not isinstance(_e, dict) or not _e.get('process_id'): continue
+        _hr = str(_e.get('hide_reason') or '')
+        if _hr in _FS_NOISE_HIDE or _hr.startswith('sh_') or str(_e.get('manual_fix_1612') or '').startswith('hide'): continue
+        _d = str(_e.get('date') or _e.get('timestamp') or _e.get('published') or '')[:10]
+        if _d[:4].isdigit() and _d > _evd.get(_e['process_id'], ''): _evd[_e['process_id']] = _d
     st = {'checked': 0, 'init_empty': 0, 'status_prod': {}, 'status_shadow': {}, 'transitions': {},
           'contradictions_prod': 0, 'contradictions_shadow': 0, 'false_decay': 0, 'false_decay_list': [],
           'prod_active_shadow_not': [], 'empty_with_pressure50': [], 'critical_prod': [], 'critical_shadow': []}
@@ -5792,6 +5803,9 @@ def _fade_shadow_2412(evolved, previous, now):
         st['checked'] += 1
         ev = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
         dates = sorted(str(x.get('date') or '')[:10] for x in ev if str(x.get('date') or '')[:4].isdigit())
+        _ed = _evd.get(p.get('signal_id'))
+        if _ed and (not dates or _ed > dates[-1]):
+            dates = dates + [_ed]; st['alive_by_events'] = st.get('alive_by_events', 0) + 1
         old = (prev.get(p.get('signal_id')) or {}).get('fade_shadow_2412') or {}
         init = False
         if dates:
@@ -5824,7 +5838,7 @@ def _fade_shadow_2412(evolved, previous, now):
         t = str(p.get('title') or '')[:80]
         if ps == 'active' and ss != 'active':
             st['prod_active_shadow_not'].append([t, ss, round(hi, 1), len(ev)])
-            if dates and _hours(dates[-1] + 'T00:00:00Z', now) < 48:
+            if dates and _hours(dates[-1] + 'T00:00:00Z', now) < 48:   # dates включает события процесса
                 st['false_decay'] += 1; st['false_decay_list'].append(t)
         if not ev and pr >= 50: st['empty_with_pressure50'].append([t, pr, spr, ss])
         if pr >= 90: st['critical_prod'].append(t)
@@ -6149,7 +6163,7 @@ def write_signals_json(events, path):
     _fs_stats = None
     if FADE_SHADOW_2412:
         try:
-            _fs_stats = _fade_shadow_2412(evolved, previous, now)
+            _fs_stats = _fade_shadow_2412(evolved, previous, now, events)
             print('  [FADE_SHADOW_2412] %s' % json.dumps({k: v for k, v in _fs_stats.items() if not isinstance(v, list)}, ensure_ascii=False)[:400], file=sys.stderr)
         except Exception as _fse:
             print(f'  [FADE_SHADOW_2412] skip: {_fse}', file=sys.stderr)
