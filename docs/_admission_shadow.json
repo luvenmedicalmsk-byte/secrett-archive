@@ -1,19 +1,19 @@
 {
-  "generated": "2026-12-24T20:06:39Z",
+  "generated": "2026-12-24T20:28:00Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 921,
+    "PASS_FACT": 924,
     "UNMATCHED": 589,
     "DENY_COMMENTARY": 127,
     "DENY_BACKGROUND": 12,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1650,
-    "matched": 1061,
+    "processes_total": 1653,
+    "matched": 1064,
     "unmatched": 589,
-    "coverage_pct": 64.3,
+    "coverage_pct": 64.4,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 86.8,
     "admission_deny_rate": 13.2,
@@ -25,25 +25,25 @@
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
       "processes": 219,
-      "sample": 743,
-      "agreement_pct": 83.3,
-      "decision_agreement_pct": 84.1,
+      "sample": 751,
+      "agreement_pct": 83.5,
+      "decision_agreement_pct": 84.3,
       "critical_errors": 118,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 99,
-        "FACT_EVENT→FEATURE": 2,
         "BACKGROUND→FACT_EVENT": 10,
+        "FACT_EVENT→FEATURE": 2,
         "FACT_EVENT→BACKGROUND": 1,
         "BACKGROUND→COMMENTARY": 6,
         "COMMENTARY→FACT_EVENT": 6
       }
     },
     "historical": {
-      "processes": 1650,
-      "sample": 2097,
-      "agreement_pct": 85.6,
-      "decision_agreement_pct": 86.0,
+      "processes": 1653,
+      "sample": 2109,
+      "agreement_pct": 85.7,
+      "decision_agreement_pct": 86.1,
       "critical_errors": 293,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 251,
@@ -56,12 +56,12 @@
       }
     },
     "events_stream": {
-      "sample": 564,
-      "agreement_pct": 82.6,
-      "decision_agreement_pct": 84.2,
-      "critical_errors": 89,
+      "sample": 568,
+      "agreement_pct": 82.4,
+      "decision_agreement_pct": 84.0,
+      "critical_errors": 91,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 67,
+        "FACT_EVENT→COMMENTARY": 69,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "BACKGROUND→FACT_EVENT": 12,
         "BACKGROUND→COMMENTARY": 8,
@@ -79,35 +79,35 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2097,
+    "evidence_sic": 2109,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 181,
-      "unmatched": 91,
+      "pass": 182,
+      "unmatched": 92,
       "deny": 21
     },
     "climate": {
-      "pass": 350,
-      "unmatched": 124,
+      "pass": 352,
+      "unmatched": 123,
       "deny": 68
     },
     "technology": {
-      "pass": 107,
-      "unmatched": 64,
+      "pass": 108,
+      "unmatched": 63,
       "deny": 16
+    },
+    "social": {
+      "pass": 121,
+      "unmatched": 81,
+      "deny": 15
     },
     "economy": {
       "pass": 161,
       "unmatched": 230,
       "deny": 20
-    },
-    "social": {
-      "pass": 122,
-      "unmatched": 80,
-      "deny": 15
     }
   },
   "deny_impact": [
@@ -191,7 +191,7 @@
       "title": "Финансовый рынок — Россия",
       "domain": "economy",
       "severity": 64,
-      "pressure": 44,
+      "pressure": 49,
       "first_seen": "2026-12-16",
       "evidence_count": 1,
       "evidence_classes": {
@@ -356,7 +356,7 @@
       "title": "Климатический сигнал — Сочи",
       "domain": "climate",
       "severity": 56,
-      "pressure": 43,
+      "pressure": 44,
       "first_seen": "2026-10-18",
       "evidence_count": 2,
       "evidence_classes": {
@@ -484,6 +484,21 @@
       },
       "status": "fading",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-шторм-запорожс-fa2b",
+      "title": "Климатический сигнал — Запорожская область",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 39,
+      "first_seen": "2026-10-15",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "fading",
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -877,21 +892,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "clim-шторм-запорожс-fa2b",
-      "title": "Климатический сигнал — Запорожская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 38,
-      "first_seen": "2026-10-15",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 0,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-климатичес-ньюфаунд-a5ff",
       "title": "Климатический сигнал — Ньюфаундленд",
       "domain": "climate",
@@ -1029,16 +1029,16 @@
       "delta": null
     },
     {
-      "signal_id": "econ-рыноктруда-россия-ad91",
+      "signal_id": "econ-финансовый-россия-9284",
       "domain": "economy",
-      "legacy": 65,
+      "legacy": 64,
       "shadow": null,
       "delta": null
     },
     {
-      "signal_id": "econ-финансовый-россия-9284",
+      "signal_id": "econ-рыноктруда-россия-ad91",
       "domain": "economy",
-      "legacy": 64,
+      "legacy": 65,
       "shadow": null,
       "delta": null
     },
@@ -1107,6 +1107,13 @@
     },
     {
       "signal_id": "clim-климатичес-ярославс-27e2",
+      "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-шторм-запорожс-fa2b",
       "domain": "climate",
       "legacy": 56,
       "shadow": null,
@@ -1289,13 +1296,6 @@
     },
     {
       "signal_id": "clim-климатичес-пермский-af55",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "clim-шторм-запорожс-fa2b",
       "domain": "climate",
       "legacy": 56,
       "shadow": null,
