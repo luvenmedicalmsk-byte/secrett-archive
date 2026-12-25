@@ -36824,6 +36824,13 @@ _DEC_SOFT = (
     (re.compile(r'(?<![а-яё])порнограф\w*(?![а-яё])', re.I), 'непристойные материалы'),
     (re.compile(r'(?<![а-яё])порно(?![а-яё])', re.I), 'контент для взрослых'),
 )
+# ADULT_BLOCK_2512 (25.12.2026, решение Мии «это должно быть в блоке или фильтрах»):
+# 18+ блокируется по тексту записи, без ручных правок. Откат: ADULT_BLOCK_2512 = False.
+ADULT_BLOCK_2512 = True
+_ADULT_RX = re.compile(
+    r'pornhub|onlyfans|only\s*fans|xvideos|xhamster|brazzers|youporn|redtube|chaturbate|stripchat|\baylo\b|'
+    r'(?<![а-яёa-z])porn\w*|(?<![а-яё])порн\w*|(?<![а-яё])эроти[кч]\w*|(?<![а-яё])(?:секс|сексом|секса|сексе|сексу)(?![а-яё])|'
+    r'(?<![а-яё])(?:интим-?услуг\w*|проститу\w*|вебкам\w*|стриптиз\w*)|(?:^|\s)18\+', re.I)
 _DEC_FLUFF = re.compile(r'[^.!?]*(?:фулл\s+не\s+дадим|не\s+спрашивайте|подписывайтесь|подпишись)[^.!?]*[.!?]?', re.I)
 
 
@@ -36867,6 +36874,12 @@ def _decency_filter(events):
         return 0
     n = 0
     for e in events:
+        # ADULT_BLOCK_2512: материалы 18+ (Pornhub и т. п.) снимаются с ленты и карты автоматически
+        if ADULT_BLOCK_2512 and _ADULT_RX.search(' '.join(str(e.get(k) or '') for k in ('title', 'summary', 'desc'))):
+            _hide_mark(e, 'adult_18')
+            e['map_visible'] = False
+            n += 1
+            continue
         hard_title = bool(_DEC_HARD.search(e.get('title') or ''))
         ch = False
         for k in ('title', 'summary', 'desc'):
