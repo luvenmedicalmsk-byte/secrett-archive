@@ -30752,6 +30752,11 @@ MANUAL_FIX_1612['e761dcdb1'] = {'hide': 'шум: заголовок без со�
 MANUAL_FIX_1612['e57031741'] = {'domain': 'technology', 'geo': ('US', 25.99, -97.15), 'severity': 40}
 MANUAL_FIX_1612['eacb5d8cb'] = {'hide': 'дубль: полёт Starship (оставлен e57031741)'}
 
+# === Лента: 25.12 срочно - 18+
+MANUAL_FIX_1612['ef0e3cb5b'] = {'hide': '18+'}
+MANUAL_FIX_1612['efbf139bd'] = {'hide': '18+'}
+MANUAL_FIX_1612['e38f44894'] = {'hide': '18+'}
+
 
 def _manual_fix_1612(events):
     cnt = {}
