@@ -1,54 +1,54 @@
 {
-  "generated": "2026-12-25T09:27:49Z",
+  "generated": "2026-12-25T09:47:31Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 924,
-    "UNMATCHED": 590,
+    "PASS_FACT": 922,
+    "UNMATCHED": 589,
     "DENY_COMMENTARY": 129,
-    "DENY_BACKGROUND": 9,
+    "DENY_BACKGROUND": 10,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1653,
-    "matched": 1063,
-    "unmatched": 590,
+    "processes_total": 1651,
+    "matched": 1062,
+    "unmatched": 589,
     "coverage_pct": 64.3,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 86.9,
-    "admission_deny_rate": 13.1,
-    "processes_without_fact": 139,
+    "admission_pass_rate": 86.8,
+    "admission_deny_rate": 13.2,
+    "processes_without_fact": 140,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 210,
-      "sample": 748,
-      "agreement_pct": 84.6,
-      "decision_agreement_pct": 84.8,
-      "critical_errors": 114,
+      "processes": 212,
+      "sample": 758,
+      "agreement_pct": 84.3,
+      "decision_agreement_pct": 84.7,
+      "critical_errors": 116,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 98,
+        "FACT_EVENT→COMMENTARY": 100,
         "COMMENTARY→FACT_EVENT": 7,
         "FACT_EVENT→FEATURE": 2,
         "BACKGROUND→FACT_EVENT": 6,
         "FACT_EVENT→BACKGROUND": 1,
-        "BACKGROUND→COMMENTARY": 1
+        "BACKGROUND→COMMENTARY": 3
       }
     },
     "historical": {
-      "processes": 1653,
-      "sample": 2117,
-      "agreement_pct": 86.5,
+      "processes": 1651,
+      "sample": 2124,
+      "agreement_pct": 86.4,
       "decision_agreement_pct": 86.7,
-      "critical_errors": 281,
+      "critical_errors": 282,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 242,
+        "FACT_EVENT→COMMENTARY": 243,
         "BACKGROUND→FACT_EVENT": 16,
-        "BACKGROUND→COMMENTARY": 4,
+        "BACKGROUND→COMMENTARY": 6,
         "COMMENTARY→FACT_EVENT": 18,
         "FACT_EVENT→FEATURE": 3,
         "FACT_EVENT→BACKGROUND": 1,
@@ -56,17 +56,19 @@
       }
     },
     "events_stream": {
-      "sample": 555,
-      "agreement_pct": 84.3,
-      "decision_agreement_pct": 85.4,
-      "critical_errors": 81,
+      "sample": 563,
+      "agreement_pct": 83.7,
+      "decision_agreement_pct": 85.1,
+      "critical_errors": 84,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 60,
+        "FACT_EVENT→COMMENTARY": 62,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "BACKGROUND→FACT_EVENT": 12,
-        "BACKGROUND→COMMENTARY": 6,
+        "BACKGROUND→COMMENTARY": 7,
         "COMMENTARY→FACT_EVENT": 7,
-        "FACT_EVENT→FEATURE": 1
+        "FACT_EVENT→BACKGROUND": 1,
+        "FACT_EVENT→FEATURE": 1,
+        "COMMENTARY→FEATURE": 1
       }
     },
     "gate": {
@@ -77,20 +79,20 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2117,
+    "evidence_sic": 2124,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 179,
+      "pass": 177,
       "unmatched": 96,
       "deny": 20
     },
     "climate": {
-      "pass": 359,
-      "unmatched": 120,
-      "deny": 69
+      "pass": 360,
+      "deny": 69,
+      "unmatched": 119
     },
     "technology": {
       "pass": 103,
@@ -98,9 +100,9 @@
       "deny": 15
     },
     "economy": {
-      "pass": 163,
+      "pass": 162,
       "unmatched": 229,
-      "deny": 20
+      "deny": 21
     },
     "social": {
       "pass": 120,
@@ -114,7 +116,7 @@
       "title": "Климатический сигнал — Китай",
       "domain": "climate",
       "severity": 77,
-      "pressure": 62,
+      "pressure": 66,
       "first_seen": "2026-07-19",
       "evidence_count": 3,
       "evidence_classes": {
@@ -197,6 +199,21 @@
       },
       "status": "active",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "econ-финансовый-россия-9284",
+      "title": "Финансовый рынок — Россия",
+      "domain": "economy",
+      "severity": 64,
+      "pressure": 46,
+      "first_seen": "2026-12-16",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 8,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -993,21 +1010,6 @@
       "status": "fading",
       "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-пожарнаяак-воронежс-7ff4",
-      "title": "Климатический сигнал — Воронежская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-11-11",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
@@ -1037,6 +1039,13 @@
       "signal_id": "econ-рыноктруда-россия-ad91",
       "domain": "economy",
       "legacy": 65,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-финансовый-россия-9284",
+      "domain": "economy",
+      "legacy": 64,
       "shadow": null,
       "delta": null
     },
@@ -1424,19 +1433,12 @@
       "legacy": 56,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "clim-климатичес-карелия-96f8",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
     "31-50": 62,
-    "51-70": 74,
+    "51-70": 75,
     "71-90": 2,
     "91-100": 0
   }
