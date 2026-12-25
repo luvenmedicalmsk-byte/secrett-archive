@@ -31024,6 +31024,11 @@ def _feed_fix_0112(events):
         if len(left) >= 3:
             for e in left:
                 _f12_mark(e, 'P1', 'visible'); _hide_mark(e, 'ioda_sync_cluster'); log('P1', e, why='синхронно в %d странах без подтверждения' % len(left))
+    # IODA_LIMIT_AFTER_CONFIRM_2512: лимит IODA - только среди сигналов, прошедших P1
+    if IODA_LIMIT_AFTER_CONFIRM_2512:
+        _io = sorted([e for e in vis() if e.get('source') == 'IODA'], key=lambda e: (-(e.get('severity') or 0), str(e.get('id'))))
+        for e in _io[FEED_IODA_MAX:]:
+            _hide_mark(e, 'hygiene', 'лимит IODA'); e['hygiene'] = 'лимит IODA'; log('IODA_LIMIT', e, why='лимит %d после проверки подтверждения' % FEED_IODA_MAX)
     if 'P8' in P:   # 01.12 (аудит 2): по всем событиям - контекстная лента открывается позже этого правила
         for e in evs:
             if e.get('domain') != 'technology':
@@ -37180,6 +37185,10 @@ def _untranslated_title(t):
     return share > 0.45 and bool(_WM_RU_RX.search(t))
 FEED_MAX_AGE = {'geopolitics': 4, 'economy': 7, 'climate': 7, 'social': 7, 'technology': 7}
 FEED_IODA_MAX = 5
+# IODA_LIMIT_AFTER_CONFIRM_2512 (25.12.2026, решение Мии): лимит 5 сигналов IODA применяется ПОСЛЕ правила P1
+# (скрытие длинных неподтверждённых падений и синхронных кластеров), а не до него: иначе лимит вытесняет
+# сигналы, которые P1 потом всё равно скрывает, и в ленте не остаётся ни одного. Откат: False.
+IODA_LIMIT_AFTER_CONFIRM_2512 = True
 # Аудит 13.10 (180 записей оперативной ленты):
 #  • объяснялки и вопросы («Сколько дождя может принести ураган?», «Почему военные
 #    расходы… не могут сдержать…»), история и дальние прогнозы («…взрыв в 1908 году»,
@@ -37563,8 +37572,9 @@ def _feed_hygiene(events):
     # IODA
     io_ = sorted([e for e in vis if e.get('source') == 'IODA' and e.get('feed_visible') is not False],
                  key=lambda e: (-(e.get('severity') or 0), str(e.get('id'))))
-    for e in io_[FEED_IODA_MAX:]:
-        hide(e, 'лимит IODA')
+    if not IODA_LIMIT_AFTER_CONFIRM_2512:   # 25.12: лимит переносится после проверки подтверждения (P1 в _feed_fix_0112)
+        for e in io_[FEED_IODA_MAX:]:
+            hide(e, 'лимит IODA')
     # обновления одной новости из одного источника
     vis = [e for e in vis if e.get('feed_visible') is not False]
     bysrc = {}
