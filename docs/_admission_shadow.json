@@ -1,65 +1,65 @@
 {
-  "generated": "2026-12-26T19:58:36Z",
+  "generated": "2026-12-26T20:14:22Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 894,
-    "UNMATCHED": 614,
+    "PASS_FACT": 900,
+    "UNMATCHED": 612,
     "DENY_BACKGROUND": 10,
-    "DENY_COMMENTARY": 131,
+    "DENY_COMMENTARY": 132,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1650,
-    "matched": 1036,
-    "unmatched": 614,
-    "coverage_pct": 62.8,
+    "processes_total": 1655,
+    "matched": 1043,
+    "unmatched": 612,
+    "coverage_pct": 63.0,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 86.3,
     "admission_deny_rate": 13.7,
-    "processes_without_fact": 142,
+    "processes_without_fact": 143,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 179,
-      "sample": 702,
-      "agreement_pct": 85.6,
-      "decision_agreement_pct": 85.9,
-      "critical_errors": 99,
+      "processes": 180,
+      "sample": 704,
+      "agreement_pct": 85.5,
+      "decision_agreement_pct": 85.8,
+      "critical_errors": 100,
       "truth_ratio_pct": 99.4,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 83,
+        "FACT_EVENT→COMMENTARY": 85,
         "COMMENTARY→FACT_EVENT": 6,
-        "BACKGROUND→FACT_EVENT": 9,
+        "BACKGROUND→FACT_EVENT": 8,
         "BACKGROUND→COMMENTARY": 2,
         "FACT_EVENT→BACKGROUND": 1
       }
     },
     "historical": {
-      "processes": 1650,
-      "sample": 2062,
+      "processes": 1655,
+      "sample": 2073,
       "agreement_pct": 87.1,
       "decision_agreement_pct": 87.3,
-      "critical_errors": 262,
+      "critical_errors": 263,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 227,
-        "BACKGROUND→COMMENTARY": 5,
+        "FACT_EVENT→COMMENTARY": 229,
         "COMMENTARY→FACT_EVENT": 17,
-        "BACKGROUND→FACT_EVENT": 16,
+        "BACKGROUND→COMMENTARY": 5,
+        "BACKGROUND→FACT_EVENT": 15,
         "FACT_EVENT→BACKGROUND": 1,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 564,
-      "agreement_pct": 86.3,
-      "decision_agreement_pct": 87.6,
-      "critical_errors": 70,
+      "sample": 562,
+      "agreement_pct": 86.1,
+      "decision_agreement_pct": 87.4,
+      "critical_errors": 71,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 56,
+        "FACT_EVENT→COMMENTARY": 57,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "BACKGROUND→FACT_EVENT": 7,
         "BACKGROUND→COMMENTARY": 6,
@@ -75,20 +75,15 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2062,
+    "evidence_sic": 2073,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 170,
+      "pass": 171,
       "unmatched": 101,
       "deny": 19
-    },
-    "climate": {
-      "pass": 347,
-      "unmatched": 124,
-      "deny": 76
     },
     "technology": {
       "pass": 110,
@@ -96,14 +91,19 @@
       "deny": 15
     },
     "social": {
-      "pass": 114,
-      "unmatched": 85,
+      "pass": 113,
+      "unmatched": 87,
       "deny": 13
     },
     "economy": {
       "pass": 153,
       "unmatched": 240,
       "deny": 19
+    },
+    "climate": {
+      "pass": 353,
+      "unmatched": 120,
+      "deny": 77
     }
   },
   "deny_impact": [
@@ -360,6 +360,21 @@
       },
       "status": "active",
       "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-климатичес-сибирь-019a",
+      "title": "Климатический сигнал — Забайкальский край",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 41,
+      "first_seen": "2026-12-24",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "fading",
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -991,21 +1006,6 @@
       "status": "fading",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-климатичес-пермский-af55",
-      "title": "Климатический сигнал — Пермский край",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-10-19",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
@@ -1060,13 +1060,6 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-казахста-0f6e",
-      "domain": "climate",
-      "legacy": 52,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "clim-пожарнаяак-сибирь-5e42",
       "domain": "climate",
       "legacy": 56,
@@ -1075,6 +1068,13 @@
     },
     {
       "signal_id": "clim-шторм-бурятия-97d2",
+      "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-климатичес-сибирь-019a",
       "domain": "climate",
       "legacy": 56,
       "shadow": null,
@@ -1347,6 +1347,13 @@
       "delta": null
     },
     {
+      "signal_id": "clim-климатичес-казахста-0f6e",
+      "domain": "climate",
+      "legacy": 49,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "soci-эпидемиоло-калининг-eb6a",
       "domain": "social",
       "legacy": 40,
@@ -1422,18 +1429,11 @@
       "legacy": 56,
       "shadow": null,
       "delta": null
-    },
-    {
-      "signal_id": "econ-экономичес-европа-cc63",
-      "domain": "economy",
-      "legacy": 42,
-      "shadow": null,
-      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
-    "31-50": 60,
+    "31-50": 61,
     "51-70": 78,
     "71-90": 3,
     "91-100": 0
