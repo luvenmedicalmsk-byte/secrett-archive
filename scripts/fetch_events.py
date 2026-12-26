@@ -36877,13 +36877,22 @@ _DEC_SOFT = (
     (re.compile(r'(?<![а-яё])порнограф\w*(?![а-яё])', re.I), 'непристойные материалы'),
     (re.compile(r'(?<![а-яё])порно(?![а-яё])', re.I), 'контент для взрослых'),
 )
-# ADULT_BLOCK_2512 (25.12.2026, решение Мии «это должно быть в блоке или фильтрах»):
+# ADULT_BLOCK_2512 (25.12.2026, решение Мии «это должно быть в блоке или фильтрах»; 26.12 расширен:
+# «вообще любые порносайты и всё, что с этим связано»):
 # 18+ блокируется по тексту записи, без ручных правок. Откат: ADULT_BLOCK_2512 = False.
 ADULT_BLOCK_2512 = True
 _ADULT_RX = re.compile(
-    r'pornhub|onlyfans|only\s*fans|xvideos|xhamster|brazzers|youporn|redtube|chaturbate|stripchat|\baylo\b|'
-    r'(?<![а-яёa-z])porn\w*|(?<![а-яё])порн\w*|(?<![а-яё])эроти[кч]\w*|(?<![а-яё])(?:секс|сексом|секса|сексе|сексу)(?![а-яё])|'
-    r'(?<![а-яё])(?:интим-?услуг\w*|проститу\w*|вебкам\w*|стриптиз\w*)|(?:^|\s)18\+', re.I)
+    r'pornhub|onlyfans|only\s*fans|fansly|xvideos|xnxx|xhamster|brazzers|youporn|redtube|tube8|spankbang|'
+    r'eporner|chaturbate|stripchat|bongacams|livejasmin|myfreecams|cam4|camsoda|manyvids|clips4sale|'
+    r'faphouse|bangbros|naughty\s*america|mindgeek|\baylo\b|\bxxx\b|\bnsfw\b|hentai|camgirl\w*|\bnudes?\b|'
+    r'\berotic\w*|adult\s+(?:content|site|film|movie|video|industry|entertainment|star)s?|sex\s*(?:tape|'
+    r'video|site|work\w*|industry|toy\w*|cam\w*|shop\w*)|strip\s*club\w*|escort\s+(?:service|agenc)\w*|'
+    r'(?<![а-яёa-z])porn\w*|(?<![а-яё])порн\w*|(?<![а-яё])эроти[кч]\w*|(?<![а-яё])(?:секс|сексом|секса|'
+    r'сексе|сексу)(?![а-яё])|(?<![а-яё])секс-\w+|(?<![а-яё])(?:интим-?услуг\w*|интимн\w+\s+(?:фото|видео|'
+    r'снимк\w*|контент\w*|услуг\w*)|проститу\w*|вебкам\w*|стриптиз\w*|бордел\w*|публичн\w+\s+дом\w*|'
+    r'эскорт-?услуг\w*|эскортниц\w*|секс-?работ\w*|контент\w*\s+для\s+взрослых|для\s+взрослых\s+контент\w*|'
+    r'сайт\w*\s+для\s+взрослых|индустри\w+\s+для\s+взрослых|откровенн\w+\s+(?:фото|видео|снимк\w*|'
+    r'контент\w*)|обнажённ\w+\s+(?:фото|снимк\w*)|хентай\w*|онлифанс\w*)|(?:^|\s)18\+', re.I)
 _DEC_FLUFF = re.compile(r'[^.!?]*(?:фулл\s+не\s+дадим|не\s+спрашивайте|подписывайтесь|подпишись)[^.!?]*[.!?]?', re.I)
 
 

@@ -5849,9 +5849,17 @@ def _fade_shadow_2412(evolved, previous, now, events=None):
 
 DECENCY_SIG_2612 = True
 _DECENCY_SIG_RX = re.compile(
-    r'pornhub|onlyfans|only\s*fans|xvideos|xhamster|brazzers|youporn|redtube|chaturbate|stripchat|\baylo\b|'
-    r'(?<![а-яёa-z])porn\w*|(?<![а-яё])порн\w*|(?<![а-яё])эроти[кч]\w*|(?<![а-яё])(?:секс|сексом|секса|сексе|сексу)(?![а-яё])|'
-    r'(?<![а-яё])(?:интим-?услуг\w*|проститу\w*|вебкам\w*|стриптиз\w*)|(?:^|\s)18\+|'
+    r'pornhub|onlyfans|only\s*fans|fansly|xvideos|xnxx|xhamster|brazzers|youporn|redtube|tube8|spankbang|'
+    r'eporner|chaturbate|stripchat|bongacams|livejasmin|myfreecams|cam4|camsoda|manyvids|clips4sale|'
+    r'faphouse|bangbros|naughty\s*america|mindgeek|\baylo\b|\bxxx\b|\bnsfw\b|hentai|camgirl\w*|\bnudes?\b|'
+    r'\berotic\w*|adult\s+(?:content|site|film|movie|video|industry|entertainment|star)s?|sex\s*(?:tape|'
+    r'video|site|work\w*|industry|toy\w*|cam\w*|shop\w*)|strip\s*club\w*|escort\s+(?:service|agenc)\w*|'
+    r'(?<![а-яёa-z])porn\w*|(?<![а-яё])порн\w*|(?<![а-яё])эроти[кч]\w*|(?<![а-яё])(?:секс|сексом|секса|'
+    r'сексе|сексу)(?![а-яё])|(?<![а-яё])секс-\w+|(?<![а-яё])(?:интим-?услуг\w*|интимн\w+\s+(?:фото|видео|'
+    r'снимк\w*|контент\w*|услуг\w*)|проститу\w*|вебкам\w*|стриптиз\w*|бордел\w*|публичн\w+\s+дом\w*|'
+    r'эскорт-?услуг\w*|эскортниц\w*|секс-?работ\w*|контент\w*\s+для\s+взрослых|для\s+взрослых\s+контент\w*|'
+    r'сайт\w*\s+для\s+взрослых|индустри\w+\s+для\s+взрослых|откровенн\w+\s+(?:фото|видео|снимк\w*|'
+    r'контент\w*)|обнажённ\w+\s+(?:фото|снимк\w*)|хентай\w*|онлифанс\w*)|(?:^|\s)18\+|'
     r'иностранн\w*\s+агент\w*|иноагент\w*|foreign\s+agent', re.I)
 
 
