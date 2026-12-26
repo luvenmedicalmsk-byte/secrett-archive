@@ -88,6 +88,38 @@ ALLOWED = set(FREE_FIELDS) | set(DERIVED_FIELDS)
 TOP_HEALTH = ("global_pressure", "pressure_change_pct", "pressure_change_24h_pct")
 
 
+# DECENCY_FREE_2612 (26.12.2026, решение Мии «убирай срочно»): материалы 18+ и маркировка
+# иностранного агента не попадают в свидетельства и хронику бесплатного слоя, даже если
+# процесс успел их привязать до фильтра ленты. Плюс события, снятые с ленты как 18+ или
+# ручной правкой. Откат: DECENCY_FREE_2612 = False.
+DECENCY_FREE_2612 = True
+import re as _re
+_BAN_RX = _re.compile(
+    r'pornhub|onlyfans|only\s*fans|xvideos|xhamster|brazzers|youporn|redtube|chaturbate|stripchat|\baylo\b|'
+    r'(?<![а-яёa-z])porn\w*|(?<![а-яё])порн\w*|(?<![а-яё])эроти[кч]\w*|(?<![а-яё])(?:секс|сексом|секса|сексе|сексу)(?![а-яё])|'
+    r'(?<![а-яё])(?:интим-?услуг\w*|проститу\w*|вебкам\w*|стриптиз\w*)|(?:^|\s)18\+|'
+    r'иностранн\w*\s+агент\w*|иноагент\w*|foreign\s+agent', _re.I)
+_BAN_HIDE_REASONS = ("adult_18", "manual_fix_1612", "feed_fix_noise")
+_BAN_TITLES = set()
+_BAN_STATS = {"evidence": 0, "timeline": 0}
+
+
+def _ban_load():
+    try:
+        with open("docs/events.json", encoding="utf-8") as f:
+            evs = json.load(f).get("events") or []
+        for e in evs:
+            if e.get("hide_reason") in _BAN_HIDE_REASONS and e.get("title"):
+                _BAN_TITLES.add(str(e["title"]).strip()[:120])
+    except Exception as ex:
+        print("  [free] DECENCY: docs/events.json не прочитан: %s" % ex, file=sys.stderr)
+
+
+def _banned(text):
+    t = str(text or "")
+    return bool(_BAN_RX.search(t)) or t.strip()[:120] in _BAN_TITLES
+
+
 def _pick(obj, fields):
     return {k: obj[k] for k in fields if k in obj}
 
@@ -107,8 +139,16 @@ def _free_process(s, free_ids):
     out = _pick(s, FREE_FIELDS)
     if isinstance(s.get("evidence"), list):
         out["evidence"] = [_pick(e, EVIDENCE_FIELDS) for e in s["evidence"] if isinstance(e, dict)]
+        if DECENCY_FREE_2612:
+            n0 = len(out["evidence"])
+            out["evidence"] = [e for e in out["evidence"] if not _banned(e.get("title"))]
+            _BAN_STATS["evidence"] += n0 - len(out["evidence"])
     if isinstance(s.get("timeline"), list):
         out["timeline"] = [_pick(t, TIMELINE_FIELDS) for t in s["timeline"] if isinstance(t, dict)]
+        if DECENCY_FREE_2612:
+            n0 = len(out["timeline"])
+            out["timeline"] = [t for t in out["timeline"] if not _banned(t.get("event"))]
+            _BAN_STATS["timeline"] += n0 - len(out["timeline"])
     if isinstance(s.get("explain"), dict):
         out["explain"] = _pick(s["explain"], EXPLAIN_FIELDS)
     inc = s.get("included_processes")
@@ -176,6 +216,8 @@ def main():
         print("  [free] %s не прочитан: %s, пропуск" % (SRC, e), file=sys.stderr)
         return 0
     sigs = full.get("signals") or []
+    if DECENCY_FREE_2612:
+        _ban_load()
     free_src = [s for s in sigs if isinstance(s, dict) and (s.get("access_tier") == "free" or _is_critical(s))]
     free_ids = {s.get("signal_id") for s in free_src}
     gh = full.get("global_health") or {}
@@ -192,6 +234,9 @@ def main():
     if bad:
         print("::error::[free] нарушение контракта, файл не записан: %s" % bad[:5], file=sys.stderr)
         return 1
+    if DECENCY_FREE_2612:
+        print("  [free] DECENCY_FREE_2612: убрано свидетельств %d, записей хроники %d"
+              % (_BAN_STATS["evidence"], _BAN_STATS["timeline"]), file=sys.stderr)
     tmp = OUT + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
@@ -210,6 +255,7 @@ def main():
         "fields_in_source": len({k for s in sigs if isinstance(s, dict) for k in s}),
         "fields_in_free_file": sorted({k for s in doc["signals"] for k in s}),
         "fields_removed_from_free_processes": [k for k in fields_src if k not in ALLOWED],
+        "decency_free_2612": dict(_BAN_STATS),
     }
     with open(REPORT, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)

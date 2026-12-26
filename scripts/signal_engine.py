@@ -5847,6 +5847,14 @@ def _fade_shadow_2412(evolved, previous, now, events=None):
         st[k] = st[k][:60]
     return st
 
+DECENCY_SIG_2612 = True
+_DECENCY_SIG_RX = re.compile(
+    r'pornhub|onlyfans|only\s*fans|xvideos|xhamster|brazzers|youporn|redtube|chaturbate|stripchat|\baylo\b|'
+    r'(?<![а-яёa-z])porn\w*|(?<![а-яё])порн\w*|(?<![а-яё])эроти[кч]\w*|(?<![а-яё])(?:секс|сексом|секса|сексе|сексу)(?![а-яё])|'
+    r'(?<![а-яё])(?:интим-?услуг\w*|проститу\w*|вебкам\w*|стриптиз\w*)|(?:^|\s)18\+|'
+    r'иностранн\w*\s+агент\w*|иноагент\w*|foreign\s+agent', re.I)
+
+
 def write_signals_json(events, path):
     import os
     now=_now_iso()
@@ -6178,6 +6186,29 @@ def write_signals_json(events, path):
         out['count_total']=len(evolved)+len(_TOMBSTONES)
         print('  [TOMBSTONE] active %d · надгробий %d · всего %d'
               % (len(evolved), len(_TOMBSTONES), out['count_total']), file=sys.stderr)
+    # DECENCY_SIG_2612 (26.12.2026, решение Мии): 18+ и маркировка иностранного агента
+    # не хранятся в свидетельствах и хронике процессов (и не уходят в платную карточку).
+    # Плюс события, снятые с ленты как 18+ или ручной правкой. Откат: DECENCY_SIG_2612 = False.
+    if DECENCY_SIG_2612:
+        try:
+            _ban_t = {str(e.get('title')).strip()[:120] for e in (events or [])
+                      if e.get('hide_reason') in ('adult_18', 'manual_fix_1612', 'feed_fix_noise') and e.get('title')}
+            def _ban(x):
+                x = str(x or '')
+                return bool(_DECENCY_SIG_RX.search(x)) or x.strip()[:120] in _ban_t
+            _nb = {'evidence': 0, 'timeline': 0}
+            for _s in out.get('signals') or []:
+                for _k, _f in (('evidence', 'title'), ('unique_events', 'title'), ('timeline', 'event'), ('timeline_recent', 'event')):
+                    _L = _s.get(_k)
+                    if isinstance(_L, list):
+                        _keep = [x for x in _L if not (isinstance(x, dict) and _ban(x.get(_f)))]
+                        if len(_keep) != len(_L):
+                            _nb['evidence' if _k in ('evidence', 'unique_events') else 'timeline'] += len(_L) - len(_keep)
+                            _s[_k] = _keep
+            out['decency_sig_2612'] = _nb
+            print('  [DECENCY_SIG_2612] %s' % _nb, file=sys.stderr)
+        except Exception as _ex:
+            print('  [DECENCY_SIG_2612] ошибка: %s' % _ex, file=sys.stderr)
     os.makedirs(os.path.dirname(path),exist_ok=True)
     # SIGNALS_COMPACT 23.09.2026. Файл отдаётся коду, а не человеку: отступы
     # занимали 31 МБ из 100 МБ и приближали его к лимиту GitHub. Читаемость
