@@ -1,19 +1,19 @@
 {
-  "generated": "2026-12-27T03:10:11Z",
+  "generated": "2026-12-27T03:25:46Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 888,
-    "UNMATCHED": 619,
+    "PASS_FACT": 887,
+    "UNMATCHED": 616,
     "DENY_COMMENTARY": 132,
     "DENY_BACKGROUND": 11,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1651,
-    "matched": 1032,
-    "unmatched": 619,
-    "coverage_pct": 62.5,
+    "processes_total": 1647,
+    "matched": 1031,
+    "unmatched": 616,
+    "coverage_pct": 62.6,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 86.0,
     "admission_deny_rate": 14.0,
@@ -24,9 +24,9 @@
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 174,
-      "sample": 664,
-      "agreement_pct": 85.5,
+      "processes": 173,
+      "sample": 665,
+      "agreement_pct": 85.6,
       "decision_agreement_pct": 86.0,
       "critical_errors": 93,
       "truth_ratio_pct": 99.4,
@@ -39,27 +39,27 @@
       }
     },
     "historical": {
-      "processes": 1651,
-      "sample": 2024,
-      "agreement_pct": 87.1,
-      "decision_agreement_pct": 87.3,
-      "critical_errors": 257,
+      "processes": 1647,
+      "sample": 1980,
+      "agreement_pct": 86.9,
+      "decision_agreement_pct": 87.2,
+      "critical_errors": 254,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 222,
+        "FACT_EVENT→COMMENTARY": 221,
         "BACKGROUND→FACT_EVENT": 17,
-        "COMMENTARY→FACT_EVENT": 16,
+        "COMMENTARY→FACT_EVENT": 14,
         "BACKGROUND→COMMENTARY": 5,
         "FACT_EVENT→BACKGROUND": 1,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 502,
+      "sample": 510,
       "agreement_pct": 86.5,
       "decision_agreement_pct": 87.8,
-      "critical_errors": 61,
+      "critical_errors": 62,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 47,
+        "FACT_EVENT→COMMENTARY": 48,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
         "BACKGROUND→FACT_EVENT": 10,
         "BACKGROUND→COMMENTARY": 6,
@@ -75,19 +75,24 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2024,
+    "evidence_sic": 1980,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 166,
+      "pass": 165,
       "unmatched": 105,
       "deny": 19
     },
+    "climate": {
+      "pass": 350,
+      "unmatched": 121,
+      "deny": 75
+    },
     "social": {
       "pass": 112,
-      "unmatched": 88,
+      "unmatched": 87,
       "deny": 13
     },
     "technology": {
@@ -95,15 +100,10 @@
       "unmatched": 66,
       "deny": 15
     },
-    "climate": {
-      "pass": 350,
-      "unmatched": 121,
-      "deny": 75
-    },
     "economy": {
       "pass": 151,
       "deny": 22,
-      "unmatched": 239
+      "unmatched": 237
     }
   },
   "deny_impact": [
@@ -318,6 +318,21 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
+      "signal_id": "econ-топливныйр-глобальн-27f0",
+      "title": "Топливный рынок — Казахстан",
+      "domain": "economy",
+      "severity": 58,
+      "pressure": 41,
+      "first_seen": "2026-06-24",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 4,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
       "signal_id": "soci-протестыиб-европа-7fee",
       "title": "Протесты и беспорядки — Европа",
       "domain": "social",
@@ -337,7 +352,7 @@
       "title": "Климатический сигнал — Саудовская Аравия",
       "domain": "climate",
       "severity": 56,
-      "pressure": 45,
+      "pressure": 47,
       "first_seen": "2026-12-05",
       "evidence_count": 1,
       "evidence_classes": {
@@ -374,7 +389,7 @@
         "COMMENTARY": 1
       },
       "status": "fading",
-      "causal_links": 1,
+      "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -991,21 +1006,6 @@
       "status": "fading",
       "causal_links": 2,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-климатичес-адыгея-b380",
-      "title": "Климатический сигнал — Адыгея",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-11-04",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
@@ -1039,9 +1039,9 @@
       "delta": null
     },
     {
-      "signal_id": "econ-топливныйр-глобальн-27f0",
-      "domain": "economy",
-      "legacy": 48,
+      "signal_id": "clim-тепловаяво-madinahr-484f",
+      "domain": "climate",
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
@@ -1063,13 +1063,6 @@
       "signal_id": "clim-климатичес-филиппин-dd46",
       "domain": "climate",
       "legacy": 70,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "clim-тепловаяво-madinahr-484f",
-      "domain": "climate",
-      "legacy": 56,
       "shadow": null,
       "delta": null
     },
@@ -1105,6 +1098,13 @@
       "signal_id": "clim-климатичес-северный-52c4",
       "domain": "climate",
       "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "econ-топливныйр-глобальн-27f0",
+      "domain": "economy",
+      "legacy": 58,
       "shadow": null,
       "delta": null
     },
@@ -1433,8 +1433,8 @@
   ],
   "deny_by_severity": {
     "0-30": 1,
-    "31-50": 61,
-    "51-70": 81,
+    "31-50": 60,
+    "51-70": 82,
     "71-90": 1,
     "91-100": 0
   }
