@@ -5819,7 +5819,7 @@ def _fade_shadow_2412(evolved, previous, now, events=None):
         ss = ds if _FS_RANK[ds] > _FS_RANK.get(ps, 0) else ps
         ph = p.get('phase'); stg = p.get('lifecycle_stage')
         sph, sstg = ph, stg
-        if ss != 'active' and ph in ('escalating', 'emerging', 'active'):
+        if ss != 'active' and ph in ('escalating', 'emerging', 'active', 'growing'):
             vc = str((p.get('velocity') or {}).get('category') or '') if isinstance(p.get('velocity'), dict) else ''
             sph = 'de-escalating' if ('сниж' in vc or 'затух' in vc or 'падает' in vc) else 'stabilizing'
         if ss != 'active' and stg in ('Развитие', 'Обнаружение', 'Пик'):
@@ -5829,7 +5829,7 @@ def _fade_shadow_2412(evolved, previous, now, events=None):
         if _FS_RANK[ds] > _FS_RANK.get(ps, 0):
             spr = int(round(pr * (0.82 if ds == 'fading' else 0.6)))
         p['fade_shadow_2412'] = {'ls': ls, 'hours_idle': round(hi, 1), 'status': ss, 'phase': sph,
-                                 'lifecycle_stage': sstg, 'pressure': spr, 'init_empty': init}
+                                 'lifecycle_stage': sstg, 'pressure': spr, 'init_empty': init, 'at': now}
         st['status_prod'][ps] = st['status_prod'].get(ps, 0) + 1
         st['status_shadow'][ss] = st['status_shadow'].get(ss, 0) + 1
         k = '%s>%s' % (ps, ss); st['transitions'][k] = st['transitions'].get(k, 0) + 1
@@ -5844,6 +5844,83 @@ def _fade_shadow_2412(evolved, previous, now, events=None):
         if pr >= 90: st['critical_prod'].append(t)
         if spr >= 90: st['critical_shadow'].append(t)
     for k in ('prod_active_shadow_not', 'empty_with_pressure50', 'false_decay_list'):
+        st[k] = st[k][:60]
+    return st
+
+# FADE_PROD_2712 (27.12.2026, решение Мии «Давай делай» по аудиту процессов 27.12):
+# статус, фаза, этап, давление и дата жизни из тени FADE_SHADOW_2412 переносятся в production.
+# Тень 4 дня подряд: 0 противоречий статус/фаза, 0 ложного затухания. Тень только понижает статус.
+# Откат: FADE_PROD_2712 = False (тень продолжит считаться).
+FADE_PROD_2712 = True
+
+def _fade_prod_2712(evolved, now):
+    st = {'applied': 0, 'status_changed': 0, 'phase_changed': 0, 'last_seen_fixed': 0}
+    for p in evolved:
+        if not isinstance(p, dict) or p.get('is_macro'): continue
+        fs = p.get('fade_shadow_2412')
+        if not isinstance(fs, dict) or not fs.get('status'): continue
+        # только тень этого прогона и только для active/fading; повышать статус тень не может
+        if fs.get('at') != now or p.get('status') not in ('active', 'fading'): continue
+        if _FS_RANK.get(fs['status'], 0) < _FS_RANK.get(p.get('status'), 0): continue
+        st['applied'] += 1
+        if fs['status'] != p.get('status'):
+            st['status_changed'] += 1; p['fade_prod_2712_from'] = p.get('status'); p['status'] = fs['status']
+        if fs.get('phase') and fs['phase'] != p.get('phase'):
+            st['phase_changed'] += 1; p['phase'] = fs['phase']
+        if fs.get('lifecycle_stage'): p['lifecycle_stage'] = fs['lifecycle_stage']
+        if isinstance(fs.get('pressure'), (int, float)): p['pressure'] = fs['pressure']
+        if fs.get('ls') and not fs.get('init_empty') and fs['ls'] != p.get('last_seen'):
+            st['last_seen_fixed'] += 1; p['last_seen'] = fs['ls']
+    return st
+
+# PROC_SHADOW_2712 (27.12.2026, аудит процессов 27.12, решение Мии «Давай делай»): только тень.
+# Пишет поле proc_shadow_2712 у процессов и сводку proc_shadow_2712_summary (приватный файл). Production не меняется.
+#  B  старение: тяжесть по свидетельствам не старше 14 суток (макс. тяжесть свежих; нет свежих - 60 и ниже).
+#  D  фаза «снижается/стабилизируется»: тяжесть не выше макс. тяжести свидетельств за 48 ч (если их нет - за 14 суток).
+#  M  склейка дублей: одинаковые название + место среди active/fading -> в запись с большим числом свидетельств.
+#  R  возврат: «затухает» без причины, но свидетельство моложе 48 ч -> active.
+PROC_SHADOW_2712 = True
+
+def _proc_shadow_2712(evolved, now):
+    st = {'checked': 0, 'B_lowered': 0, 'D_capped': 0, 'M_merged': 0, 'R_reactivated': 0,
+          'B_list': [], 'D_list': [], 'M_list': [], 'R_list': []}
+    groups = {}
+    for p in evolved:
+        if not isinstance(p, dict) or p.get('is_macro'): continue
+        if p.get('status') not in ('active', 'fading'): continue
+        st['checked'] += 1
+        sev = p.get('severity') or 0
+        ev = [x for x in (p.get('evidence') or []) if isinstance(x, dict)]
+        def _fresh(h):
+            out = []
+            for x in ev:
+                d = str(x.get('date') or '')[:10]
+                if d[:4].isdigit() and _hours(d + 'T23:59:59Z', now) <= h:
+                    out.append(x.get('severity') or 0)
+            return out
+        f14, f48 = _fresh(336), _fresh(48)
+        sb = min(sev, max(f14)) if f14 else min(sev, 60)
+        sd = sev
+        if p.get('phase') in ('de-escalating', 'stabilizing'):
+            ref = f48 or f14
+            sd = min(sev, max(ref)) if ref else min(sev, 60)
+        rs = p.get('status')
+        fr = p.get('fade_reason_2911') or p.get('fade_reason_2811')
+        if rs == 'fading' and not fr and f48: rs = 'active'
+        t = str(p.get('title') or '')[:80]
+        p['proc_shadow_2712'] = {'sev_age': sb, 'sev_phase': sd, 'sev_both': min(sb, sd), 'status_r': rs,
+                                 'fresh14': len(f14), 'stale': len(ev) - len(f14)}
+        if sb < sev: st['B_lowered'] += 1; st['B_list'].append([t, sev, sb, len(ev) - len(f14), len(ev)])
+        if sd < sev: st['D_capped'] += 1; st['D_list'].append([t, p.get('phase'), sev, sd])
+        if rs != p.get('status'): st['R_reactivated'] += 1; st['R_list'].append([t, len(f48)])
+        groups.setdefault((p.get('title'), p.get('process_place')), []).append(p)
+    for k, v in groups.items():
+        if len(v) < 2: continue
+        v.sort(key=lambda x: -len(x.get('evidence') or []))
+        for x in v[1:]:
+            x['proc_shadow_2712']['merge_into'] = v[0].get('signal_id')
+            st['M_merged'] += 1; st['M_list'].append([str(k[0])[:60], str(k[1])[:30], x.get('status'), len(x.get('evidence') or [])])
+    for k in ('B_list', 'D_list', 'M_list', 'R_list'):
         st[k] = st[k][:60]
     return st
 
@@ -6183,10 +6260,28 @@ def write_signals_json(events, path):
             print('  [FADE_SHADOW_2412] %s' % json.dumps({k: v for k, v in _fs_stats.items() if not isinstance(v, list)}, ensure_ascii=False)[:400], file=sys.stderr)
         except Exception as _fse:
             print(f'  [FADE_SHADOW_2412] skip: {_fse}', file=sys.stderr)
+    _ps_stats = None
+    if PROC_SHADOW_2712:
+        try:
+            _ps_stats = _proc_shadow_2712(evolved, now)
+            print('  [PROC_SHADOW_2712] %s' % json.dumps({k: v for k, v in _ps_stats.items() if not isinstance(v, list)}, ensure_ascii=False), file=sys.stderr)
+        except Exception as _pse:
+            print(f'  [PROC_SHADOW_2712] skip: {_pse}', file=sys.stderr)
+    _fp_stats = None
+    if FADE_PROD_2712 and _fs_stats is not None:
+        try:
+            _fp_stats = _fade_prod_2712(evolved, now)
+            print('  [FADE_PROD_2712] %s' % json.dumps(_fp_stats, ensure_ascii=False), file=sys.stderr)
+        except Exception as _fpe:
+            print(f'  [FADE_PROD_2712] skip: {_fpe}', file=sys.stderr)
     out={'updated':now,'count':len(evolved),'schema':'process-signal-v1.6',
          'global_health':global_health,'patterns_detected':patterns,'report':report,'signals':evolved}
     if _fs_stats is not None:
         out['fade_shadow_2412_summary'] = _fs_stats   # FADE_SHADOW_2412: только тень
+    if _ps_stats is not None:
+        out['proc_shadow_2712_summary'] = _ps_stats   # PROC_SHADOW_2712: только тень
+    if _fp_stats is not None:
+        out['fade_prod_2712'] = _fp_stats
     if _ss_stats is not None:
         out['state_shadow_summary'] = _ss_stats   # этап C: сводка прогона хранится в истории signals.json
     if TOMBSTONE_CONSERVATION:
