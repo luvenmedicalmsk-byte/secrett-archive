@@ -18663,18 +18663,26 @@ def fetch_economy_rss():
 
     items = []
     seen_urls = set()
+    # ECO_SRC_FIX_2812 (Мия 28.12 «Починить мёртвые»): fetch_url кэширует ответ по адресу, включая отказ,
+    # поэтому запасные User-Agent раньше не опрашивались вовсе - работал только первый (поддельный Googlebot),
+    # на который IEA, EIA, OECD, UNCTAD, Mining.com отвечают 403. Теперь первым идёт браузерный заголовок,
+    # запасные опрашиваются напрямую, в обход кэша; таймаут 12 с (Коммерсантъ не успевал за 8 с).
     ua_list = [
-        {'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)'},
+        {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+         'Accept': 'application/rss+xml, application/xml;q=0.9, */*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9,ru;q=0.8'},
         {'User-Agent': 'feedparser/6.0'},
         {'User-Agent': 'ArchiveBot/2.0 (+https://secrett-archive.com)'},
     ]
+    _eco_src_fix = {}
 
     for url, src_name, domain in sources:
         if url in seen_urls: continue
-        data = None
-        for hdrs in ua_list:
-            data = fetch_url(url, headers=hdrs, timeout=8)
-            if data: break
+        data = fetch_url(url, headers=ua_list[0], timeout=12)
+        if not data and not is_blacklisted(url):
+            for hdrs in ua_list[1:]:
+                data = _fetch_url_raw(url, 12, hdrs, 0)
+                if data: break
+        _eco_src_fix[src_name] = 'ok' if data else 'нет'
         if not data: continue
         seen_urls.add(url)
         try:
@@ -18721,6 +18729,7 @@ def fetch_economy_rss():
             unique.append(it)
 
     print(f'  Экономические RSS: {len(unique)} событий', file=sys.stderr)
+    print('  [ECO_SRC_FIX_2812] ' + ', '.join('%s %s' % kv for kv in sorted(_eco_src_fix.items())), file=sys.stderr)
     return unique
 
 
@@ -22496,9 +22505,9 @@ def fetch_global_rss():
         {"url": "https://www.hrw.org/node/feed", "source": "Human Rights Watch", "bias": 9},
         {"url": "https://www.amnesty.org/en/feed/", "source": "Amnesty International", "bias": 9},
         # Экономика -- аналитические институты
-        {"url": "https://www.bis.org/press/rss.htm", "source": "BIS", "bias": 9, "domain": "economy"},
+        # ECO_SRC_FIX_2812: 404 в каждом прогоне, убран: {"url": "https://www.bis.org/press/rss.htm", "source": "BIS", "bias": 9, "domain": "economy"},
         {"url": "https://www.oecd.org/newsroom/rss.xml", "source": "OECD", "bias": 8, "domain": "economy"},
-        {"url": "https://www.project-syndicate.org/rss/economics", "source": "Project Syndicate Economics", "bias": 8, "domain": "economy"},
+        # ECO_SRC_FIX_2812: 404 в каждом прогоне, убран: {"url": "https://www.project-syndicate.org/rss/economics", "source": "Project Syndicate Economics", "bias": 8, "domain": "economy"},
         {"url": "https://feeds.a.dj.com/rss/RSSMarketsMain.xml", "source": "WSJ Markets", "bias": 8, "domain": "economy"},
         # Социум -- миграция, здоровье
         {"url": "https://www.iom.int/rss.xml", "source": "IOM Migration", "bias": 8, "domain": "social"},
