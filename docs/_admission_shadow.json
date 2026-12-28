@@ -1,19 +1,19 @@
 {
-  "generated": "2026-12-28T02:08:37Z",
+  "generated": "2026-12-28T02:39:42Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 874,
-    "UNMATCHED": 626,
-    "DENY_BACKGROUND": 11,
-    "DENY_COMMENTARY": 130,
+    "PASS_FACT": 871,
+    "UNMATCHED": 628,
+    "DENY_BACKGROUND": 10,
+    "DENY_COMMENTARY": 131,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1642,
-    "matched": 1016,
-    "unmatched": 626,
-    "coverage_pct": 61.9,
+    "processes_total": 1641,
+    "matched": 1013,
+    "unmatched": 628,
+    "coverage_pct": 61.7,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 86.0,
     "admission_deny_rate": 14.0,
@@ -25,7 +25,7 @@
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
       "processes": 154,
-      "sample": 615,
+      "sample": 616,
       "agreement_pct": 86.2,
       "decision_agreement_pct": 86.7,
       "critical_errors": 82,
@@ -39,32 +39,31 @@
       }
     },
     "historical": {
-      "processes": 1642,
-      "sample": 1933,
-      "agreement_pct": 86.7,
+      "processes": 1641,
+      "sample": 1930,
+      "agreement_pct": 86.6,
       "decision_agreement_pct": 86.8,
       "critical_errors": 255,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 221,
         "BACKGROUND→FACT_EVENT": 20,
+        "BACKGROUND→COMMENTARY": 4,
         "COMMENTARY→FACT_EVENT": 12,
-        "BACKGROUND→COMMENTARY": 3,
         "FACT_EVENT→BACKGROUND": 1,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 523,
-      "agreement_pct": 85.3,
-      "decision_agreement_pct": 87.4,
-      "critical_errors": 66,
+      "sample": 520,
+      "agreement_pct": 84.8,
+      "decision_agreement_pct": 86.9,
+      "critical_errors": 68,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 48,
+        "FACT_EVENT→COMMENTARY": 51,
         "STATE_CONFIRMATION→FACT_EVENT": 1,
-        "BACKGROUND→COMMENTARY": 10,
-        "BACKGROUND→FACT_EVENT": 14,
-        "COMMENTARY→FACT_EVENT": 3,
-        "COMMENTARY→FEATURE": 1
+        "BACKGROUND→COMMENTARY": 11,
+        "BACKGROUND→FACT_EVENT": 13,
+        "COMMENTARY→FACT_EVENT": 3
       }
     },
     "gate": {
@@ -75,19 +74,19 @@
     }
   },
   "class_source": {
-    "evidence_sic": 1933,
+    "evidence_sic": 1930,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 166,
+      "pass": 165,
       "unmatched": 107,
       "deny": 18
     },
     "climate": {
-      "pass": 345,
-      "unmatched": 116,
+      "pass": 344,
+      "unmatched": 117,
       "deny": 76
     },
     "social": {
@@ -101,8 +100,8 @@
       "deny": 14
     },
     "economy": {
-      "pass": 146,
-      "unmatched": 242,
+      "pass": 145,
+      "unmatched": 243,
       "deny": 21
     }
   },
@@ -314,6 +313,21 @@
         "COMMENTARY": 1
       },
       "status": "fading",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-климатичес-краснояр-ba54",
+      "title": "Климатический сигнал — Красноярский край",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 41,
+      "first_seen": "2026-09-15",
+      "evidence_count": 2,
+      "evidence_classes": {
+        "COMMENTARY": 2
+      },
+      "status": "active",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
@@ -991,21 +1005,6 @@
       "status": "fading",
       "causal_links": 1,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-пожарнаяак-башкорто-54ce",
-      "title": "Климатический сигнал — Башкортостан",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-08-26",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 2,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
@@ -1046,13 +1045,6 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-глобальн-8637",
-      "domain": "climate",
-      "legacy": 37,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "clim-климатичес-москва-0b1b",
       "domain": "climate",
       "legacy": 56,
@@ -1077,6 +1069,13 @@
       "signal_id": "clim-климатичес-филиппин-dd46",
       "domain": "climate",
       "legacy": 70,
+      "shadow": null,
+      "delta": null
+    },
+    {
+      "signal_id": "clim-климатичес-краснояр-ba54",
+      "domain": "climate",
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
@@ -1433,8 +1432,8 @@
   ],
   "deny_by_severity": {
     "0-30": 1,
-    "31-50": 62,
-    "51-70": 78,
+    "31-50": 61,
+    "51-70": 79,
     "71-90": 1,
     "91-100": 0
   }
