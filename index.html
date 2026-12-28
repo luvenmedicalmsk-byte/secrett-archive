@@ -392,6 +392,14 @@ html{scroll-padding-top:56px}
 @media (prefers-reduced-motion:reduce){.btn.glass::after{animation-duration:6s}}
 /* DEADLINE_3012 */
 .offer .cd2{font-family:'IBM Plex Mono',monospace;color:var(--red);font-size:22px}
+/* TIMER_A_2812 */
+.tmr{margin-top:22px;max-width:560px}
+.tmr-l{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--red);margin-bottom:8px}
+.tmr-g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tmr-g div{background:var(--ink);border-radius:12px;padding:12px 0 10px;text-align:center;color:#fff}
+.tmr-g div.s{background:var(--red)}
+.tmr-g b{display:block;font-family:'IBM Plex Mono',monospace;font-size:30px;line-height:1.1;font-weight:600}
+.tmr-g span{font-size:12px;color:#9AA9B5}.tmr-g div.s span{color:#F7C1C1}
 </style>
 </head>
 <body>
@@ -412,7 +420,9 @@ html{scroll-padding-top:56px}
 <div class="ht"><div class="n">2050+</div><div class="l">горизонт сценариев</div></div>
 <div class="ht wide"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-6"/></svg><span>Методология Atlas</span></div>
 </div>
-<div class="offer"><div class="of-c"><span class="mono small">До конца предложения</span><b class="cd2" data-cd2>--:--:--</b></div></div>
+<div class="tmr"><div class="tmr-l">До конца предложения</div><div class="tmr-g">
+<div><b data-cdd>00</b><span>дня</span></div><div><b data-cdh>00</b><span>часов</span></div><div><b data-cdm>00</b><span>минут</span></div><div class="s"><b data-cds>00</b><span>секунд</span></div>
+</div></div>
 <div class="btns"><a class="btn btn-blue cta-badge glass" href="#access"><span>Получить доступ -69%</span></a><a class="btn btn-ghost" href="https://telegram.me/anirisao">Оставить заявку</a><a class="btn btn-ghost" href="#energy">Узнать подробнее</a></div>
 </div>
 </div>
@@ -695,10 +705,11 @@ html{scroll-padding-top:56px}
 (function(){var END=new Date('2026-12-30T20:00:00+03:00').getTime();
 function f(n){return n<10?'0'+n:''+n}
 function t(){var d=END-Date.now(),els=document.querySelectorAll('[data-cd2]');
-if(d<=0){els.forEach(function(e){e.textContent='завершено'});return}
+if(d<=0){els.forEach(function(e){e.textContent='завершено'});['[data-cdd]','[data-cdh]','[data-cdm]','[data-cds]'].forEach(function(s){q(s,'00')});return}
 var dd=Math.floor(d/86400000),hh=Math.floor(d%86400000/3600000),m=Math.floor(d%3600000/60000),x=Math.floor(d%60000/1000);
 var s=(dd>0?dd+' д ':'')+f(hh)+':'+f(m)+':'+f(x);
-els.forEach(function(e){e.textContent=s});setTimeout(t,1000)}
+els.forEach(function(e){e.textContent=s});q('[data-cdd]',f(dd));q('[data-cdh]',f(hh));q('[data-cdm]',f(m));q('[data-cds]',f(x));setTimeout(t,1000)}
+function q(s,v){var e=document.querySelector(s);if(e)e.textContent=v}
 t()})();
 </script>
 </body>
