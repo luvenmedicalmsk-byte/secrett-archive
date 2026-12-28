@@ -30879,6 +30879,33 @@ MANUAL_FIX_1612['e4c339ea6'] = {'domain': 'social'}
 MANUAL_FIX_1612['ef9723981'] = {'geo': ('IR', 25.4, 57.4)}
 MANUAL_FIX_1612['e125b7302'] = {'severity': 82}
 
+# FEED_AUDIT_2812B (Мия 28.12 вечер «Да исправляй»): экономика - вернуть в ленту реальные сигналы
+MANUAL_FIX_1612['ed5ac2d71'] = {'feed': 'энергокризис: Кыргызстан регулирует потребление электроэнергии', 'severity': 55}
+MANUAL_FIX_1612['ebf0c962c'] = {'feed': 'финансы: сербский банк закрыл счета россиянам'}
+MANUAL_FIX_1612['e927470ad'] = {'feed': 'тарифы на электричество за защиту энергообъектов от БПЛА'}
+MANUAL_FIX_1612['e5fc94575'] = {'feed': 'цены на газ в Европе', 'severity': 45}
+MANUAL_FIX_1612['efaa8b825'] = {'feed': 'дефицит надёжности энергосистемы PJM', 'severity': 45}
+MANUAL_FIX_1612['eea47b424'] = {'feed': 'риск банкротства крупной розничной сети', 'severity': 45}
+MANUAL_FIX_1612['eb9734a1c'] = {'feed': 'техсбор: подорожание электроники в России', 'severity': 42}
+
+
+# ECO_SHADOW_2812 (только тень, ленту не меняет): a) событие скрыто порогом, но после пересчёта
+# тяжести прошло его; b) экономика из профильного источника (не Telegram) с тяжестью 32-34
+# скрыта порогом 35 - показали бы при нижней планке 35. Итог - в events.json: eco_shadow_2812.
+ECO_SHADOW_2812 = True
+def _eco_shadow_2812(events):
+    a = []; b = []
+    for e in events or []:
+        if e.get('feed_visible') is not False or e.get('hide_reason') != 'below_feed_threshold':
+            continue
+        bd = e.get('below_feed_diag') or {}
+        if bd.get('crossed_after_recompute') or bd.get('shadow_would_show'):
+            e['eco_shadow_2812'] = 'a'; a.append([e.get('id'), e.get('severity'), (e.get('title') or '')[:70]])
+        elif e.get('domain') == 'economy' and 32 <= (e.get('severity') or 0) <= 34 and not bd.get('tg') \
+                and not str(e.get('source') or '').startswith('Telegram'):
+            e['eco_shadow_2812'] = 'b'; b.append([e.get('id'), e.get('severity'), (e.get('title') or '')[:70]])
+    return {'a_crossed_after_recompute': len(a), 'b_economy_floor35': len(b), 'a_list': a[:30], 'b_list': b[:40]}
+
 def _manual_fix_1612(events):
     cnt = {}
     def inc(k):
@@ -39708,6 +39735,12 @@ def save_enriched(events, previous_snapshot=None):
                 _manual_fix_1612(enriched["events"])   # MANUAL_FIX_1612: повтор после финальной склейки - поздние шаги не отменяют решение Мии
             except Exception as _mf16b:
                 print('  manual_fix_1612 (final) ошибка:', _mf16b)
+            if ECO_SHADOW_2812:
+                try:
+                    enriched['eco_shadow_2812'] = _eco_shadow_2812(enriched["events"])
+                    print('  [ECO_SHADOW_2812] a=%d b=%d' % (enriched['eco_shadow_2812']['a_crossed_after_recompute'], enriched['eco_shadow_2812']['b_economy_floor35']))
+                except Exception as _es28:
+                    print('  eco_shadow_2812 ошибка:', _es28)
             try:
                 _noise_shadow_1812(enriched["events"])   # NOISE_SHADOW_1812 + NOISE_APPLY_1912: фильтр шума, скрывает при индексе ниже 70
             except Exception as _ns18:
