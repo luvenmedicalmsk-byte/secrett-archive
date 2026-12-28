@@ -5924,6 +5924,66 @@ def _proc_shadow_2712(evolved, now):
         st[k] = st[k][:60]
     return st
 
+# PROC_PROD_2812 (28.12.2026, аудит процессов 28.12, решение Мии «Да исправляй»):
+#  D  в работе: процесс в фазе «снижается/стабилизируется» не тяжелее свежих свидетельств (48 ч, иначе 14 суток).
+#  M  в работе: дубль (то же название + место среди active/fading) отдаёт свидетельства основной записи и уходит в dormant.
+#  JP названия мест японскими иероглифами -> по-русски.
+# B и R остаются в тени (PROC_SHADOW_2712). Откат: PROC_PROD_2812 = False.
+PROC_PROD_2812 = True
+_JP_PLACE_2812 = {'石川県': 'Исикава, Япония', '根室地方': 'Немуро, Япония', '沖縄本島地方': 'Окинава, Япония',
+                  '北海道': 'Хоккайдо, Япония', '東京都': 'Токио, Япония', '大阪府': 'Осака, Япония'}
+_CJK_RX_2812 = re.compile(r'[\u3040-\u30ff\u4e00-\u9fff]')
+
+def _proc_prod_2812(evolved, now):
+    st = {'D_applied': 0, 'M_applied': 0, 'JP_fixed': 0, 'D_list': [], 'M_list': []}
+    byid = {p.get('signal_id'): p for p in evolved if isinstance(p, dict)}
+    for p in evolved:
+        if not isinstance(p, dict): continue
+        pl = p.get('process_place')
+        if isinstance(pl, str) and _CJK_RX_2812.search(pl):
+            ru = _JP_PLACE_2812.get(pl, 'Япония')
+            p['title'] = str(p.get('title') or '').replace(pl, ru)
+            p['process_place'] = ru
+            st['JP_fixed'] += 1
+        elif _CJK_RX_2812.search(str(p.get('title') or '')):
+            p['title'] = _CJK_RX_2812.sub('', str(p.get('title'))).rstrip(' —-') + ' — Япония'
+            st['JP_fixed'] += 1
+        sh = p.get('proc_shadow_2712')
+        if not isinstance(sh, dict) or p.get('is_macro'): continue
+        if p.get('status') not in ('active', 'fading'): continue
+        if p.get('phase') in ('de-escalating', 'stabilizing'):
+            sev = p.get('severity') or 0
+            sd = sh.get('sev_phase')
+            if isinstance(sd, (int, float)) and sd < sev:
+                p['severity_before_2812'] = sev
+                p['severity'] = sd
+                st['D_applied'] += 1; st['D_list'].append([str(p.get('title'))[:60], sev, sd])
+    for p in evolved:
+        if not isinstance(p, dict): continue
+        sh = p.get('proc_shadow_2712')
+        if not isinstance(sh, dict) or not sh.get('merge_into'): continue
+        if p.get('status') not in ('active', 'fading'): continue
+        tgt = byid.get(sh['merge_into'])
+        if not tgt or tgt is p: continue
+        tev = tgt.setdefault('evidence', [])
+        seen = set((str(x.get('id') or ''), str(x.get('title') or '')) for x in tev if isinstance(x, dict))
+        moved = 0
+        for x in (p.get('evidence') or []):
+            if not isinstance(x, dict): continue
+            k = (str(x.get('id') or ''), str(x.get('title') or ''))
+            if k in seen: continue
+            tev.append(x); seen.add(k); moved += 1
+        tgt['evidence_count'] = len(tev)
+        try:
+            tgt['severity'] = max(tgt.get('severity') or 0, p.get('severity') or 0) if p.get('status') == 'active' else tgt.get('severity')
+        except Exception: pass
+        if p.get('status') == 'active' and tgt.get('status') == 'fading':
+            tgt['status'] = 'active'
+        p['merged_into_2812'] = tgt.get('signal_id')
+        p['status'] = 'dormant'
+        st['M_applied'] += 1; st['M_list'].append([str(p.get('title'))[:60], moved, tgt.get('signal_id')])
+    return st
+
 DECENCY_SIG_2612 = True
 _DECENCY_SIG_RX = re.compile(
     r'pornhub|onlyfans|only\s*fans|fansly|xvideos|xnxx|xhamster|brazzers|youporn|redtube|tube8|spankbang|'
@@ -6274,6 +6334,13 @@ def write_signals_json(events, path):
             print('  [FADE_PROD_2712] %s' % json.dumps(_fp_stats, ensure_ascii=False), file=sys.stderr)
         except Exception as _fpe:
             print(f'  [FADE_PROD_2712] skip: {_fpe}', file=sys.stderr)
+    _pp_stats = None
+    if PROC_PROD_2812 and _ps_stats is not None:
+        try:
+            _pp_stats = _proc_prod_2812(evolved, now)
+            print('  [PROC_PROD_2812] %s' % json.dumps({k: v for k, v in _pp_stats.items() if not isinstance(v, list)}, ensure_ascii=False), file=sys.stderr)
+        except Exception as _ppe:
+            print(f'  [PROC_PROD_2812] skip: {_ppe}', file=sys.stderr)
     out={'updated':now,'count':len(evolved),'schema':'process-signal-v1.6',
          'global_health':global_health,'patterns_detected':patterns,'report':report,'signals':evolved}
     if _fs_stats is not None:
@@ -6282,6 +6349,8 @@ def write_signals_json(events, path):
         out['proc_shadow_2712_summary'] = _ps_stats   # PROC_SHADOW_2712: только тень
     if _fp_stats is not None:
         out['fade_prod_2712'] = _fp_stats
+    if _pp_stats is not None:
+        out['proc_prod_2812'] = _pp_stats
     if _ss_stats is not None:
         out['state_shadow_summary'] = _ss_stats   # этап C: сводка прогона хранится в истории signals.json
     if TOMBSTONE_CONSERVATION:
