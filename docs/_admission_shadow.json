@@ -1,67 +1,67 @@
 {
-  "generated": "2026-12-30T20:06:23Z",
+  "generated": "2026-12-30T20:22:28Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 874,
-    "UNMATCHED": 641,
+    "PASS_FACT": 873,
+    "UNMATCHED": 639,
+    "DENY_BACKGROUND": 13,
     "DENY_COMMENTARY": 124,
-    "DENY_BACKGROUND": 12,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1652,
+    "processes_total": 1650,
     "matched": 1011,
-    "unmatched": 641,
-    "coverage_pct": 61.2,
+    "unmatched": 639,
+    "coverage_pct": 61.3,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
     "admission_pass_rate": 86.4,
     "admission_deny_rate": 13.6,
-    "processes_without_fact": 137,
+    "processes_without_fact": 138,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 217,
-      "sample": 744,
-      "agreement_pct": 85.6,
-      "decision_agreement_pct": 86.0,
-      "critical_errors": 104,
+      "processes": 219,
+      "sample": 758,
+      "agreement_pct": 85.8,
+      "decision_agreement_pct": 86.4,
+      "critical_errors": 103,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 89,
-        "BACKGROUND→FACT_EVENT": 9,
-        "BACKGROUND→COMMENTARY": 3,
+        "FACT_EVENT→COMMENTARY": 90,
+        "BACKGROUND→COMMENTARY": 5,
+        "BACKGROUND→FACT_EVENT": 7,
         "FACT_EVENT→BACKGROUND": 2,
         "COMMENTARY→FACT_EVENT": 4
       }
     },
     "historical": {
-      "processes": 1652,
-      "sample": 1988,
-      "agreement_pct": 86.9,
-      "decision_agreement_pct": 87.1,
-      "critical_errors": 256,
+      "processes": 1650,
+      "sample": 2000,
+      "agreement_pct": 87.0,
+      "decision_agreement_pct": 87.3,
+      "critical_errors": 254,
       "error_matrix": {
         "FACT_EVENT→COMMENTARY": 221,
-        "BACKGROUND→FACT_EVENT": 22,
+        "BACKGROUND→COMMENTARY": 6,
+        "BACKGROUND→FACT_EVENT": 20,
         "COMMENTARY→FACT_EVENT": 10,
-        "BACKGROUND→COMMENTARY": 4,
         "FACT_EVENT→BACKGROUND": 2,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 562,
-      "agreement_pct": 85.1,
-      "decision_agreement_pct": 86.8,
-      "critical_errors": 74,
+      "sample": 571,
+      "agreement_pct": 84.9,
+      "decision_agreement_pct": 86.9,
+      "critical_errors": 75,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 56,
-        "BACKGROUND→FACT_EVENT": 12,
-        "BACKGROUND→COMMENTARY": 10,
+        "FACT_EVENT→COMMENTARY": 58,
+        "BACKGROUND→FACT_EVENT": 11,
+        "BACKGROUND→COMMENTARY": 11,
         "FACT_EVENT→BACKGROUND": 1,
         "COMMENTARY→FACT_EVENT": 5
       }
@@ -74,19 +74,19 @@
     }
   },
   "class_source": {
-    "evidence_sic": 1988,
+    "evidence_sic": 2000,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
       "pass": 173,
-      "unmatched": 112,
-      "deny": 15
+      "unmatched": 111,
+      "deny": 16
     },
     "climate": {
-      "pass": 336,
-      "unmatched": 123,
+      "pass": 335,
+      "unmatched": 122,
       "deny": 79
     },
     "social": {
@@ -182,6 +182,21 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
+      "signal_id": "geop-геополитич-россия-3032",
+      "title": "Геополитический процесс — Россия",
+      "domain": "geopolitics",
+      "severity": 64,
+      "pressure": 61,
+      "first_seen": "2026-12-04",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "BACKGROUND": 1
+      },
+      "status": "active",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
       "signal_id": "clim-шторм-европа-fb9e",
       "title": "Шторм — Европа",
       "domain": "climate",
@@ -272,21 +287,6 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "clim-климатичес-дальнийв-326f",
-      "title": "Климатический сигнал — Сахалинская область",
-      "domain": "climate",
-      "severity": 59,
-      "pressure": 48,
-      "first_seen": "2026-07-02",
-      "evidence_count": 3,
-      "evidence_classes": {
-        "COMMENTARY": 3
-      },
-      "status": "active",
-      "causal_links": 0,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "econ-финансовый-ближнийв-f5f0",
       "title": "Финансовый рынок — Ближний Восток",
       "domain": "economy",
@@ -313,6 +313,21 @@
         "COMMENTARY": 1
       },
       "status": "archived",
+      "causal_links": 0,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-климатичес-дальнийв-326f",
+      "title": "Климатический сигнал — Сахалинская область",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 47,
+      "first_seen": "2026-07-02",
+      "evidence_count": 3,
+      "evidence_classes": {
+        "COMMENTARY": 3
+      },
+      "status": "active",
       "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
@@ -990,25 +1005,17 @@
       "status": "fading",
       "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-климатичес-архангел-f823",
-      "title": "Климатический сигнал — Архангельская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-10-04",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
-      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
   "severity_delta": [
+    {
+      "signal_id": "geop-геополитич-россия-3032",
+      "domain": "geopolitics",
+      "legacy": 64,
+      "shadow": null,
+      "delta": null
+    },
     {
       "signal_id": "clim-климатичес-краснояр-ba54",
       "domain": "climate",
@@ -1033,7 +1040,7 @@
     {
       "signal_id": "clim-климатичес-дальнийв-326f",
       "domain": "climate",
-      "legacy": 59,
+      "legacy": 56,
       "shadow": null,
       "delta": null
     },
@@ -1409,13 +1416,6 @@
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-ньюфаунд-a5ff",
-      "domain": "climate",
-      "legacy": 70,
-      "shadow": null,
-      "delta": null
-    },
-    {
       "signal_id": "clim-климатичес-австрали-1fcc",
       "domain": "climate",
       "legacy": 56,
@@ -1423,9 +1423,9 @@
       "delta": null
     },
     {
-      "signal_id": "econ-розничнаят-глобальн-2762",
-      "domain": "economy",
-      "legacy": 34,
+      "signal_id": "clim-климатичес-ньюфаунд-a5ff",
+      "domain": "climate",
+      "legacy": 70,
       "shadow": null,
       "delta": null
     }
@@ -1433,7 +1433,7 @@
   "deny_by_severity": {
     "0-30": 1,
     "31-50": 50,
-    "51-70": 85,
+    "51-70": 86,
     "71-90": 1,
     "91-100": 0
   }
