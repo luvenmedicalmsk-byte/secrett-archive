@@ -35993,7 +35993,7 @@ def _feed_audit31_0712(events):
 # Последний проход перед записью events.json. Исходный индекс - severity_audit3012_from, повторный прогон
 # результат не меняет. Откат: FEED_AUDIT_3012 = False (весь пакет).
 FEED_AUDIT_3012 = True
-_A3012_PLANS = re.compile(r'готов\w*\s+(?:\w+\s+){0,3}(?:к\s+)?(?:массированн\w+\s+)?(?:удар|атак|наступлени)|подготовк\w+\s+(?:\w+\s+){0,3}(?:удар|атак)|опаса\w+\s+(?:\w+\s+){0,2}(?:атак|удар)|проинформирован\w*\s+о\s+предупреждени', re.I)
+_A3012_PLANS = re.compile(r'готов\w*\s+(?:\w+\s+){0,3}(?:к\s+)?(?:массированн\w+\s+)?(?:удар|атак|наступлени)|подготовк\w+\s+(?:\w+\s+){0,3}(?:удар|атак)|опаса\w+\s+(?:\w+\s+){0,2}(?:атак|удар)|проинформирован\w*\s+о\s+предупреждени|о\s+возможном\s+удар', re.I)
 _A3012_FACT = re.compile(r'поразил|погиб|убит|убил|ранен|сбит|сгорел', re.I)
 _A3012_SEASON = re.compile(r'^\s*(?:Сезон\s+лесных\s+пожаров|Засуха\s+и\s+аномальная\s+жара|Паводки:|Паводковый\s+риск)', re.I)
 _A3012_CTX = re.compile('|'.join([
@@ -36003,18 +36003,22 @@ _A3012_CTX = re.compile('|'.join([
     r'\bпредложил[аи]?\s+(?:увеличить|ввести|субсидировать|запретить)', r'\bпредложили\s+в\b', r'^\s*Резюме:',
     r'прогноз\w*\s+для\s+кибербезопасности', r'^\s*Кибератаки\s+в\s+стиле', r'^\s*Большинство\s+работников',
     r'^\s*Заказывали\s+безопасный\s+ИИ', r'^\s*Пока\s+Непал', r'поразительную\s+концентрацию',
-    r'рост\s+числа\s+дорожных\s+происшествий', r'снижение\s+общего\s+уровня\s+преступности']), re.I)
+    r'рост\s+числа\s+дорожных\s+происшествий', r'снижение\s+общего\s+уровня\s+преступности',
+    r'^\s*Попавшие\s+в\s+засуху', r'Надвигающийся\s+сезон\s+ураганов', r'выделяет\s+[\d\s]+долларов',
+    r'^\s*Истцы\s+по\s+делу', r'^\s*Опасное\s+расширение', r'^\s*Аварии\s+с\s+ИИ',
+    r'призывает\s+к\s+международным\s+действиям', r'^\s*ДР\s+Конго:\s+[\w-]+\s*$']), re.I)
 _A3012_HIDE = re.compile('|'.join([
     r'^\s*Пострадавшую\s+в\s+горах', r'ищут\s+охранников', r'обошлась\s+хакеру\s+в', r'взломали\s+масонов',
     r'^\s*Падение\s+Eagle', r'может\s+обанкротиться', r'испытывает\s+зной\s+перед\s+прохладным',
     r'Tesla\s+Club', r'RTX\s*5090', r'выстраиваются\s+в\s+длинные\s+очереди\s+перед\s+Новым\s+годом',
     r'по\s+осмыслению\s+собственных', r'не\s+пустили\s+в\s+лифт', r'Фейковые\s+ПК-версии\s+GTA',
-    r'морской\s+звуковой\s+ландшафт', r'Новый\s+метод\s+картографирования']), re.I)
+    r'морской\s+звуковой\s+ландшафт', r'Новый\s+метод\s+картографирования',
+    r'Выставка\s+скульптур', r'летают\s+над\s+Кубой']), re.I)
 _A3012_WAR = re.compile(r'войн|военн|ракет|удар|обстрел|атак', re.I)
 _A3012_DOM = [
     (re.compile(r'пошлин', re.I), ('climate', 'geopolitics'), 'economy', True),
     (re.compile(r'Эль[\s-]?Ниньо', re.I), ('geopolitics', 'economy', 'social'), 'climate', False),
-    (re.compile(r'кибератак', re.I), ('economy',), 'technology', False),
+    (re.compile(r'кибератак', re.I), ('economy', 'climate'), 'technology', False),
     (re.compile(r'истребител\w*[^.]{0,40}столкнул', re.I), ('climate', 'geopolitics'), 'technology', False),
     (re.compile(r'экстренной\s+помощи|домохозяйств\w*\s+к\s+зиме', re.I), ('climate', 'geopolitics'), 'social', False),
     (re.compile(r'авиационн\w+\s+завод[^.]{0,40}пожар|пожар[^.]{0,60}авиационн\w+\s+завод', re.I), ('technology',), 'geopolitics', False),
@@ -36035,7 +36039,8 @@ _A3012_GEO = [
     (re.compile(r'Смоленск', re.I), 'RU', 'Смоленская область', 54.78, 32.05, 'Россия'),
     (re.compile(r'[Сс]аудовск\w*\s+авиаудар[^.]{0,80}Красном\s+море', re.I), 'YE', 'Йемен', 14.80, 42.95, 'Йемен'),
     (re.compile(r'\bКуб[аеуы]\b[^.]{0,60}(?:удар|бомб|отреагировал)|(?:удар|бомб)\w*[^.]{0,40}\bКуб[аеуы]\b', re.I), 'CU', 'Куба', 23.11, -82.37, 'Куба'),
-    (re.compile(r'^\s*«?Детский\s+мир|^\s*Минсельхоз\b', re.I), 'RU', 'Россия', 55.75, 37.62, 'Россия'),
+    (re.compile(r'^\s*«?Детский\s+мир|^\s*Минсельхоз\b|М\.Видео', re.I), 'RU', 'Россия', 55.75, 37.62, 'Россия'),
+    (re.compile(r'Тамилнад', re.I), 'IN', 'Тамилнад', 11.13, 78.66, 'Индия'),
 ]
 _A3012_GLOBAL = re.compile(r'Цены\s+на\s+нефть|импортер\w*\s+энерги|импортёр\w*\s+энерги|Латинск\w+\s+Америк', re.I)
 _A3012_DUP = [
@@ -36046,8 +36051,10 @@ _A3012_DUP = [
     ('ecuador', re.compile(r'Эквадор|Эсмеральд', re.I), 1),
     ('zanzibar', re.compile(r'Занзибар', re.I), 1),
     ('karachev', re.compile(r'^(?!.*Смоленск).*Карачев', re.I), 1),
-    ('ru_tech_price', re.compile(r'(?:подорожани|цены\s+на\s+техник)[^.]{0,60}(?:техник|электроник)|(?:Электроник|техник)\w*[^.]{0,60}подорожани', re.I), 1),
-    ('ua_energy', re.compile(r'блэкаут|отключени\w*\s+электричеств|по\s+энергетическим\s+объектам', re.I), 2),
+    ('ru_tech_price', re.compile(r'[Цц]ены\s+на\s+техник|подорожани\w*[^.]{0,30}(?:техник|электроник)|(?:Электроник|техник)\w*[^.]{0,60}подорожани', re.I), 1),
+    ('taiz_claim', re.compile(r'(?:убитых|убито)\s+ху[сит]|ху[сит]\w*\s+убит', re.I), 1),
+    ('smolensk', re.compile(r'Смоленск', re.I), 1),
+    ('ua_energy', re.compile(r'блэкаут|отключени\w*\s+электричеств|по\s+энергетическим\s+объектам|энергетическ\w+\s+инфраструктур', re.I), 2),
 ]
 _A3012_PROMOTE = re.compile(r'погиб|ранен|пострадал|ударил\w*\s+по|атак\w*\s+беспилотник|подверг\w*\s+атаке|нарушил\w*\s+работу|стал\w*\s+причиной\s+сбоя|вышли\s+на\s+протест', re.I)
 
@@ -36083,6 +36090,9 @@ def _feed_audit_3012(events):
                 if vis(e): _a3_ctx(e, 'A3012 заявление о планах'); inc('P2_ctx')
                 e['unverified'] = True
                 continue
+            # P5b - годовые итоги краж и статистики: индекс не выше 60
+            if (vis(e) or e.get('context_only')) and sev > 60 and re.search(r'украл\w*[^.]{0,80}(?:в|за)\s+20\d\d\s+год', t, re.I):
+                sev_set(e, 60, 'годовой итог'); inc('P5b'); sev = 60
             # P4 - сезонные шаблоны не в сезон
             if (vis(e) or e.get('context_only')) and _A3012_SEASON.search(t) and today.month in (11, 12, 1, 2):
                 hide(e, 'season_3012', 'сезонный шаблон не в сезон'); inc('P4'); continue
@@ -36108,6 +36118,10 @@ def _feed_audit_3012(events):
                 if dom in frm and rx.search(t) and not (need_peace and _A3012_WAR.search(t)):
                     e.setdefault('domain_audit3_from', dom); e['domain'] = e['canon_domain'] = to
                     e['domain_lock'] = 'A3012_DOM'; mark(e, 'домен %s -> %s' % (dom, to)); inc('P6'); dom = to; break
+            if dom == 'climate' and re.search(r'(?:квартир|МКД|жил\w+\s+дом)[^.]{0,80}(?:пожар|погиб)|пожар\w*[^.]{0,80}(?:квартир|МКД)', t + ' ' + str(e.get('summary') or '')[:300], re.I) \
+                    and not re.search(r'лесн|природн|паводк|наводн|шторм', t, re.I):
+                e.setdefault('domain_audit3_from', dom); e['domain'] = e['canon_domain'] = 'social'
+                e['domain_lock'] = 'A3012_DOM'; mark(e, 'домен climate -> social (бытовой пожар)'); inc('P6'); dom = 'social'
             # P7 - гео
             cc = str(e.get('primary_country') or e.get('country_code') or '')
             for rx, c2, reg, la, lo, cru in _A3012_GEO:
@@ -36134,7 +36148,7 @@ def _feed_audit_3012(events):
     # P9 - дубли сюжета: 1 карточка (Куба, энергетика Украины - 2), окно 3 суток
     try:
         for key, rx, keep in _A3012_DUP:
-            grp = [e for e in events or [] if vis(e) and rx.search(str(e.get('title') or ''))
+            grp = [e for e in events or [] if vis(e) and (rx.search(str(e.get('title') or '')) or (key == 'cuba' and str(e.get('primary_country') or '') == 'CU' and e.get('domain') == 'geopolitics'))
                    and (lambda dd: dd and (today - dd).days <= 3)(_d(e.get('date')))]
             if key == 'ua_energy':
                 grp = [e for e in grp if str(e.get('primary_country') or e.get('country_code') or '') == 'UA']
@@ -40053,6 +40067,10 @@ def save_enriched(events, previous_snapshot=None):
                     # объект в памяти, ссылки уже в нём.
                     try:
                         if any(_le.get('process_id') for _le in enriched["events"]):
+                            try:
+                                _feed_audit_3012(enriched["events"])   # FEED_AUDIT_3012: повтор после канареек W17 (иначе они возвращают домены)
+                            except Exception as _fa3012b:
+                                print('  feed_audit_3012 (write_2) ошибка:', _fa3012b)
                             _domain_lineage_finalize(enriched["events"], 'write_2')   # TASK-278
                             try: _hide_finalize(enriched["events"])
                             except Exception: pass
