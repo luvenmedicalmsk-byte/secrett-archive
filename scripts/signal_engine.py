@@ -5152,6 +5152,7 @@ def _process_audit_1612(evolved, events):
             try:
                 fx = MANUAL_PROC_1712.get(p.get('title'))
                 if not fx or fx[0] != 'drop': continue
+                st.setdefault('P6', 0)
                 _subs = tuple(fx[1])
                 _drop(p, lambda x, _subs=_subs: any(z in (x.get('title') or '') for z in _subs), 'P6')
             except Exception:
