@@ -5998,8 +5998,12 @@ def _proc_prod_2812(evolved, now):
         tev = tgt.setdefault('evidence', [])
         seen = set((str(x.get('id') or ''), str(x.get('title') or '')) for x in tev if isinstance(x, dict))
         moved = 0
+        # 01.01.2027: склейка не возвращает свидетельства, убранные точечной правкой (MANUAL_PROC_1712 'drop')
+        _fx = MANUAL_PROC_1712.get(tgt.get('title')) if PROCESS_AUDIT_1612_P6 else None
+        _dsubs = tuple(_fx[1]) if (_fx and _fx[0] == 'drop') else ()
         for x in (p.get('evidence') or []):
             if not isinstance(x, dict): continue
+            if _dsubs and any(z in (x.get('title') or '') for z in _dsubs): continue
             k = (str(x.get('id') or ''), str(x.get('title') or ''))
             if k in seen: continue
             tev.append(x); seen.add(k); moved += 1
