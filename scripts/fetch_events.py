@@ -32631,6 +32631,73 @@ def _alert_geo_fix_0712(events):
         except Exception:
             continue
     print(f"  alert_geo_fix_0712: точки {n_pt}, вне страны {n_box}, скрыто без района {n_hide}, заголовки {n_t}")
+# ALERT_GEO_0101 (01.01.2027, проверка слоя «Предупреждения», решение Мии «Да делай»):
+# точки по району из текста, заморские территории, пустая страна, регион по-русски, домен погоды.
+_AG1_PTS = [
+    # (страна службы или '', регулярное выражение по заголовку и районам, новая страна, регион, широта, долгота)
+    ('', r'Rimavsk|Римавска|Lu[čc]enec|Лученец|Trebi[šs]ov|Требишов|Ro[žz][ňn]ava|Рожнава|Michalovce|Михаловце|Словакия', 'SK', 'Словакия', 48.55, 20.50),
+    ('', r'Danube Delta|Дельта Дуная|Dniester estuary|устье Днестра|Chornomorsk|Port of Odessa|Pivdenny', 'UA', 'Северное Причерноморье', 46.00, 31.50),
+    ('FR', r'Tuamotu|Туамоту', 'FR', 'Французская Полинезия', -17.00, -144.00),
+    ('FR', r'Pyr[ée]n[ée]es|Пирене', 'FR', 'Пиренеи', 42.90, 0.30),
+    ('FR', r'Finist[èe]re|Финистер|C[ôo]tes.d.Armor|Кот-д.Армор', 'FR', 'Бретань', 48.30, -3.50),
+    ('FR', r'Bouches-du-Rh[ôo]ne|Буш-дю-Рон', 'FR', 'Средиземноморское побережье Франции', 43.30, 5.40),
+    ('NO', r'R[oø]e?rvik|Рёрвик|L[oø]e?dingen|Лёднинген', 'NO', 'Северная Норвегия', 67.50, 13.50),
+    ('PL', r'Bieszczad|Бещадзк|\bLeski\b|Леский', 'PL', 'Подкарпатское воеводство', 49.30, 22.40),
+    ('GB', r'South West England|Юго-западная Англия', 'GB', 'Юго-Западная Англия', 50.70, -3.60),
+    ('KR', r'Южного Западного моря|South[- ]?West(?:ern)? Sea', 'KR', 'Прибрежные воды юго-запада Кореи', 34.30, 125.80),
+    ('CA', r'Rigolet|Риголет', 'CA', 'Лабрадор', 54.18, -58.43),
+]
+_AG1_PTS = [(c, re.compile(rx, re.I), nc, rg, la, lo) for c, rx, nc, rg, la, lo in _AG1_PTS]
+_AG1_TAIL_CC = {'Эстония': 'EE', 'Словакия': 'SK', 'Япония': 'JP', 'Россия': 'RU', 'Латвия': 'LV', 'Литва': 'LT', 'Финляндия': 'FI'}
+_AG1_SRC_CC = {'JMA CAP': 'JP'}
+_AG1_NO_RU = re.compile(r'Запорож|Донецк|ДНР|Херсон|Луганск|ЛНР', re.I)
+_AG1_WX = re.compile(r'Туман|Ветер|Снег|Гололё?д|Гололедн|Дожд|Ливень|Метель|Мороз|Жара|Гроза|Шторм|волн|Наводнен|Лавин|холод|температур|Пожароопасн|Изморозь|Заморозк|Непогода', re.I)
+def _alert_geo_0101(events):
+    n_pt = n_cc = n_rg = n_dom = n_t = 0
+    for e in events or []:
+        try:
+            src = str(e.get('source') or '')
+            if not (e.get('alerts_only') or 'CAP' in src or src in ('ВМО Alert Hub', 'MGM Турция', 'Copernicus EMS')):
+                continue
+            t = e.get('title') or ''
+            m = e.get('_meta') or e.get('meta') or {}
+            raw = ' | '.join([str(x) for x in (m.get('areas_raw') or [])] + ([str(m['area'])] if m.get('area') else []))
+            txt = t + ' | ' + raw
+            cc = str(e.get('primary_country') or e.get('country_code') or '')
+            # 1) точка по району из текста
+            for pcc, rx, nc, rg, la, lo in _AG1_PTS:
+                if (not pcc or cc == pcc) and rx.search(txt):
+                    _agf_set(e, la, lo, 'ALERT_GEO_0101')
+                    e['country_code'] = nc; e['primary_country'] = nc; e['region'] = rg
+                    if isinstance(e.get('geo'), dict):
+                        e['geo'].update({'country': nc, 'region': rg})
+                    n_pt += 1; cc = nc
+                    break
+            if 'Lac La Biche Co.' in t:
+                e['title'] = t.replace('Lac La Biche Co.', 'округ Лак-Ла-Бич'); t = e['title']; n_t += 1
+            # 2) пустая страна
+            if not cc:
+                nc = _AG1_SRC_CC.get(src)
+                if not nc:
+                    mt = re.search(r',\s*([А-ЯЁ][а-яё]+)\s*$', t)
+                    nc = _AG1_TAIL_CC.get(mt.group(1)) if mt else None
+                if nc == 'RU' and _AG1_NO_RU.search(txt + ' ' + str(e.get('region') or '')):
+                    nc = None
+                if nc:
+                    e['country_code'] = nc; e['primary_country'] = nc; cc = nc; n_cc += 1
+            # 3) регион по-русски: иероглифы (JMA) или «Россия» вместо субъекта
+            reg = str(e.get('region') or '')
+            mt = re.match(r'^[^:]{2,60}:\s*(.+?),\s*(Япония|Россия)\s*$', t)
+            if mt and (re.search(r'[\u3040-\u30ff\u4e00-\u9fff]', reg) or reg in ('', 'Россия')):
+                newreg = re.sub(r',\s*(север|юг|центр|запад|восток)\s*$', '', mt.group(1)).strip()
+                if newreg and newreg != reg and len(newreg) <= 60:
+                    e['region'] = newreg; n_rg += 1
+            # 4) домен погодных предупреждений
+            if 'CAP' in src and e.get('domain') != 'climate' and _AG1_WX.search(t.split(':')[0]):
+                e['domain'] = 'climate'; n_dom += 1
+        except Exception:
+            continue
+    print(f"  alert_geo_0101: точки {n_pt}, страна {n_cc}, регион {n_rg}, домен {n_dom}, заголовки {n_t}")
 _RP_KIN = re.compile(r'удар|атак|обстрел|ракет|взрыв|беспилот|дрон|бпла|бомб|подверг|поражен|сбит|сбил|ПВО', re.I)
 _RP_MOSCOW = re.compile(r'Москв|Подмосков|Московск', re.I)
 _SM_NOMERGE = {'Белгородская область', 'Курская область', 'Брянская область'}
@@ -39895,6 +39962,10 @@ def save_enriched(events, previous_snapshot=None):
                     pass
                 try:
                     _alert_geo_fix_0712(enriched["events"])  # ALERT_GEO_FIX_0712: проверка треугольников 07.12 (решение Мии)
+                except Exception:
+                    pass
+                try:
+                    _alert_geo_0101(enriched["events"])  # ALERT_GEO_0101: проверка слоя «Предупреждения» 01.01 (решение Мии)
                 except Exception:
                     pass
             except Exception:
