@@ -30945,6 +30945,30 @@ MANUAL_FIX_1612['ee994c167'] = {'title': ('Хакеры вскрыли адво�
 MANUAL_FIX_1612['eb5731153'] = {'title': ('Израиль установил срок до 15 апреля для разоружения ХАМАСа, угрожает эскалацией', 'Израиль дал ХАМАС срок до 15 апреля на разоружение и угрожает возобновить боевые действия')}
 MANUAL_FIX_1612['e299f4aea'] = {'title': ('Аннексированный Севастополь', 'Севастополь')}
 MANUAL_FIX_1612['e439ada79'] = {'hide': 'сводка МЧС за сутки, не событие'}  # 01.01 Мия: «Скрой»
+# FEED_AUDIT_0101B (Мия 01.01.2027 вечер, «Исправляй»): скрыть 13, контекст 4, гео 4, индекс 1, заголовок 1.
+MANUAL_FIX_1612['e5aa4c3fc'] = {'hide': 'реклама канала, не событие'}
+MANUAL_FIX_1612['e0a7f2df2'] = {'hide': 'подборка, не событие'}
+MANUAL_FIX_1612['eeef4b0c9'] = {'hide': 'сводка МЧС за сутки, не событие'}
+MANUAL_FIX_1612['e828b6d64'] = {'hide': 'заявление, не событие'}
+MANUAL_FIX_1612['e97c2ddb8'] = {'hide': 'не риск'}
+MANUAL_FIX_1612['e9416aaa8'] = {'hide': 'не риск'}
+MANUAL_FIX_1612['e8d27abed'] = {'hide': 'не риск'}
+MANUAL_FIX_1612['e8f8701d2'] = {'hide': 'не риск'}
+MANUAL_FIX_1612['ef5e1c146'] = {'hide': 'дубль ef2e0799c'}
+MANUAL_FIX_1612['ebf2fd00e'] = {'hide': 'дубль e0e7c15d9'}
+MANUAL_FIX_1612['e80c14a26'] = {'hide': 'дубль e9f534be7'}
+MANUAL_FIX_1612['ea9babaa0'] = {'hide': 'устарело, есть e502f9152'}
+MANUAL_FIX_1612['ecf27a3db'] = {'hide': 'дубль e9e1ffb52'}
+MANUAL_FIX_1612['e1557bd66'] = {'context': 'отчёт'}
+MANUAL_FIX_1612['e167b9f06'] = {'context': 'аналитика'}
+MANUAL_FIX_1612['e5e64e34b'] = {'context': 'статистика'}
+MANUAL_FIX_1612['e3dd7c57d'] = {'context': 'отчёт'}
+MANUAL_FIX_1612['e38e5b7c9'] = {'geo': ('UA', 48.5, 37.5)}
+MANUAL_FIX_1612['ebe9b5cdd'] = {'geo': ('US', 37.42, -122.08)}
+MANUAL_FIX_1612['ec0b60bbb'] = {'geo': ('UA', 49.99, 36.23)}
+MANUAL_FIX_1612['e543181ec'] = {'geo': ('UA', 49.99, 36.23)}
+MANUAL_FIX_1612['e0e7c15d9'] = {'severity': 64}
+MANUAL_FIX_1612['ea9f65fcc'] = {'title': ('Два супертанкера подорвались на минах в районе Ормузского пролива', 'КСИР: два супертанкера подорвались на минах в районе Ормузского пролива')}
 
 
 # ECO_SHADOW_2812 (только тень, ленту не меняет): a) событие скрыто порогом, но после пересчёта
@@ -36225,13 +36249,14 @@ def _feed_audit_3012(events):
                 mark(e, 'из контекста в оперативную'); inc('P7_promote')
             if not vis(e):
                 continue
-            # P6 - домены
+            # P6 - домены (решение Мии по MANUAL_FIX_1612 не переписывается)
+            _a3_mlock = e.get('domain_lock') == 'MANUAL_FIX_1612'
             for rx, frm, to, need_peace in _A3012_DOM:
-                if dom in frm and rx.search(t) and not (need_peace and _A3012_WAR.search(t)):
+                if not _a3_mlock and dom in frm and rx.search(t) and not (need_peace and _A3012_WAR.search(t)):
                     e.setdefault('domain_audit3_from', dom); e['domain'] = e['canon_domain'] = to
                     e['domain_lock'] = 'A3012_DOM'; mark(e, 'домен %s -> %s' % (dom, to)); inc('P6'); dom = to; break
             if dom == 'climate' and re.search(r'(?:квартир|МКД|жил\w+\s+дом)[^.]{0,80}(?:пожар|погиб)|пожар\w*[^.]{0,80}(?:квартир|МКД)', t + ' ' + str(e.get('summary') or '')[:300], re.I) \
-                    and not re.search(r'лесн|природн|паводк|наводн|шторм', t, re.I):
+                    and not _a3_mlock and not re.search(r'лесн|природн|паводк|наводн|шторм', t + ' ' + str(e.get('summary') or '')[:300], re.I):
                 e.setdefault('domain_audit3_from', dom); e['domain'] = e['canon_domain'] = 'social'
                 e['domain_lock'] = 'A3012_DOM'; mark(e, 'домен climate -> social (бытовой пожар)'); inc('P6'); dom = 'social'
             # P7 - гео
