@@ -32673,6 +32673,9 @@ _AG1_PTS = [
     ('CA', r'Rigolet|Риголет', 'CA', 'Лабрадор', 54.18, -58.43),
 ]
 _AG1_PTS = [(c, re.compile(rx, re.I), nc, rg, la, lo) for c, rx, nc, rg, la, lo in _AG1_PTS]
+_AG1_CA_TR = [('Freezing drizzle', 'Ледяная морось'), ('Freezing rain', 'Ледяной дождь'), ('Blowing snow', 'Низовая метель'),
+              ('Flagstaff Co. near Killam and Sedgewick', 'округ Флагстафф у Киллама и Седжвика'),
+              ('компания Lac La Biche', 'округ Лак-Ла-Бич'), ('Lac La Biche', 'Лак-Ла-Бич'), ('Компания Книгилл', 'округ Книгилл')]
 _AG1_TAIL_CC = {'Эстония': 'EE', 'Словакия': 'SK', 'Япония': 'JP', 'Россия': 'RU', 'Латвия': 'LV', 'Литва': 'LT', 'Финляндия': 'FI'}
 _AG1_SRC_CC = {'JMA CAP': 'JP'}
 _AG1_NO_RU = re.compile(r'Запорож|Донецк|ДНР|Херсон|Луганск|ЛНР', re.I)
@@ -32700,6 +32703,16 @@ def _alert_geo_0101(events):
                     break
             if 'Lac La Biche Co.' in t:
                 e['title'] = t.replace('Lac La Biche Co.', 'округ Лак-Ла-Бич'); t = e['title']; n_t += 1
+            # 01.01 аудит процессов: английские остатки в канадских предупреждениях (MSC CAP)
+            if cc == 'CA' or t.endswith('Канада'):
+                t2 = t
+                for a_, b_ in _AG1_CA_TR:
+                    t2 = t2.replace(a_, b_)
+                t2 = re.sub(r'\b[Кк]омпани[яи]\s+(?=[A-ZА-ЯЁ])', 'округ ', t2)
+                t2 = re.sub(r'\s+near\s+', ' у ', t2); t2 = re.sub(r'\s+and\s+', ' и ', t2)
+                t2 = re.sub(r'\b([A-Z][a-z]+) Co\.', r'округ \1', t2)
+                if t2 != t:
+                    e['title'] = t2; t = t2; n_t += 1
             # 2) пустая страна
             if not cc:
                 nc = _AG1_SRC_CC.get(src)
