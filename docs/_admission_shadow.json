@@ -1,70 +1,69 @@
 {
-  "generated": "2026-12-31T23:41:13Z",
+  "generated": "2026-12-31T23:57:49Z",
   "spec": "SPEC-013 Phase 1 Shadow — READ-ONLY, поведение не менялось",
   "invariant": "нет FACT_EVENT → процесса существовать не должно",
   "admission_audit": {
-    "PASS_FACT": 871,
+    "PASS_FACT": 873,
     "UNMATCHED": 643,
-    "DENY_COMMENTARY": 120,
+    "DENY_COMMENTARY": 119,
     "DENY_BACKGROUND": 10,
     "DENY_FEATURE": 1
   },
   "kpi": {
-    "processes_total": 1645,
-    "matched": 1002,
+    "processes_total": 1646,
+    "matched": 1003,
     "unmatched": 643,
     "coverage_pct": 60.9,
     "coverage_note": "иерархия: 1) evidence.sic_class 2) event.sic_class — ИСТИНА; 3) sic(title+summary) 4) sic(title) — SHADOW-приближение",
-    "admission_pass_rate": 86.9,
-    "admission_deny_rate": 13.1,
-    "processes_without_fact": 131,
+    "admission_pass_rate": 87.0,
+    "admission_deny_rate": 13.0,
+    "processes_without_fact": 130,
     "report_evidence_count": 0,
     "reports_boosting": 0
   },
   "shadow_reliability": {
     "note": "Operational Agreement — gate для Production (только status=active: эти процессы влияют на Radar/Pressure/Weekly/страны). Historical — качество архива, НЕ блокер: dormant/fading по определению не обогащаются (lifecycle, не дефект).",
     "operational": {
-      "processes": 209,
-      "sample": 816,
-      "agreement_pct": 86.6,
-      "decision_agreement_pct": 87.0,
-      "critical_errors": 106,
+      "processes": 211,
+      "sample": 810,
+      "agreement_pct": 87.4,
+      "decision_agreement_pct": 87.8,
+      "critical_errors": 99,
       "truth_ratio_pct": 99.5,
       "error_matrix": {
-        "COMMENTARY→FACT_EVENT": 6,
-        "FACT_EVENT→COMMENTARY": 95,
-        "BACKGROUND→FACT_EVENT": 4,
+        "FACT_EVENT→COMMENTARY": 88,
+        "BACKGROUND→FACT_EVENT": 5,
         "BACKGROUND→COMMENTARY": 3,
-        "FACT_EVENT→BACKGROUND": 1
+        "FACT_EVENT→BACKGROUND": 1,
+        "COMMENTARY→FACT_EVENT": 5
       }
     },
     "historical": {
-      "processes": 1645,
-      "sample": 2029,
-      "agreement_pct": 87.5,
-      "decision_agreement_pct": 87.6,
-      "critical_errors": 251,
+      "processes": 1646,
+      "sample": 2027,
+      "agreement_pct": 87.6,
+      "decision_agreement_pct": 87.7,
+      "critical_errors": 249,
       "error_matrix": {
-        "COMMENTARY→FACT_EVENT": 11,
-        "FACT_EVENT→COMMENTARY": 223,
-        "BACKGROUND→FACT_EVENT": 14,
+        "FACT_EVENT→COMMENTARY": 220,
+        "BACKGROUND→FACT_EVENT": 15,
         "BACKGROUND→COMMENTARY": 3,
         "FACT_EVENT→BACKGROUND": 2,
+        "COMMENTARY→FACT_EVENT": 11,
         "STATE_CONFIRMATION→FACT_EVENT": 1
       }
     },
     "events_stream": {
-      "sample": 556,
-      "agreement_pct": 87.2,
-      "decision_agreement_pct": 88.8,
-      "critical_errors": 62,
+      "sample": 576,
+      "agreement_pct": 85.9,
+      "decision_agreement_pct": 87.3,
+      "critical_errors": 73,
       "error_matrix": {
-        "FACT_EVENT→COMMENTARY": 49,
-        "BACKGROUND→FACT_EVENT": 8,
+        "FACT_EVENT→COMMENTARY": 58,
+        "BACKGROUND→FACT_EVENT": 9,
         "BACKGROUND→COMMENTARY": 8,
         "FACT_EVENT→BACKGROUND": 1,
-        "COMMENTARY→STATE_CONFIRMATION": 1,
-        "COMMENTARY→FACT_EVENT": 4
+        "COMMENTARY→FACT_EVENT": 5
       }
     },
     "gate": {
@@ -75,25 +74,20 @@
     }
   },
   "class_source": {
-    "evidence_sic": 2029,
+    "evidence_sic": 2027,
     "shadow_title_summary": 4
   },
   "truth_ratio_pct": 99.8,
   "domain_statistics": {
     "geopolitics": {
-      "pass": 172,
-      "unmatched": 114,
+      "pass": 173,
+      "unmatched": 115,
       "deny": 14
     },
     "climate": {
-      "pass": 342,
+      "pass": 343,
       "unmatched": 114,
-      "deny": 77
-    },
-    "economy": {
-      "pass": 149,
-      "unmatched": 245,
-      "deny": 15
+      "deny": 76
     },
     "social": {
       "pass": 101,
@@ -104,9 +98,29 @@
       "pass": 107,
       "unmatched": 69,
       "deny": 13
+    },
+    "economy": {
+      "pass": 149,
+      "unmatched": 244,
+      "deny": 15
     }
   },
   "deny_impact": [
+    {
+      "signal_id": "clim-климатичес-китай-6396",
+      "title": "Климатический сигнал — Китай",
+      "domain": "climate",
+      "severity": 70,
+      "pressure": 48,
+      "first_seen": "2026-07-19",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "fading",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
     {
       "signal_id": "clim-наводнение-амурская-df7e",
       "title": "Климатический сигнал — Амурская область",
@@ -120,21 +134,6 @@
       },
       "status": "fading",
       "causal_links": 0,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-климатичес-китай-6396",
-      "title": "Климатический сигнал — Китай",
-      "domain": "climate",
-      "severity": 70,
-      "pressure": 45,
-      "first_seen": "2026-07-19",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -313,8 +312,8 @@
       "evidence_classes": {
         "COMMENTARY": 2
       },
-      "status": "fading",
-      "causal_links": 5,
+      "status": "active",
+      "causal_links": 4,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -344,7 +343,7 @@
         "COMMENTARY": 2
       },
       "status": "active",
-      "causal_links": 5,
+      "causal_links": 4,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -354,6 +353,21 @@
       "severity": 56,
       "pressure": 39,
       "first_seen": "2026-07-07",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "fading",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-шторм-бурятия-97d2",
+      "title": "Климатический сигнал — Бурятия",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 39,
+      "first_seen": "2026-08-10",
       "evidence_count": 1,
       "evidence_classes": {
         "COMMENTARY": 1
@@ -393,23 +407,8 @@
       "reason": "no FACT_EVENT in evidence"
     },
     {
-      "signal_id": "clim-шторм-запорожс-fa2b",
-      "title": "Климатический сигнал — Запорожская область",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-10-15",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 0,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
       "signal_id": "clim-климатичес-северный-52c4",
-      "title": "Климатический сигнал — Новая Земля",
+      "title": "Климатический сигнал — Чукотский автономный округ",
       "domain": "climate",
       "severity": 56,
       "pressure": 39,
@@ -479,7 +478,7 @@
         "COMMENTARY": 1
       },
       "status": "fading",
-      "causal_links": 5,
+      "causal_links": 4,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -539,22 +538,7 @@
         "COMMENTARY": 1
       },
       "status": "fading",
-      "causal_links": 5,
-      "reason": "no FACT_EVENT in evidence"
-    },
-    {
-      "signal_id": "clim-шторм-бурятия-97d2",
-      "title": "Климатический сигнал — Бурятия",
-      "domain": "climate",
-      "severity": 56,
-      "pressure": 39,
-      "first_seen": "2026-08-10",
-      "evidence_count": 1,
-      "evidence_classes": {
-        "COMMENTARY": 1
-      },
-      "status": "fading",
-      "causal_links": 6,
+      "causal_links": 4,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -599,7 +583,7 @@
         "COMMENTARY": 1
       },
       "status": "fading",
-      "causal_links": 5,
+      "causal_links": 4,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -913,7 +897,7 @@
       "evidence_classes": {
         "COMMENTARY": 2
       },
-      "status": "fading",
+      "status": "active",
       "causal_links": 0,
       "reason": "no FACT_EVENT in evidence"
     },
@@ -974,7 +958,7 @@
         "COMMENTARY": 1
       },
       "status": "fading",
-      "causal_links": 6,
+      "causal_links": 5,
       "reason": "no FACT_EVENT in evidence"
     },
     {
@@ -1006,19 +990,34 @@
       "status": "fading",
       "causal_links": 3,
       "reason": "no FACT_EVENT in evidence"
+    },
+    {
+      "signal_id": "clim-пожарнаяак-саратовс-207d",
+      "title": "Климатический сигнал — Саратовская область",
+      "domain": "climate",
+      "severity": 56,
+      "pressure": 39,
+      "first_seen": "2026-07-03",
+      "evidence_count": 1,
+      "evidence_classes": {
+        "COMMENTARY": 1
+      },
+      "status": "fading",
+      "causal_links": 6,
+      "reason": "no FACT_EVENT in evidence"
     }
   ],
   "report_log": [],
   "severity_delta": [
     {
-      "signal_id": "clim-наводнение-амурская-df7e",
+      "signal_id": "clim-климатичес-китай-6396",
       "domain": "climate",
       "legacy": 70,
       "shadow": null,
       "delta": null
     },
     {
-      "signal_id": "clim-климатичес-китай-6396",
+      "signal_id": "clim-наводнение-амурская-df7e",
       "domain": "climate",
       "legacy": 70,
       "shadow": null,
@@ -1081,6 +1080,13 @@
       "delta": null
     },
     {
+      "signal_id": "clim-шторм-бурятия-97d2",
+      "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
+    },
+    {
       "signal_id": "clim-климатичес-донецкая-a4a1",
       "domain": "climate",
       "legacy": 56,
@@ -1089,13 +1095,6 @@
     },
     {
       "signal_id": "clim-климатичес-сибирь-019a",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "clim-шторм-запорожс-fa2b",
       "domain": "climate",
       "legacy": 56,
       "shadow": null,
@@ -1159,13 +1158,6 @@
     },
     {
       "signal_id": "clim-климатичес-тульская-5986",
-      "domain": "climate",
-      "legacy": 56,
-      "shadow": null,
-      "delta": null
-    },
-    {
-      "signal_id": "clim-шторм-бурятия-97d2",
       "domain": "climate",
       "legacy": 56,
       "shadow": null,
@@ -1429,12 +1421,19 @@
       "legacy": 56,
       "shadow": null,
       "delta": null
+    },
+    {
+      "signal_id": "clim-пожарнаяак-ульяновс-9554",
+      "domain": "climate",
+      "legacy": 56,
+      "shadow": null,
+      "delta": null
     }
   ],
   "deny_by_severity": {
     "0-30": 1,
     "31-50": 47,
-    "51-70": 83,
+    "51-70": 82,
     "71-90": 0,
     "91-100": 0
   }
