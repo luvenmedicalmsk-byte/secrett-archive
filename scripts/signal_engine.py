@@ -5146,6 +5146,16 @@ def _process_audit_1612(evolved, events):
                     p['process_place'] = pl; p['process_place_iso'] = next(iter(cs)); _rename(p, (p.get('title') or '') + ' — ' + pl, 'P4')
             except Exception:
                 continue
+    # P6b (01.01.2027): P4 выше может вернуть чужие свидетельства склейкой - повтор точечных 'drop' после P4
+    if PROCESS_AUDIT_1612_P6:
+        for p in act():
+            try:
+                fx = MANUAL_PROC_1712.get(p.get('title'))
+                if not fx or fx[0] != 'drop': continue
+                _subs = tuple(fx[1])
+                _drop(p, lambda x, _subs=_subs: any(z in (x.get('title') or '') for z in _subs), 'P6')
+            except Exception:
+                continue
     # P7: системный процесс только из погоды не становится критическим
     if PROCESS_AUDIT_1612_P7:
         for p in act():
