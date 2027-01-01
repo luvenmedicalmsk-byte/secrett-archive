@@ -30969,6 +30969,27 @@ MANUAL_FIX_1612['ec0b60bbb'] = {'geo': ('UA', 49.99, 36.23)}
 MANUAL_FIX_1612['e543181ec'] = {'geo': ('UA', 49.99, 36.23)}
 MANUAL_FIX_1612['e0e7c15d9'] = {'severity': 64}
 MANUAL_FIX_1612['ea9f65fcc'] = {'title': ('Два супертанкера подорвались на минах в районе Ормузского пролива', 'КСИР: два супертанкера подорвались на минах в районе Ормузского пролива')}
+# FEED_AUDIT_0201 (Мия 02.01.2027, «Проведи аудит ленты, если надо исправь сразу»)
+MANUAL_FIX_1612['e9e1ffb52'] = {'hide': 'дубль e7dd876a9 (лавины в Кашмире, свежие данные 73 погибших)'}
+MANUAL_FIX_1612['e112bc9b1'] = {'hide': 'дубль e7dd876a9 (лавины в Кашмире)'}
+MANUAL_FIX_1612['e7dd876a9'] = {'severity': 80}
+MANUAL_FIX_1612['e140a4e9f'] = {'hide': 'не подтверждено: пересказ Telegram-канала, первоисточника нет'}
+MANUAL_FIX_1612['e3c308ef5'] = {'hide': 'аналитическая колонка, не событие'}
+MANUAL_FIX_1612['ee2fccfb2'] = {'hide': 'заявление, не событие'}
+MANUAL_FIX_1612['ec5ef5806'] = {'hide': 'не риск'}
+MANUAL_FIX_1612['efbddae3c'] = {'domain': 'technology', 'geo': ('US', 37.77, -122.42), 'region': 'США',
+                                'title': ('AI-шпионы: Anthropic признает, что отправляла чувствительные данные пользователей поставщикам без согласия',
+                                          'Anthropic извинилась за передачу данных пользователей подрядчику по борьбе с мошенничеством без уведомления')}
+MANUAL_FIX_1612['e0c452af9'] = {'geo': ('TR', 40.60, 41.60), 'region': 'Эрзурум - Артвин'}
+MANUAL_FIX_1612['e323336d4'] = {'geo': ('AU', -31.88, 152.37), 'region': 'Новый Южный Уэльс'}
+MANUAL_FIX_1612['ef4f5f68e'] = {'geo': ('US', 34.19, -118.13), 'region': 'Калифорния'}
+MANUAL_FIX_1612['e3b2dc9e7'] = {'geo': ('DE', 52.52, 13.40), 'region': 'Германия'}
+MANUAL_FIX_1612['ebe9b5cdd'] = {'geo': ('US', 37.42, -122.08), 'region': 'США'}
+MANUAL_FIX_1612['e38e5b7c9'] = {'geo': ('UA', 48.5, 37.5), 'region': 'Украина'}
+MANUAL_FIX_1612['ef47b7be3'] = {'region': 'Глобально'}
+MANUAL_FIX_1612['eb5ce7efd'] = {'domain': 'social'}
+MANUAL_FIX_1612['e0799bec2'] = {'domain': 'social', 'severity': 45}
+MANUAL_FIX_1612['eb2897424'] = {'title': ('Число погибших при обстреле ВСУ города Льгова Курской области выросло до 18 человек, еще 40 пострадали', 'Число погибших при ударе ВСУ по Льгову Курской области выросло до 23, еще 39 пострадали - СК РФ')}   # свежие данные сюжета ed3f9a894 (31.12)
 
 
 # ECO_SHADOW_2812 (только тень, ленту не меняет): a) событие скрыто порогом, но после пересчёта
@@ -31024,6 +31045,11 @@ def _manual_fix_1612(events):
             except Exception:
                 pass
             inc('geo')
+        if fx.get('region') and e.get('region') != fx['region']:   # 02.01.2027: регион карточки
+            e['region'] = fx['region']
+            if isinstance(e.get('geo'), dict):
+                e['geo']['region'] = fx['region']
+            inc('region')
         if fx.get('severity') and e.get('severity') != fx['severity']:
             _m = 'MANUAL_FIX_1612 severity: %s' % e.get('severity')
             if _m not in log:
