@@ -32500,7 +32500,7 @@ _AG_TAB = [(re.compile(a, re.I), cc, reg, la, lo) for a, cc, reg, la, lo in [
     (r'Ландек|Блуденц|Имст', 'AT', 'Австрия', 47.2, 10.6), (r'Брук-ан-дер-Лайта|Хартберг', 'AT', 'Австрия', 47.9, 16.4),
     (r'Кыркларел|Эдирне', 'TR', 'Турция', 41.7, 26.9),
     (r'Кошице', 'SK', 'Словакия', 48.72, 21.26), (r'Нитра|Топольчан', 'SK', 'Словакия', 48.31, 18.09),
-    (r'Енбекшиказах|Алматинск|Илийск', 'KZ', 'Казахстан', 43.35, 77.0), (r'Бейнеу|Мангист', 'KZ', 'Казахстан', 45.3, 55.2),
+    (r'Енбекшиказах|(?<![а-яё])Алматинск|Илийск', 'KZ', 'Казахстан', 43.35, 77.0), (r'Бейнеу|Мангист', 'KZ', 'Казахстан', 45.3, 55.2),
     (r'Баткен|Лейлек|Кадамжай', 'KG', 'Киргизия', 40.06, 70.82),
     (r'Ионическ|Эпир', 'GR', 'Греция', 39.6, 20.85), (r'Тракия|Фракия', 'GR', 'Греция', 41.1, 25.4),
     (r'Эль-Ваджх|Табук|Турайф', 'SA', 'Саудовская Аравия', 28.4, 36.6),
@@ -32599,6 +32599,33 @@ def _ag_rus_first(cc, first):
 _AG_SRC_CC = {'QCAA CAP': ('QA', 'Катар'), 'Bahrain Met CAP': ('BH', 'Бахрейн'), 'KMA CAP': ('KR', 'Южная Корея'),
               'INMET CAP': ('BR', 'Бразилия'), 'Узгидромет CAP': ('UZ', 'Узбекистан'),
               'MSC CAP': ('CA', 'Канада'), 'BoM CAP': ('AU', 'Австралия')}
+# GEO_CAP_0201 (02.01.2027, решение Мии после shadow-отчёта 5): страна службы главнее шаблона района.
+# 1) если служба прислала код страны, а шаблон _AG_TAB указывает на другую страну, шаблон не применяется,
+#    точка ищется только внутри страны службы (_ag_lookup), иначе центр страны;
+# 2) шаблон Алматинской области привязан к началу слова («Сплитско-Далматинская» уходила в Казахстан);
+# 3) пустая страна при известном коде службы восстанавливается из данных службы (_alert_geo_0101).
+# Откат: GEO_CAP_0201 = False.
+GEO_CAP_0201 = True
+def _agc_svc_cc(e):
+    m = e.get('_meta') or e.get('meta') or {}
+    if isinstance(m, str):
+        try:
+            import ast as _ast
+            m = _ast.literal_eval(m)
+        except Exception:
+            m = {}
+    c = str((m or {}).get('country') or '').upper() if isinstance(m, dict) else ''
+    return c if re.fullmatch(r'[A-Z]{2}', c) else ''
+def _agc_name_center(cc):
+    try:
+        import geo_canon as _gc
+        r = _gc.by_iso(cc)
+        if r:
+            return r.get('name_ru') or '', r.get('center')
+    except Exception:
+        pass
+    return '', None
+_GEO_CAP_0201_LOG = []
 def _alert_geo_2711(events):
     n = 0
     for e in events or []:
@@ -32621,8 +32648,16 @@ def _alert_geo_2711(events):
             for rx, cc, reg, la, lo in _AG_TAB:
                 if rx.search(first):
                     hit = (cc, reg, la, lo); break
+            _svc = _agc_svc_cc(e) if GEO_CAP_0201 else ''
+            _guard = False
+            if hit and _svc and hit[0] and hit[0] != _svc:   # GEO_CAP_0201 (1): шаблон указывает на чужую страну
+                _GEO_CAP_0201_LOG.append({'id': e.get('id'), 'service_cc': _svc, 'template_cc': hit[0],
+                                          'was_cc': e.get('primary_country') or e.get('country_code'),
+                                          'was_pt': [e.get('lat'), e.get('lng')], 'title': t[:80],
+                                          'reason': 'шаблон района указывает на другую страну, чем код службы'})
+                hit = None; _guard = True
             if not hit and src != 'Росгидромет CAP' and not _src_fixed:  # ALERT_GEO_0312: страну дала служба - точку по справочнику не ищем
-                cc0 = str(e.get('primary_country') or e.get('country_code') or '')
+                cc0 = _svc if _guard else str(e.get('primary_country') or e.get('country_code') or '')
                 m = e.get('_meta') or e.get('meta') or {}
                 raw = list(m.get('areas_raw') or []) + ([m['area']] if m.get('area') else [])
                 pt = _ag_rus_first(cc0, first) if cc0 else None
@@ -32632,6 +32667,21 @@ def _alert_geo_2711(events):
                     pt = _ag_lookup(cc0, [_ag_translit(first)], fuzzy=True)
                 if pt:
                     hit = (cc0, e.get('region') or '', float(pt[0]), float(pt[1]))
+            if hit and _svc and not _guard and hit[0] == _svc and re.search(r'мор[ея]|залив|океан|пролив', str(hit[1] or ''), re.I):
+                _nm0, _c0 = _agc_name_center(_svc)   # GEO_CAP_0201: регион-море резолвера -> страна службы
+                if _nm0: hit = (hit[0], _nm0, hit[2], hit[3])
+            if _guard:   # GEO_CAP_0201 (1): страна службы; район службы - точка справочника, иначе центр страны
+                _nm, _ctr = _agc_name_center(_svc)
+                if hit:
+                    hit = (_svc, _nm or hit[1], hit[2], hit[3])
+                elif _ctr:
+                    hit = (_svc, _nm, float(_ctr[0]), float(_ctr[1]))
+                e['primary_country'] = _svc; e['country_code'] = _svc
+                if _GEO_CAP_0201_LOG and _GEO_CAP_0201_LOG[-1].get('id') == e.get('id') and hit:
+                    _GEO_CAP_0201_LOG[-1]['now_cc'] = _svc; _GEO_CAP_0201_LOG[-1]['now_pt'] = [hit[2], hit[3]]
+                _fl = e.setdefault('feed_fix', [])
+                _fm = 'GEO_CAP_0201: страна службы %s вместо шаблона района' % _svc
+                if _fm not in _fl: _fl.append(_fm)
             if not hit:
                 continue
             cc, reg, la, lo = hit
@@ -32647,7 +32697,7 @@ def _alert_geo_2711(events):
             n += 1
         except Exception:
             continue
-    print(f"  alert_geo_2711: исправлено точек {n}")
+    print(f"  alert_geo_2711: исправлено точек {n}; GEO_CAP_0201 страна службы: {len([x for x in _GEO_CAP_0201_LOG if x.get('template_cc')])}")
 # ALERT_GEO_FIX_0712 (07.12.2026, решение Мии «Исправляй»): проверка треугольников-предупреждений.
 # 1) точные точки для районов, которые справочник ставил в чужое место (Дели вместо Онтарио,
 #    пригород Мельбурна вместо Западной Австралии, Иерусалим вместо Хулы и Мёртвого моря и т.д.);
@@ -32782,6 +32832,11 @@ def _alert_geo_0101(events):
             # 2) пустая страна
             if not cc:
                 nc = _AG1_SRC_CC.get(src)
+                if not nc and GEO_CAP_0201:   # GEO_CAP_0201 (3): пустая страна - код службы
+                    nc = _agc_svc_cc(e) or None
+                    if nc:
+                        _GEO_CAP_0201_LOG.append({'id': e.get('id'), 'service_cc': nc, 'was_cc': '', 'now_cc': nc,
+                                                  'title': t[:80], 'reason': 'пустая страна, код службы известен'})
                 if not nc:
                     mt = re.search(r',\s*([А-ЯЁ][а-яё]+)\s*$', t)
                     nc = _AG1_TAIL_CC.get(mt.group(1)) if mt else None
