@@ -477,7 +477,14 @@ def make_body(c, z):
     # давала заголовок с номером и без содержимого.
     if z.get('options'):
         sec(z.get('options_title') or 'Варианты')
-        state['top'] = bullets(c, z['options'], X, state['top'], CW, nl=nl, state=state) + 12
+        # 02.01.2027 (Мия): сценарии сливались в сплошной текст. Заголовок
+        # «Сценарий A - Название.» выделяется жирным, между сценариями - отступ.
+        for _it in z['options']:
+            _m = re.match(r'^(Сценарий\s+\S+\s+-\s+[^.]+\.)(.*)$', str(_it), re.S)
+            _txt = ("<b>%s</b>%s" % (clean(_m.group(1)), clean(_m.group(2)))) if _m else clean(_it)
+            nl(P_height("• " + _txt, CW, body) + 10)
+            state['top'] = P(c, "• " + _txt, X, state['top'], CW, body, nl, state) + 7
+        state['top'] += 8
     if z.get('filter'):
         sec(z.get('filter_title') or 'Фильтр', need=callout_height(z['filter'], CW) + 46)
         nl(callout_height(z['filter'], CW))
