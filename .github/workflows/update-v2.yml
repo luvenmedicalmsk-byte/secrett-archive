@@ -273,6 +273,14 @@ jobs:
         run: |
           python scripts/maritime_shadow.py || true
 
+      # EMBASSY_SHADOW 02.01.2027 (Мия «Да подключи»): предупреждения посольств США и travel.state.gov.
+      # Только отчёт docs/_embassy_shadow.json, лента не меняется. Сам пропускает прогон, если отчёт свежее 2 часов.
+      - name: US embassy alerts (Shadow)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          python scripts/embassy_shadow.py || true
+
       # GDELT_SHADOW 11.11.2026: доступность GDELT DOC API с раннеров и его
       # добавочная ценность (доля уже читаемых изданий, дубли, темы).
       # Только отчёт, лента не меняется. Сам пропускает прогон, если отчёт свежее 6 часов.
@@ -498,6 +506,7 @@ jobs:
           _add docs/_identity_shadow.json
           _add docs/_enrich_gap.json   # D-08a-2 ENRICH_GAP_PROBE 04.11.2026
           _add docs/_wmo_cap_shadow.json   # WMO_CAP_SHADOW 05.11.2026
+          _add docs/_embassy_shadow.json   # EMBASSY_SHADOW 02.01.2027
           _add docs/_maritime_shadow.json   # MARITIME_SHADOW 06.11.2026
           _add docs/_gdelt_shadow.json   # GDELT_SHADOW 11.11.2026
           _add docs/_story_shadow.json   # STORY_SHADOW_1211 12.11.2026
